@@ -1,0 +1,10 @@
+{
+  "name": "ZAFIRO DESPACHO",
+  "description": "Logística y trazabilidad de fruta fresca de exportación - Gestión de despachos, OCR en terreno, estiba, conciliación y documentación",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

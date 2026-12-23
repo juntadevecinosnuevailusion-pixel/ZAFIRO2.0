@@ -1,0 +1,772 @@
+@import "tailwindcss";
+
+/* =========================================================
+   PALETA OFICIAL ZAFIRO ERP INDUSTRIAL & MÓVIL
+   - Azul profundo (#102B46): Identidad de marca, estructura desktop, acentos oscuros.
+   - Azul eléctrico (#1765D1): Acciones operacionales principales, botones primarios.
+   - Turquesa (#16B8B0): Módulo de Gestión de Frío, tecnología de control térmico.
+   - Cian (#19A9D5): Indicadores térmicos, métricas y pulso activo.
+   - Violeta (#7255D9): Diagnóstico, auditoría, trazabilidad y lotes especiales.
+   - Verde (#218653): Éxito, conforme, validación aprobada, disponibilidad operacional.
+   - Naranjo (#D88722): Advertencia, condicional, pendiente, observado.
+   - Rojo (#C94343): Peligro, rechazado, objetado, bloqueo, eliminar.
+   - Fondo general (#F2F5F9): Lienzo ERP limpio y luminoso.
+   - Superficies (#FFFFFF): Tarjetas, modales, tablas y paneles.
+   - Texto principal (#172B3A): Tipografía oscura de alto contraste.
+   - Texto secundario (#526577): Tipografía secundaria legible.
+   ========================================================= */
+
+:root {
+  --zafiro-profundo: #102B46;
+  --zafiro-azul-electrico: #1765D1;
+  --zafiro-azul-hover: #124EA6;
+  --zafiro-turquesa: #16B8B0;
+  --zafiro-turquesa-hover: #11958E;
+  --zafiro-cian: #19A9D5;
+  --zafiro-violeta: #7255D9;
+  --zafiro-verde: #218653;
+  --zafiro-verde-hover: #1A6C42;
+  --zafiro-naranjo: #D88722;
+  --zafiro-naranjo-hover: #AF6C19;
+  --zafiro-rojo: #C94343;
+  --zafiro-rojo-hover: #A33333;
+  --zafiro-bg: #F3F6FA;
+  --zafiro-surface: #FFFFFF;
+  --zafiro-text: #172B3A;
+  --zafiro-muted: #526577;
+  --zafiro-border: #DCE4ED;
+  --zafiro-border-dark: #CBD5E1;
+  color-scheme: light;
+}
+
+body {
+  background-color: #F3F6FA !important;
+  color: #172B3A !important;
+  font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* =========================================================
+   SISTEMA DE BOTONES ESTANDARIZADOS (ALTO CONTRASTE GARANTIZADO)
+   ========================================================= */
+
+/* Botón Principal (Azul Eléctrico Tecnológico) */
+.btn-primary,
+button.btn-primary,
+a.btn-primary {
+  background-color: #1765D1 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #124EA6 !important;
+  font-weight: 600 !important;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(23, 101, 209, 0.15);
+}
+.btn-primary:hover,
+button.btn-primary:hover {
+  background-color: #124EA6 !important;
+  border-color: #0E3D82 !important;
+  color: #FFFFFF !important;
+}
+.btn-primary:active,
+button.btn-primary:active {
+  transform: scale(0.98);
+}
+.btn-primary:focus-visible,
+button.btn-primary:focus-visible {
+  outline: 2px solid #1765D1;
+  outline-offset: 2px;
+}
+.btn-primary * {
+  color: #FFFFFF !important;
+}
+
+/* Botón Gestión de Frío (Turquesa Tecnológico) */
+.btn-frio,
+button.btn-frio,
+a.btn-frio {
+  background-color: #16B8B0 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #11958E !important;
+  font-weight: 600 !important;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(22, 184, 176, 0.2);
+}
+.btn-frio:hover,
+button.btn-frio:hover {
+  background-color: #11958E !important;
+  border-color: #0D7570 !important;
+  color: #FFFFFF !important;
+}
+.btn-frio:active,
+button.btn-frio:active {
+  transform: scale(0.98);
+}
+.btn-frio:focus-visible,
+button.btn-frio:focus-visible {
+  outline: 2px solid #16B8B0;
+  outline-offset: 2px;
+}
+.btn-frio * {
+  color: #FFFFFF !important;
+}
+
+/* Botón Secundario (Gris Claro Neutro con Texto Oscuro de Alto Contraste) */
+.btn-secondary,
+button.btn-secondary,
+a.btn-secondary {
+  background-color: #FFFFFF !important;
+  color: #172B3A !important;
+  border: 1px solid #CBD5E1 !important;
+  font-weight: 600 !important;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+.btn-secondary:hover,
+button.btn-secondary:hover {
+  background-color: #F2F5F9 !important;
+  border-color: #94A3B8 !important;
+  color: #102B46 !important;
+}
+.btn-secondary:active,
+button.btn-secondary:active {
+  transform: scale(0.98);
+}
+.btn-secondary:focus-visible,
+button.btn-secondary:focus-visible {
+  outline: 2px solid #1765D1;
+  outline-offset: 2px;
+}
+.btn-secondary * {
+  color: #172B3A !important;
+}
+
+/* Botón de Peligro / Rechazo / Eliminar (Rojo Industrial) */
+.btn-danger,
+button.btn-danger,
+a.btn-danger {
+  background-color: #C94343 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #A33333 !important;
+  font-weight: 600 !important;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(201, 67, 67, 0.18);
+}
+.btn-danger:hover,
+button.btn-danger:hover {
+  background-color: #A33333 !important;
+  border-color: #822727 !important;
+  color: #FFFFFF !important;
+}
+.btn-danger:active,
+button.btn-danger:active {
+  transform: scale(0.98);
+}
+.btn-danger * {
+  color: #FFFFFF !important;
+}
+
+/* Botón de Éxito / Aprobado / Conforme (Verde Industrial) */
+.btn-success,
+button.btn-success,
+a.btn-success {
+  background-color: #218653 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #1A6C42 !important;
+  font-weight: 600 !important;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(33, 134, 83, 0.18);
+}
+.btn-success:hover,
+button.btn-success:hover {
+  background-color: #1A6C42 !important;
+  border-color: #135232 !important;
+  color: #FFFFFF !important;
+}
+.btn-success:active,
+button.btn-success:active {
+  transform: scale(0.98);
+}
+.btn-success * {
+  color: #FFFFFF !important;
+}
+
+/* Botón de Advertencia / Condicional (Naranjo Industrial) */
+.btn-warning,
+button.btn-warning,
+a.btn-warning {
+  background-color: #D88722 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #AF6C19 !important;
+  font-weight: 600 !important;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(216, 135, 34, 0.18);
+}
+.btn-warning:hover,
+button.btn-warning:hover {
+  background-color: #AF6C19 !important;
+  border-color: #8C5311 !important;
+  color: #FFFFFF !important;
+}
+.btn-warning * {
+  color: #FFFFFF !important;
+}
+
+/* Botón Violeta (Auditoría / Diagnóstico / Inteligencia) */
+.btn-violeta,
+button.btn-violeta,
+a.btn-violeta {
+  background-color: #7255D9 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #593BB8 !important;
+  font-weight: 600 !important;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(114, 85, 217, 0.18);
+}
+.btn-violeta:hover,
+button.btn-violeta:hover {
+  background-color: #593BB8 !important;
+  border-color: #442B91 !important;
+  color: #FFFFFF !important;
+}
+.btn-violeta * {
+  color: #FFFFFF !important;
+}
+
+/* Botón Cian (Indicadores Térmicos / Métricas) */
+.btn-cian,
+button.btn-cian,
+a.btn-cian {
+  background-color: #19A9D5 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #148AB0 !important;
+  font-weight: 600 !important;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+}
+.btn-cian:hover,
+button.btn-cian:hover {
+  background-color: #148AB0 !important;
+  color: #FFFFFF !important;
+}
+.btn-cian * {
+  color: #FFFFFF !important;
+}
+.btn-warning * {
+  color: #FFFFFF !important;
+}
+
+/* Estado Deshabilitado Global de Botones */
+button:disabled,
+.btn-disabled,
+button[disabled] {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* =========================================================
+   PROTECCIÓN DE CONTRASTE EN BOTONES TAILWIND HEREDADOS
+   Garantiza que botones con fondos oscuros mantengan texto blanco legible
+   ========================================================= */
+
+button.bg-slate-900,
+button.bg-slate-800,
+button.bg-blue-600,
+button.bg-blue-700,
+button.bg-emerald-600,
+button.bg-emerald-700,
+button.bg-rose-600,
+button.bg-rose-700,
+button.bg-amber-600,
+button.bg-cyan-600,
+button.bg-cyan-700,
+button.bg-\[\#102B46\],
+button.bg-\[\#1765D1\],
+button.bg-\[\#16B8B0\],
+button.bg-\[\#218653\],
+button.bg-\[\#C94343\],
+button.bg-\[\#D88722\],
+button.bg-\[\#7255D9\],
+button.bg-\[\#19A9D5\],
+button.bg-\[\#1765A0\],
+button.bg-\[\#087F70\],
+button.bg-\[\#23834D\],
+button.bg-\[\#B43C3C\],
+button.bg-\[\#A96608\],
+button.bg-\[\#004DB3\] {
+  color: #FFFFFF !important;
+}
+
+button.bg-slate-900 *,
+button.bg-slate-800 *,
+button.bg-blue-600 *,
+button.bg-blue-700 *,
+button.bg-emerald-600 *,
+button.bg-emerald-700 *,
+button.bg-rose-600 *,
+button.bg-rose-700 *,
+button.bg-amber-600 *,
+button.bg-cyan-600 *,
+button.bg-cyan-700 *,
+button.bg-\[\#102B46\] *,
+button.bg-\[\#1765D1\] *,
+button.bg-\[\#16B8B0\] *,
+button.bg-\[\#218653\] *,
+button.bg-\[\#C94343\] *,
+button.bg-\[\#D88722\] *,
+button.bg-\[\#7255D9\] *,
+button.bg-\[\#19A9D5\] *,
+button.bg-\[\#1765A0\] *,
+button.bg-\[\#087F70\] *,
+button.bg-\[\#23834D\] *,
+button.bg-\[\#B43C3C\] *,
+button.bg-\[\#A96608\] *,
+button.bg-\[\#004DB3\] * {
+  color: #FFFFFF !important;
+}
+
+/* =========================================================
+   SUPERFICIES ERP, TARJETAS Y CONTENEDORES
+   ========================================================= */
+
+.erp-card {
+  background-color: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 1rem !important;
+  box-shadow: 0 1px 3px rgba(16, 43, 70, 0.05) !important;
+}
+
+.erp-header-banner {
+  background-color: #102B46 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #1B3B5C !important;
+  border-radius: 1rem !important;
+}
+.erp-header-banner h1,
+.erp-header-banner h2,
+.erp-header-banner h3,
+.erp-header-banner p {
+  color: #FFFFFF !important;
+}
+
+/* =========================================================
+   FORMULARIOS, INPUTS Y SELECTS DE ALTO CONTRASTE
+   ========================================================= */
+
+input,
+select,
+textarea {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #172B3A !important;
+  font-weight: 500 !important;
+  border-radius: 0.625rem !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #1765A0 !important;
+  box-shadow: 0 0 0 3px rgba(23, 101, 160, 0.18) !important;
+  outline: none !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8C9CAE !important;
+  font-weight: 400 !important;
+}
+
+select option {
+  background-color: #FFFFFF !important;
+  color: #172B3A !important;
+}
+
+/* En teléfonos, garantizar altura mínima táctil de 44px */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea,
+  button {
+    min-height: 44px;
+  }
+}
+
+/* =========================================================
+   TABLAS PROFESIONALES DE ERP INDUSTRIAL
+   ========================================================= */
+
+table th {
+  background-color: #F8FAFC !important;
+  color: #526577 !important;
+  font-weight: 700 !important;
+  font-size: 0.72rem !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  border-bottom: 1.5px solid #E2E8F0 !important;
+  padding: 0.625rem 0.875rem !important;
+}
+
+table td {
+  color: #172B3A !important;
+  border-bottom: 1px solid #EDF2F7 !important;
+  padding: 0.625rem 0.875rem !important;
+  font-size: 0.8125rem !important;
+}
+
+table tr:hover td {
+  background-color: #F8FAFC !important;
+}
+
+/* Números tabulares alineados */
+.tabular-nums,
+[data-tabular-nums="true"],
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   INSIGNIAS DE ESTADO (TEXTO + ICONO + ALTO CONTRASTE)
+   ========================================================= */
+
+.badge-approved {
+  background-color: #EAF5EE !important;
+  color: #23834D !important;
+  border: 1px solid #A2D8B6 !important;
+  font-weight: 700 !important;
+  border-radius: 0.375rem !important;
+  padding: 0.2rem 0.5rem !important;
+  font-size: 0.7rem !important;
+}
+
+.badge-pending {
+  background-color: #FEF6EB !important;
+  color: #A96608 !important;
+  border: 1px solid #F5CCA0 !important;
+  font-weight: 700 !important;
+  border-radius: 0.375rem !important;
+  padding: 0.2rem 0.5rem !important;
+  font-size: 0.7rem !important;
+}
+
+.badge-rejected {
+  background-color: #FDF2F2 !important;
+  color: #B43C3C !important;
+  border: 1px solid #F5B8B8 !important;
+  font-weight: 700 !important;
+  border-radius: 0.375rem !important;
+  padding: 0.2rem 0.5rem !important;
+  font-size: 0.7rem !important;
+}
+
+.badge-cold {
+  background-color: #E6F5F3 !important;
+  color: #087F70 !important;
+  border: 1px solid #99DCD3 !important;
+  font-weight: 700 !important;
+  border-radius: 0.375rem !important;
+  padding: 0.2rem 0.5rem !important;
+  font-size: 0.7rem !important;
+}
+
+.badge-dispatch {
+  background-color: #EDF4F9 !important;
+  color: #1765A0 !important;
+  border: 1px solid #A3CEEC !important;
+  font-weight: 700 !important;
+  border-radius: 0.375rem !important;
+  padding: 0.2rem 0.5rem !important;
+  font-size: 0.7rem !important;
+}
+
+/* =========================================================
+   BARRA SUPERIOR ZAFIRO (#102B46)
+   ========================================================= */
+
+.header-zafiro,
+header.header-zafiro {
+  background-color: #102B46 !important;
+  border-bottom: 1px solid #0B1E32 !important;
+  color: #FFFFFF !important;
+}
+
+.header-zafiro h1,
+.header-zafiro h2,
+.header-zafiro h3,
+.header-zafiro span.text-white,
+.header-zafiro p.text-white {
+  color: #FFFFFF !important;
+}
+
+/* =========================================================
+   SIDEBAR ERP (#102B46)
+   ========================================================= */
+
+aside.bg-slate-900,
+aside.sidebar-zafiro {
+  background-color: #102B46 !important;
+  border-right: 1px solid #0B1E32 !important;
+  color: #CBD5E1 !important;
+}
+
+/* =========================================================
+   SCROLLBAR INDUSTRIAL SUAVE
+   ========================================================= */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F3F6F9;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* =========================================================
+   REPORTE OFICIAL DE DESPACHO - AISLAMIENTO DE IMPRESIÓN (@media print)
+   ========================================================= */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm 10mm 8mm 10mm;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    color: #102B46 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #root {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    background: #FFFFFF !important;
+  }
+
+  #root > div {
+    min-height: auto !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  header,
+  nav,
+  footer,
+  aside,
+  .print\:hidden,
+  .no-print,
+  .dispatch-flow-nav,
+  #report-top-toolbar,
+  #report-bottom-nav,
+  #btn-print-report,
+  #btn-download-report,
+  #btn-report-to-envio-next,
+  .report-photo-control,
+  input[type="file"],
+  button {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  #printable-dispatch-report {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-color: #FFFFFF !important;
+    color: #102B46 !important;
+  }
+
+  #printable-dispatch-report * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #printable-dispatch-report .pallet-matrix-grid {
+    display: grid !important;
+    grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+
+  #printable-dispatch-report .photo-grid,
+  #printable-dispatch-report .photo-grid-11 {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+
+  #printable-dispatch-report .photo-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #printable-dispatch-report .photo-card img {
+    height: 220px !important;
+    max-height: 240px !important;
+    object-fit: cover !important;
+    width: 100% !important;
+  }
+
+  #printable-dispatch-report tr,
+  #printable-dispatch-report table,
+  #printable-dispatch-report .avoid-page-break,
+  #printable-dispatch-report .photo-card {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}
+
+/* Animación de escaneo láser OCR */
+@keyframes laser-scan {
+  0% {
+    top: 0%;
+    opacity: 0.9;
+  }
+  50% {
+    top: 96%;
+    opacity: 0.9;
+  }
+  100% {
+    top: 0%;
+    opacity: 0.9;
+  }
+}
+
+/* =========================================================
+   ZAFIRO TERRENO / ANDÉN — MODO OSCURO INDUSTRIAL & ERGONOMÍA TÁCTIL
+   ========================================================= */
+
+.terreno-dark-bg {
+  background-color: #0B1120 !important;
+  color: #F8FAFC !important;
+}
+
+.terreno-card {
+  background-color: #1E293B !important;
+  border: 1px solid #334155 !important;
+  border-radius: 1rem !important;
+  color: #F8FAFC !important;
+}
+
+.terreno-border {
+  border-color: #334155 !important;
+}
+
+/* Tipografía monoespaciada tabular estricta para datos críticos */
+.tabular-data,
+.font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botones de Andén / Terreno (Mínimo 56px de alto para ergonomía táctil con guantes) */
+.btn-terreno {
+  min-height: 56px !important;
+  font-weight: 700 !important;
+  border-radius: 0.875rem !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.5rem !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease-in-out !important;
+}
+.btn-terreno:active {
+  transform: scale(0.98);
+}
+

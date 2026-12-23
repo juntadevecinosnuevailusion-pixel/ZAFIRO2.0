@@ -1,0 +1,350 @@
+{
+  "pallets": [
+    {
+      "id": "prod-plt-001",
+      "folio": "004523",
+      "clientId": "cli-01",
+      "exporterId": "exp-01",
+      "plantId": "plt-curico",
+      "seasonId": "season-2026-2027",
+      "speciesName": "CEREZAS",
+      "varietyName": "LAPINS",
+      "producerCode": "CSG-1102-01",
+      "producerName": "Agrícola Los Manantiales",
+      "lote": "L-2026-041",
+      "fechaRecepcion": "2026-11-02T08:30:00Z",
+      "fechaProceso": "2026-11-02T14:00:00Z",
+      "cajas": 160,
+      "kilosNeto": 800,
+      "codigoEmbalaje": "EMB-5KG",
+      "nombreEtiqueta": "Caja 5.0 kg Telescópica",
+      "calibre": "2JD",
+      "categoria": "CAT 1",
+      "temperaturaActual": 0.8,
+      "status": "VALIDADO",
+      "camaraId": "cam-01",
+      "camaraNombre": "Cámara Frigorífica 1",
+      "posicionCamara": "RACK-A-01-N2",
+      "estadoValidacion": "APROBADO",
+      "createdAt": "2026-11-02T08:30:00Z",
+      "updatedAt": "2026-11-03T11:00:00Z"
+    },
+    {
+      "id": "prod-plt-002",
+      "folio": "60047",
+      "clientId": "cli-01",
+      "exporterId": "exp-01",
+      "plantId": "plt-curico",
+      "seasonId": "season-2026-2027",
+      "speciesName": "CEREZAS",
+      "varietyName": "SANTINA",
+      "producerCode": "CSG-1102-03",
+      "producerName": "Fundo El Roble",
+      "lote": "L-2026-042",
+      "fechaRecepcion": "2026-11-02T09:15:00Z",
+      "fechaProceso": "2026-11-02T15:30:00Z",
+      "cajas": 112,
+      "kilosNeto": 560,
+      "codigoEmbalaje": "EMB-5KG",
+      "nombreEtiqueta": "Caja 5.0 kg Cartón",
+      "calibre": "3J",
+      "categoria": "PREMIUM",
+      "temperaturaActual": 0.5,
+      "status": "VALIDADO",
+      "camaraId": "cam-01",
+      "camaraNombre": "Cámara Frigorífica 1",
+      "posicionCamara": "RACK-A-02-N1",
+      "estadoValidacion": "APROBADO",
+      "createdAt": "2026-11-02T09:15:00Z",
+      "updatedAt": "2026-11-03T11:30:00Z"
+    },
+    {
+      "id": "prod-plt-003",
+      "folio": "071004",
+      "clientId": "cli-01",
+      "exporterId": "exp-01",
+      "plantId": "plt-curico",
+      "seasonId": "season-2026-2027",
+      "speciesName": "CEREZAS",
+      "varietyName": "REGINA",
+      "producerCode": "CSG-1102-04",
+      "producerName": "Agrícola Valle Central",
+      "lote": "L-2026-043",
+      "fechaRecepcion": "2026-11-03T07:45:00Z",
+      "cajas": 80,
+      "kilosNeto": 400,
+      "codigoEmbalaje": "EMB-5KG",
+      "nombreEtiqueta": "Caja 5.0 kg",
+      "calibre": "4JD",
+      "categoria": "CAT 1",
+      "temperaturaActual": 1.2,
+      "status": "EN_VALIDACION",
+      "camaraId": "cam-02",
+      "camaraNombre": "Cámara Frigorífica 2",
+      "posicionCamara": "RACK-B-04-N1",
+      "estadoValidacion": "PENDIENTE",
+      "createdAt": "2026-11-03T07:45:00Z",
+      "updatedAt": "2026-11-03T14:00:00Z"
+    },
+    {
+      "id": "prod-plt-004",
+      "folio": "008129",
+      "clientId": "cli-01",
+      "exporterId": "exp-01",
+      "plantId": "plt-curico",
+      "seasonId": "season-2026-2027",
+      "speciesName": "CEREZAS",
+      "varietyName": "SANTINA",
+      "producerCode": "CSG-1102-02",
+      "producerName": "Huertos Santa Elena",
+      "lote": "L-2026-044",
+      "fechaRecepcion": "2026-11-03T10:00:00Z",
+      "cajas": 160,
+      "kilosNeto": 800,
+      "codigoEmbalaje": "EMB-5KG",
+      "nombreEtiqueta": "Caja 5.0 kg",
+      "calibre": "3J",
+      "categoria": "CAT 1",
+      "temperaturaActual": 3.4,
+      "status": "EN_PREFRIO",
+      "camaraId": "tunel-01",
+      "camaraNombre": "Túnel Aire Forzado 1",
+      "posicionCamara": "POS-T1-04",
+      "sesionPrefrioId": "sess-pf-001",
+      "estadoValidacion": "PENDIENTE",
+      "createdAt": "2026-11-03T10:00:00Z",
+      "updatedAt": "2026-11-03T16:00:00Z"
+    },
+    {
+      "id": "prod-plt-1795479451015",
+      "clientId": "cli-01",
+      "plantId": "plt-curico",
+      "status": "BLOQUEADO",
+      "cajas": 160,
+      "especie": "CEREZA",
+      "variedad": "LAPINS",
+      "calibre": "3J",
+      "codigoEmbalaje": "EMB-5KG",
+      "nombreEtiqueta": "BLOSSOM",
+      "exportadora": "BLOSSOM",
+      "categoria": "CAT 1",
+      "temperaturaActual": 1,
+      "createdAt": "2026-11-24T00:17:31.015Z",
+      "updatedAt": "2026-11-24T02:33:43.842Z",
+      "esObservado": true,
+      "motivoObservacionActual": "Zunchos rotos y fruta con temperatura fuera de rango 3.5°C",
+      "estadoValidacion": "RECHAZADO"
+    }
+  ],
+  "validaciones": [
+    {
+      "id": "val-001",
+      "folio": "004523",
+      "palletId": "prod-plt-001",
+      "clientId": "cli-01",
+      "plantId": "plt-curico",
+      "inspectorName": "Rodrigo Fuentes",
+      "timestamp": "2026-11-03T11:00:00Z",
+      "temperaturaMedida": 0.8,
+      "calibreVerificado": "2JD",
+      "pesoMuestra": 5.08,
+      "cajasInspeccionadas": 5,
+      "condicionFruta": "OPTIMA",
+      "etiquetadoCorrecto": true,
+      "aprobadoSAG": true,
+      "resultado": "APROBADO",
+      "observaciones": "Calidad superior de exportación."
+    }
+  ],
+  "repaletizajes": [
+    {
+      "id": "rep-001",
+      "codigoOperacion": "REP-2026-001",
+      "clientId": "cli-01",
+      "plantId": "plt-curico",
+      "fecha": "2026-11-02T16:30:00Z",
+      "responsable": "Carlos Valenzuela",
+      "tipo": "CORRECCION_CALIDAD",
+      "foliosOrigen": [
+        "003912"
+      ],
+      "foliosGenerados": [
+        "004523",
+        "004524"
+      ],
+      "cajasTotalesInvolucradas": 180,
+      "motivo": "Separación por rango de calibre.",
+      "createdAt": "2026-11-02T16:30:00Z"
+    }
+  ],
+  "precool": [
+    {
+      "id": "sess-pf-001",
+      "codigoSesion": "TUNEL-01-S08",
+      "tunelNombre": "Túnel Californiano 1",
+      "clientId": "cli-01",
+      "plantId": "plt-curico",
+      "horaInicio": "2026-11-04T06:00:00Z",
+      "temperaturaInicialPromedio": 14.5,
+      "temperaturaObjetivo": 0,
+      "temperaturaActualPromedio": 1.8,
+      "estado": "EN_PROCESO",
+      "foliosCargados": [
+        "008129",
+        "98124"
+      ],
+      "cantidadPallets": 2,
+      "operadorResponsable": "Pedro Morales",
+      "mediciones": [
+        {
+          "hora": "06:00",
+          "temperaturaPared": -2,
+          "temperaturaPulpaPromedio": 14.5,
+          "deltaT": 16.5
+        },
+        {
+          "hora": "10:00",
+          "temperaturaPared": -2.5,
+          "temperaturaPulpaPromedio": 3.8,
+          "deltaT": 6.3
+        }
+      ],
+      "createdAt": "2026-11-04T06:00:00Z"
+    }
+  ],
+  "eventos": [
+    {
+      "id": "evt-1795487623842",
+      "palletId": "prod-plt-1795479451015",
+      "clientId": "cli-01",
+      "plantId": "plt-curico",
+      "tipoEvento": "VALIDACION_PALLET",
+      "detalles": "Validación completada con dictamen: RECHAZADO. Zunchos rotos y fruta con temperatura fuera de rango 3.5°C",
+      "usuario": "operaciones@zafiro.cl",
+      "timestamp": "2026-11-24T02:33:43.842Z"
+    },
+    {
+      "id": "evt-1795479469606",
+      "palletId": "prod-plt-1795479451015",
+      "clientId": "cli-01",
+      "plantId": "plt-curico",
+      "tipoEvento": "VALIDACION_PALLET",
+      "detalles": "Validación completada con dictamen: RECHAZADO. Zunchos rotos y fruta con temperatura fuera de rango 3.5°C",
+      "usuario": "operaciones@zafiro.cl",
+      "timestamp": "2026-11-24T00:17:49.606Z"
+    },
+    {
+      "id": "evt-1795479451015",
+      "palletId": "prod-plt-1795479451015",
+      "clientId": "cli-01",
+      "plantId": "plt-curico",
+      "tipoEvento": "VALIDACION_PALLET",
+      "detalles": "Validación completada con dictamen: RECHAZADO. Zunchos rotos y fruta con temperatura fuera de rango 3.5°C",
+      "usuario": "operaciones@zafiro.cl",
+      "timestamp": "2026-11-24T00:17:31.015Z"
+    },
+    {
+      "id": "evt-001",
+      "folio": "004523",
+      "palletId": "prod-plt-001",
+      "clientId": "cli-01",
+      "plantId": "plt-curico",
+      "tipoEvento": "RECEPCION",
+      "detalles": "Pallet recepcionado desde packing en andén 2.",
+      "usuario": "Operador Recepción",
+      "timestamp": "2026-11-02T08:30:00Z"
+    }
+  ],
+  "validations": [
+    {
+      "id": "val-1795487623842-yqle",
+      "identificadorOperacion": "VAL-2026-9536",
+      "palletId": "prod-plt-1795479451015",
+      "clientId": "cli-01",
+      "plantId": "plt-curico",
+      "inspectorName": "operaciones@zafiro.cl",
+      "inspectorId": "usr-1",
+      "role": "PRESTADOR",
+      "timestamp": "2026-11-24T02:33:43.842Z",
+      "controlesFisicos": {
+        "zunchado": {
+          "id": "zunchado",
+          "estado": "NO_CONFORME",
+          "motivoObservacion": "Zuncho roto"
+        }
+      },
+      "controlesDocumentales": {
+        "doc_datos_pallet": {
+          "id": "doc_datos_pallet",
+          "estado": "CONFORME"
+        }
+      },
+      "resultado": "RECHAZADO",
+      "observaciones": "Zunchos rotos y fruta con temperatura fuera de rango 3.5°C",
+      "fotos": [],
+      "camposOcr": {},
+      "camposFinales": {},
+      "esReinspeccion": false
+    },
+    {
+      "id": "val-1795479469606-lwhi",
+      "identificadorOperacion": "VAL-2026-5082",
+      "palletId": "prod-plt-1795479451015",
+      "clientId": "cli-01",
+      "plantId": "plt-curico",
+      "inspectorName": "operaciones@zafiro.cl",
+      "inspectorId": "usr-1",
+      "role": "PRESTADOR",
+      "timestamp": "2026-11-24T00:17:49.606Z",
+      "controlesFisicos": {
+        "zunchado": {
+          "id": "zunchado",
+          "estado": "NO_CONFORME",
+          "motivoObservacion": "Zuncho roto"
+        }
+      },
+      "controlesDocumentales": {
+        "doc_datos_pallet": {
+          "id": "doc_datos_pallet",
+          "estado": "CONFORME"
+        }
+      },
+      "resultado": "RECHAZADO",
+      "observaciones": "Zunchos rotos y fruta con temperatura fuera de rango 3.5°C",
+      "fotos": [],
+      "camposOcr": {},
+      "camposFinales": {},
+      "esReinspeccion": false
+    },
+    {
+      "id": "val-1795479451015-lt8a",
+      "identificadorOperacion": "VAL-2026-3797",
+      "palletId": "prod-plt-1795479451015",
+      "clientId": "cli-01",
+      "plantId": "plt-curico",
+      "inspectorName": "operaciones@zafiro.cl",
+      "inspectorId": "usr-1",
+      "role": "PRESTADOR",
+      "timestamp": "2026-11-24T00:17:31.015Z",
+      "controlesFisicos": {
+        "zunchado": {
+          "id": "zunchado",
+          "estado": "NO_CONFORME",
+          "motivoObservacion": "Zuncho roto"
+        }
+      },
+      "controlesDocumentales": {
+        "doc_datos_pallet": {
+          "id": "doc_datos_pallet",
+          "estado": "CONFORME"
+        }
+      },
+      "resultado": "RECHAZADO",
+      "observaciones": "Zunchos rotos y fruta con temperatura fuera de rango 3.5°C",
+      "fotos": [],
+      "camposOcr": {},
+      "camposFinales": {},
+      "esReinspeccion": false
+    }
+  ]
+}
