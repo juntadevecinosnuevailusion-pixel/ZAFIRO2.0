@@ -1,5 +1,5 @@
 /**
- * ZAFIRO GESTIÓN DE FRÍO - OCR PROCESSING COMPONENT
+ * ZAFIRO 2.0 CONSOLIDACIÓN - OCR PROCESSING COMPONENT
  * Indicador de progreso de descarga del modelo e inferencia local PaddleOCR.js
  */
 

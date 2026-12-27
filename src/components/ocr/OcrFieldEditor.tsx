@@ -1,5 +1,5 @@
 /**
- * ZAFIRO GESTIÓN DE FRÍO - OCR FIELD EDITOR COMPONENT
+ * ZAFIRO 2.0 CONSOLIDACIÓN - OCR FIELD EDITOR COMPONENT
  * Edición y corrección manual de campos extraídos antes de guardar
  */
 

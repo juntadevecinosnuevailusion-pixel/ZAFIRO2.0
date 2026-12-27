@@ -422,10 +422,10 @@ export const FolioHistoryQueryModal: React.FC<FolioHistoryQueryModalProps> = ({
                           ({record.cargado.lado || 'Centro'} - {record.cargado.orientacion || 'PUNTA'})
                         </p>
                         {record.cargado.temperatura !== undefined && (
-                          <p><strong>Temperatura medida:</strong> {record.cargado.temperatura} °C</p>
+                          <p><strong>Temperatura de pulpa medida:</strong> {record.cargado.temperatura} °C</p>
                         )}
-                        {record.cargado.termografo && (
-                          <p><strong>Termógrafo asignado:</strong> {record.cargado.termografo}</p>
+                        {record.cargado.stowagePositionCode && (
+                          <p><strong>Posición interior contenedor:</strong> {record.cargado.stowagePositionCode}</p>
                         )}
                       </div>
                     ) : (

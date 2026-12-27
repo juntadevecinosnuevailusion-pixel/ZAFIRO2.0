@@ -12,7 +12,6 @@ import {
   StowageOrientationMode,
   StowagePlanStatus,
   StowagePositionStatus,
-  StowageThermograph,
   AuditLogEntry
 } from '../types';
 import { auditService } from './auditService';
@@ -127,61 +126,6 @@ export const stowageService = {
       });
     });
 
-    // Thermographs association
-    const thermographs: StowageThermograph[] = [];
-    
-    // Sensitech / Front thermograph near motor (usually P01 or P02)
-    if (dispatch.termografo1 && dispatch.termografo1.numero) {
-      thermographs.push({
-        id: `tg-${dispatch.id}-1`,
-        type: 'SENSITECH',
-        code: dispatch.termografo1.numero,
-        positionCode: 'P01',
-        notes: dispatch.termografo1.tipoSensor || 'Sensor de Punta (Próximo a Motor Evaporador)'
-      });
-      // Tag position P01
-      const p01 = positions.find(p => p.positionCode === 'P01');
-      if (p01) {
-        p01.thermographId = `tg-${dispatch.id}-1`;
-        p01.thermographType = 'SENSITECH';
-        p01.thermographCode = dispatch.termografo1.numero;
-      }
-    } else {
-      thermographs.push({
-        id: `tg-${dispatch.id}-1`,
-        type: 'SENSITECH',
-        code: 'NO REGISTRADO',
-        positionCode: 'P01',
-        notes: 'Sensor de Punta pendiente de fijación'
-      });
-    }
-
-    // Conventional / Rear thermograph (usually P12 or P14 or P20 near mirror/door)
-    if (dispatch.termografo2 && dispatch.termografo2.numero) {
-      const targetPos = totalSlots >= 14 ? 'P14' : 'P12';
-      thermographs.push({
-        id: `tg-${dispatch.id}-2`,
-        type: 'CONVENCIONAL',
-        code: dispatch.termografo2.numero,
-        positionCode: targetPos,
-        notes: dispatch.termografo2.tipoSensor || 'Sensor Espejo (Centro / Puerta)'
-      });
-      const pTarget = positions.find(p => p.positionCode === targetPos);
-      if (pTarget) {
-        pTarget.thermographId = `tg-${dispatch.id}-2`;
-        pTarget.thermographType = 'CONVENCIONAL';
-        pTarget.thermographCode = dispatch.termografo2.numero;
-      }
-    } else {
-      thermographs.push({
-        id: `tg-${dispatch.id}-2`,
-        type: 'CONVENCIONAL',
-        code: 'NO REGISTRADO',
-        positionCode: totalSlots >= 14 ? 'P14' : 'P12',
-        notes: 'Sensor convencional pendiente de fijación'
-      });
-    }
-
     // Determine overall orientation mode
     const hasPunta = positions.some(p => p.orientation === 'PUNTA');
     const hasEspejo = positions.some(p => p.orientation === 'ESPEJO');
@@ -213,7 +157,6 @@ export const stowageService = {
       orientationMode,
       status: planStatus,
       positions,
-      thermographs,
       cartonPisoPresente: true,
       cartonPisoVerificado: true,
       cartonPisoObservacion: 'Cartón de piso instalado y verificado sobre rejilla T-floor',
@@ -489,66 +432,11 @@ export const stowageService = {
   },
 
   /**
-   * Links or updates a thermograph on the stowage plan.
-   */
-  updateThermograph(
-    plan: StowagePlan,
-    thermograph: StowageThermograph,
-    currentUser: string = 'Operador Terreno'
-  ): { updatedPlan: StowagePlan; auditLog: AuditLogEntry } {
-    const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
-    const existingIndex = plan.thermographs.findIndex(t => t.id === thermograph.id || t.type === thermograph.type);
-
-    if (existingIndex >= 0) {
-      plan.thermographs[existingIndex] = { ...thermograph };
-    } else {
-      plan.thermographs.push({ ...thermograph });
-    }
-
-    // Also update position link if positionCode given
-    if (thermograph.positionCode) {
-      // Clear previous assignment for this thermograph
-      plan.positions.forEach(p => {
-        if (p.thermographId === thermograph.id) {
-          p.thermographId = undefined;
-          p.thermographType = undefined;
-          p.thermographCode = undefined;
-        }
-      });
-
-      const pos = plan.positions.find(p => p.positionCode === thermograph.positionCode);
-      if (pos) {
-        pos.thermographId = thermograph.id;
-        pos.thermographType = thermograph.type;
-        pos.thermographCode = thermograph.code;
-      }
-    }
-
-    plan.updatedAt = now;
-    plan.updatedBy = currentUser;
-
-    const audit = auditService.createAuditLog(
-      currentUser,
-      'PRESTADOR',
-      `Asignación de Termógrafo ${thermograph.type}`,
-      `Termógrafo ${thermograph.type} (N° ${thermograph.code}) vinculado a posición ${thermograph.positionCode || 'Sin posición'}`,
-      {
-        entity: 'StowageThermograph',
-        entityId: thermograph.id,
-        newValue: `${thermograph.code} en ${thermograph.positionCode}`
-      }
-    );
-
-    return { updatedPlan: { ...plan }, auditLog: audit };
-  },
-
-  /**
    * Performs real-time operational validation of the stowage plan against the dispatch:
    * - Unassigned positions
    * - Pallets missing from plan
    * - Duplicate assignments
    * - Species/Variety consistency
-   * - Thermograph coverage
    */
   validateStowagePlan(plan: StowagePlan, dispatch: Dispatch): {
     isValid: boolean;
@@ -562,7 +450,6 @@ export const stowageService = {
       validatedPositions: number;
       puntaCount: number;
       espejoCount: number;
-      thermographsAssigned: number;
     };
   } {
     const errors: string[] = [];
@@ -610,12 +497,6 @@ export const stowageService = {
       warnings.push(`Capacidad declarada (${targetCount} pallets) supera las posiciones ocupadas (${occupied.length}).`);
     }
 
-    // Check thermographs
-    const validTgs = plan.thermographs.filter(t => t.code && t.code !== 'NO REGISTRADO');
-    if (validTgs.length === 0) {
-      warnings.push('No hay termógrafos registrados en el plano de estiba.');
-    }
-
     // Check carton de piso
     if (!plan.cartonPisoPresente) {
       warnings.push('El cartón de piso está marcado como NO PRESENTE.');
@@ -627,8 +508,7 @@ export const stowageService = {
       loadedPositions: loaded.length,
       validatedPositions: validated.length,
       puntaCount,
-      espejoCount,
-      thermographsAssigned: validTgs.length
+      espejoCount
     };
 
     return {

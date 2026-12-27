@@ -1,5 +1,5 @@
 /**
- * ZAFIRO GESTIÓN DE FRÍO - OCR IMAGE PREVIEW & REGION SELECTION
+ * ZAFIRO 2.0 CONSOLIDACIÓN - OCR IMAGE PREVIEW & REGION SELECTION
  * Vista previa de fotografía capturada, recorte interactivo y pre-procesamiento
  */
 

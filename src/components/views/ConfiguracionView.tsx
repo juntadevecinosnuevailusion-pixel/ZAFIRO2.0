@@ -40,6 +40,7 @@ import { OrganizacionesTab } from './configuracion/OrganizacionesTab';
 import { PalletTypeManager } from '../stowage/PalletTypeManager';
 import { StowageTemplateManager } from '../stowage/StowageTemplateManager';
 import { ContainerTypeManager } from '../stowage/ContainerTypeManager';
+import { OcrProfilesManager } from '../ocr/OcrProfilesManager';
 
 interface ConfiguracionViewProps {
   currentUser?: UserAccount | null;
@@ -80,7 +81,7 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({
   const [adminPinError, setAdminPinError] = useState(false);
 
   // Active subtab
-  const [activeTab, setActiveTab] = useState<'branding' | 'usuarios' | 'organizaciones' | 'contenedores' | 'pallets' | 'estibas' | 'diagnostico'>('branding');
+  const [activeTab, setActiveTab] = useState<'branding' | 'usuarios' | 'organizaciones' | 'contenedores' | 'pallets' | 'estibas' | 'perfiles-ocr' | 'diagnostico'>('branding');
 
   // Branding Form State
   const [settings, setSettings] = useState<BrandingSettings>(() => getBrandingSettings());
@@ -340,7 +341,7 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({
           </div>
 
           {/* Quick Tabs */}
-          <div className="p-1 bg-slate-100 rounded-xl border border-[#A8B5C4] flex items-center text-xs font-bold">
+          <div className="p-1 bg-slate-100 rounded-xl border border-[#A8B5C4] flex flex-wrap items-center gap-1 text-xs font-bold">
             <button
               type="button"
               onClick={() => setActiveTab('branding')}
@@ -426,6 +427,20 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({
             >
               <Layers className="w-4 h-4" />
               <span>Plantillas de Estiba</span>
+            </button>
+
+            <button
+              type="button"
+              id="tab-btn-perfiles-ocr"
+              onClick={() => setActiveTab('perfiles-ocr')}
+              className={`px-3.5 py-2 rounded-lg flex items-center gap-2 transition cursor-pointer ${
+                activeTab === 'perfiles-ocr'
+                  ? 'bg-[#004DB3] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Cpu className="w-4 h-4" />
+              <span>Perfiles OCR</span>
             </button>
 
             <button
@@ -521,7 +536,7 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({
                     </div>
 
                     <p className="text-xs text-slate-600">
-                      Arrastra y suelta tu logotipo corporativo, foto de frigorífico o imagen de exportación:
+                      Arrastra y suelta tu logotipo corporativo, foto de planta de embalaje o imagen de consolidación:
                     </p>
 
                     {/* Drag and Drop Zone */}
@@ -860,13 +875,13 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({
                       </span>
                     </div>
                     <p className="text-slate-700 leading-relaxed font-medium">
-                      Diseñada para inspectores y operadores de despacho en faena de andén frío:
+                      Diseñada para inspectores y operadores de consolidación de carga en patio y andén:
                     </p>
                     <ul className="space-y-1.5 text-slate-800 list-disc list-inside">
                       <li><strong>Escaneo con Cámara OCR:</strong> captura directa de folios, calibres y variedades sin tipeo manual.</li>
-                      <li><strong>Termógrafos en Pulpa:</strong> inserción de números de serie y lecturas de temperatura.</li>
-                      <li><strong>Inspección de Contenedor:</strong> checklist de olores, piso T-floor, cortina y sellos.</li>
-                      <li><strong>Estiba Visual:</strong> asignación rápida a posiciones PUNTA y ESPEJO.</li>
+                      <li><strong>Recepción en Andén:</strong> validación de folios contra instructivo, estado físico y temperatura puntual de pulpa con foto.</li>
+                      <li><strong>Inspección de Contenedor:</strong> checklist estructural en patio, limpieza, olores y sellos.</li>
+                      <li><strong>Estiba Visual:</strong> asignación táctil a posiciones PUNTA y ESPEJO dentro del contenedor.</li>
                     </ul>
                   </div>
 
@@ -875,14 +890,14 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <UserCheck className="w-5 h-5 text-[#004DB3]" />
-                        <span className="font-bold text-sm text-slate-900">SUPERVISIÓN DE ANDÉN & FRIGORÍFICO</span>
+                        <span className="font-bold text-sm text-slate-900">SUPERVISIÓN DE CONSOLIDACIÓN EN TERRENO</span>
                       </div>
                       <span className="px-2 py-0.5 rounded bg-[#004DB3] text-white font-mono font-bold text-[10px]">
                         OPERACIONAL
                       </span>
                     </div>
                     <p className="text-slate-700 leading-relaxed font-medium">
-                      Control operativo en terreno por el equipo de logística y frigorífico:
+                      Control operativo en terreno por el equipo de consolidación de carga:
                     </p>
                     <ul className="space-y-1.5 text-slate-800 list-disc list-inside">
                       <li><strong>Carga y Digitalización:</strong> subida de instructivos y validación OCR en terreno.</li>
@@ -1133,7 +1148,7 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-600 space-y-1">
                   <span className="font-bold text-slate-800">Modo Híbrido Terreno:</span>
                   <p>
-                    Si el navegador bloquea la cámara web en iframe, el sistema activa automáticamente la captura nativa móvil (<code className="text-[#004DB3] font-bold">capture="environment"</code>) y el banco de muestras para garantizar operación continua.
+                    Si el navegador bloquea la cámara web en iframe, el sistema activa automáticamente la captura nativa móvil (<code className="text-[#004DB3] font-bold">capture="environment"</code>) y carga desde galería para garantizar operación continua sin datos simulados.
                   </p>
                 </div>
               </div>
@@ -1144,41 +1159,45 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({
                   <div className="flex items-center gap-2">
                     <Cpu className="w-5 h-5 text-[#004DB3]" />
                     <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                      Motor de Visión Artificial & OCR
+                      Motor PaddleOCR Local & Persistencia Offline
                     </h2>
                   </div>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#00A6FF]/15 text-[#006099] border border-[#00A6FF]/30 font-bold">
-                    GEMINI FLASH
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#6DB300]/15 text-[#3d6600] border border-[#6DB300]/40 font-bold">
+                    PADDLEOCR.JS LOCAL
                   </span>
                 </div>
 
                 <p className="text-xs text-slate-600">
-                  Modelo de visión artificial para extracción automática de folios, calibres, variedades y códigos de embalaje.
+                  Reconocimiento óptico ejecutado localmente en el dispositivo mediante PaddleOCR.js (ONNX/WASM) con perfiles configurables para Ventana Jumbo e Instructivos multi-exportadora.
                 </p>
 
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600 font-medium">Modelo Activo:</span>
-                    <span className="font-mono font-bold text-slate-900">gemini-3.8-flash</span>
+                    <span className="text-slate-600 font-medium">Motor Activo:</span>
+                    <span className="font-mono font-bold text-slate-900">PaddleOCR.js (Offline-ready)</span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600 font-medium">Fallback Heurístico Terreno:</span>
-                    <span className="font-mono font-bold text-[#6DB300]">ACTIVO Y BLINDADO</span>
+                    <span className="text-slate-600 font-medium">Validación 3 Estados:</span>
+                    <span className="font-mono font-bold text-[#6DB300]">RECONOCIDO / REVISIÓN / NO RECONOCIDO</span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600 font-medium">Tiempo Medio de Respuesta OCR:</span>
-                    <span className="font-mono font-bold text-slate-900">1.2 s</span>
+                    <span className="text-slate-600 font-medium">Persistencia Terreno:</span>
+                    <span className="font-mono font-bold text-slate-900">IndexedDB (ZAFIRO_OFFLINE_DB) + Cola Sync</span>
                   </div>
                 </div>
 
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-600 space-y-1">
-                  <span className="font-bold text-slate-800">Protocolo de Conciliación:</span>
+                  <span className="font-bold text-slate-800">Política Cero Invención:</span>
                   <p>
-                    Toda lectura OCR es verificada contra la matriz de códigos de embalaje de la exportadora antes de la estiba.
+                    Ningún campo no reconocido es completado con valores ficticios; requiere validación y confirmación explícita del operador antes de guardarse.
                   </p>
                 </div>
               </div>
             </div>
+          )}
+
+          {activeTab === 'perfiles-ocr' && (
+            <OcrProfilesManager />
           )}
         </>
       )}

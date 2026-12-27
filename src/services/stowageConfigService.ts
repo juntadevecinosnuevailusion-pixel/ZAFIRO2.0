@@ -3,15 +3,13 @@ import { ContainerType, ContainerRestrictedZone } from '../types/ContainerType';
 import {
   StowageTemplate,
   StowageTemplatePalletType,
-  ThermographPosition,
   FloorBoardConfiguration
 } from '../types/StowageTemplate';
 import {
   Dispatch,
   StowagePlan,
   StowagePosition,
-  StowageOrientation,
-  StowageThermograph
+  StowageOrientation
 } from '../types';
 import { storageService, STORAGE_KEYS } from './storage/storageService';
 import {
@@ -375,7 +373,6 @@ export class StowageConfigService {
       containerWidth: data.containerWidth || 2.35,
       palletTypes: data.palletTypes || [],
       positions: data.positions || [],
-      thermographPositions: data.thermographPositions || [],
       floorBoardConfiguration: data.floorBoardConfiguration,
       orientationMode: data.orientationMode || 'MIXTO',
       status: data.status || 'BORRADOR',
@@ -458,7 +455,6 @@ export class StowageConfigService {
         containerWidth: existing.containerWidth,
         palletTypes: JSON.parse(JSON.stringify(existing.palletTypes || [])),
         positions: clonedPositions,
-        thermographPositions: JSON.parse(JSON.stringify(existing.thermographPositions || [])),
         floorBoardConfiguration: existing.floorBoardConfiguration ? JSON.parse(JSON.stringify(existing.floorBoardConfiguration)) : undefined,
         orientationMode: existing.orientationMode,
         status: 'BORRADOR',
@@ -1603,30 +1599,12 @@ export class StowageConfigService {
       };
     });
 
-    // Build thermographs from template positions
-    const thermographs: StowageThermograph[] = (template.thermographPositions || []).map((tp, idx) => {
-      let code = 'NO REGISTRADO';
-      if (idx === 0 && dispatch.termografo1?.numero) {
-        code = dispatch.termografo1.numero;
-      } else if (idx === 1 && dispatch.termografo2?.numero) {
-        code = dispatch.termografo2.numero;
-      }
-
-      return {
-        id: `tg-${dispatch.id}-${idx + 1}`,
-        type: tp.type,
-        code,
-        positionCode: tp.positionCode,
-        notes: tp.description
-      };
-    });
-
     const stowagePlan: StowagePlan = {
       id: planId,
       dispatchId: dispatch.id,
       containerId: dispatch.numeroContenedor,
       containerNumber: dispatch.numeroContenedor,
-      name: `Plano Estiba ${dispatch.correlativo} - ${template.name}`,
+      name: `Plano Estiba ${dispatch.correlativo || dispatch.numeroInstructivo} - ${template.name}`,
       templateId: template.id,
       templateVersion: template.version,
       templateName: template.name,
@@ -1637,8 +1615,6 @@ export class StowageConfigService {
       orientationMode: template.orientationMode,
       status: 'CONFIGURADO',
       positions: clonedPositions,
-      thermographs,
-      thermographPositions: JSON.parse(JSON.stringify(template.thermographPositions || [])),
       floorBoardConfiguration: template.floorBoardConfiguration ? JSON.parse(JSON.stringify(template.floorBoardConfiguration)) : undefined,
       cartonPisoPresente: template.floorBoardConfiguration?.presente ?? true,
       cartonPisoVerificado: template.floorBoardConfiguration?.verificado ?? true,

@@ -160,6 +160,38 @@ export const Step07Ubicacion: React.FC<Step07UbicacionProps> = ({
     if (!targetPos) return;
 
     if (activePallet) {
+      // Prevención estricta de duplicación en el interior del contenedor
+      const existingAtTarget = targetPos.palletFolio && targetPos.palletFolio !== activePallet.folio;
+      if (existingAtTarget) {
+        const motivo = window.prompt(
+          `La posición ${posCode} ya está ocupada por el folio ${targetPos.palletFolio}. Para reemplazar/reubicar se requiere autorización y motivo (auditado):`
+        );
+        if (!motivo || !motivo.trim()) {
+          setScanMessage(`Operación cancelada: la posición ${posCode} permanece asignada a ${targetPos.palletFolio}.`);
+          setTimeout(() => setScanMessage(null), 3500);
+          return;
+        }
+      }
+
+      const previousPos = currentPlan.positions.find(
+        p =>
+          p.positionCode !== posCode &&
+          (p.palletId === activePallet.id || (activePallet.folio && p.palletFolio === activePallet.folio))
+      );
+
+      let authAuditReason = '';
+      if (previousPos) {
+        const motivoReubicacion = window.prompt(
+          `El folio ${activePallet.folio} ya estaba ubicado en ${previousPos.positionCode}. Indique motivo autorizado para reubicar a ${posCode} (quedará auditado):`
+        );
+        if (!motivoReubicacion || !motivoReubicacion.trim()) {
+          setScanMessage(`Reubicación cancelada: el folio ${activePallet.folio} se mantiene en ${previousPos.positionCode}.`);
+          setTimeout(() => setScanMessage(null), 3500);
+          return;
+        }
+        authAuditReason = ` | Reubicación autorizada desde ${previousPos.positionCode}: ${motivoReubicacion.trim()}`;
+      }
+
       const updatedPositions = currentPlan.positions.map(p => {
         if (p.palletId === activePallet.id || (activePallet.folio && p.palletFolio === activePallet.folio)) {
           if (p.positionCode !== posCode) {
@@ -167,9 +199,8 @@ export const Step07Ubicacion: React.FC<Step07UbicacionProps> = ({
               ...p,
               palletId: undefined,
               palletFolio: undefined,
-              variety: undefined,
-              caliber: undefined,
-              boxes: undefined
+              status: 'VACIA' as const,
+              updatedAt: new Date().toISOString()
             };
           }
         }
@@ -178,9 +209,8 @@ export const Step07Ubicacion: React.FC<Step07UbicacionProps> = ({
             ...p,
             palletId: activePallet.id,
             palletFolio: activePallet.folio,
-            variety: activePallet.variedad,
-            caliber: activePallet.calibre,
-            boxes: activePallet.cajas
+            status: 'CARGADA' as const,
+            updatedAt: new Date().toISOString()
           };
         }
         return p;
@@ -199,14 +229,14 @@ export const Step07Ubicacion: React.FC<Step07UbicacionProps> = ({
 
       onUpdateDispatch(
         {
-          stowagePlan: { ...currentPlan, positions: updatedPositions, updatedAt: new Date().toISOString() },
+          stowagePlan: { ...currentPlan, positions: updatedPositions, status: 'EN_CARGA', updatedAt: new Date().toISOString() },
           pallets: updatedPallets
         },
-        'ASIGNAR_POSICION_ESTIBA',
-        `Pallet Folio ${activePallet.folio || 'S/F'} asignado a posición ${posCode} (${targetPos.orientation})`
+        previousPos ? 'REUBICACION_AUTORIZADA_ESTIBA' : 'ASIGNAR_POSICION_ESTIBA',
+        `Pallet Folio ${activePallet.folio || 'S/F'} asignado a posición interior ${posCode} (${targetPos.orientation})${authAuditReason}`
       );
 
-      setScanMessage(`Pallet ${activePallet.folio || ''} asignado a posición ${posCode}`);
+      setScanMessage(`Pallet ${activePallet.folio || ''} posicionado en interior del contenedor (${posCode})`);
       setTimeout(() => setScanMessage(null), 3000);
     }
   };
@@ -326,14 +356,14 @@ export const Step07Ubicacion: React.FC<Step07UbicacionProps> = ({
         id: `plt-${targetSlot}`,
         slotNumber: targetSlot,
         folio: scannedFolio,
-        especie: scannedData.especie || 'CEREZAS',
-        variedad: scannedData.variedad || 'LAPINS',
-        calibre: scannedData.calibre || '2JD',
-        color: scannedData.color || 'DARK',
-        codigoEmbalaje: scannedData.codigoEmbalaje || '123',
-        nombreEtiqueta: scannedData.nombreEtiqueta || 'Caja 5 kg',
-        cajas: Number(scannedData.cajas) || 160,
-        temperatura: Number(scannedData.temperatura) || 1.8,
+        especie: scannedData.especie || dispatch.speciesName || '',
+        variedad: scannedData.variedad || '',
+        calibre: scannedData.calibre || '',
+        color: scannedData.color || '',
+        codigoEmbalaje: scannedData.codigoEmbalaje || '',
+        nombreEtiqueta: scannedData.nombreEtiqueta || '',
+        cajas: scannedData.cajas !== undefined ? Number(scannedData.cajas) : 0,
+        temperatura: scannedData.temperatura !== undefined ? Number(scannedData.temperatura) : undefined,
         physicallyScanned: true,
         scannedAt: new Date().toISOString().replace('T', ' ').substring(0, 19),
         posicion: selectedPosicion
@@ -408,15 +438,15 @@ export const Step07Ubicacion: React.FC<Step07UbicacionProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-mono font-bold text-[#004DB3] bg-[#004DB3]/10 px-2 py-0.5 rounded border border-[#004DB3]/30">
-                  VENTANA 07
+                <span className="text-xs font-mono font-bold text-[#004DB3] bg-[#004DB3]/10 px-2.5 py-0.5 rounded border border-[#004DB3]/30">
+                  ETAPA 05
                 </span>
                 <h1 className="text-lg font-bold text-slate-900">
-                  Asignación Física de Estiba en Andén
+                  Carga y Posicionamiento en Contenedor
                 </h1>
               </div>
               <p className="text-xs text-slate-600 mt-1">
-                Asignación de cada pallet físico a su posición en el contenedor según la estiba solicitada.
+                <strong>El posicionamiento corresponde exclusivamente al interior del contenedor (no al andén).</strong> Toque un pallet recibido y luego su posición interior.
               </p>
             </div>
           </div>
@@ -490,6 +520,43 @@ export const Step07Ubicacion: React.FC<Step07UbicacionProps> = ({
         <span className="text-[11px] font-mono text-slate-500">
           Contenedor 40' HR Reefer • {dispatch.numeroContenedor || 'S/N'}
         </span>
+      </div>
+
+      {/* Tactile Tablet Pallet Picker Bar (1-Tap selection for Container Positioning) */}
+      <div className="bg-white border border-[#A8B5C4] rounded-2xl p-3.5 shadow-xs space-y-2.5">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <span className="text-xs font-black uppercase tracking-wider text-slate-800">
+            1. Seleccione un pallet recibido y toque la posición interior del contenedor
+          </span>
+          <span className="text-[11px] font-mono text-slate-500">
+            Activo: <strong className="text-[#004DB3]">{activePallet?.folio || 'Ninguno'}</strong>
+          </span>
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {pallets.filter(p => p.folio && p.folio.trim() !== '').map(p => {
+            const isSel = activePallet?.folio === p.folio;
+            const isPlaced = Boolean(p.stowagePositionCode || p.posicion);
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => handleSelectFolio(p.folio)}
+                className={`min-h-[46px] px-3 py-1.5 rounded-xl border text-left shrink-0 transition cursor-pointer ${
+                  isSel
+                    ? 'bg-[#004DB3] text-white border-[#004DB3] shadow-sm'
+                    : isPlaced
+                    ? 'bg-emerald-50 text-emerald-950 border-emerald-300 hover:bg-emerald-100'
+                    : 'bg-slate-50 text-slate-900 border-slate-300 hover:border-[#004DB3]'
+                }`}
+              >
+                <div className="font-mono font-black text-xs">{p.folio}</div>
+                <div className={`text-[10px] ${isSel ? 'text-blue-100' : 'text-slate-500'}`}>
+                  {p.stowagePositionCode ? `En ${p.stowagePositionCode}` : 'Sin ubicar'} · {p.cajas} cj
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {activeViewMode === 'plano' ? (
@@ -835,25 +902,25 @@ export const Step07Ubicacion: React.FC<Step07UbicacionProps> = ({
       </div>
       )}
 
-      {/* Navigation Footer */}
-      <div className="bg-white border border-[#A8B5C4] rounded-2xl p-4 flex items-center justify-between shadow-xs">
+      {/* Navigation Footer Sticky en Zona del Pulgar (>=56px, gap >=8px) */}
+      <div className="thumb-sticky-bar bg-white border-2 border-slate-300 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 shadow-xs">
         <button
           type="button"
           onClick={onPrev}
-          className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl flex items-center gap-2 border border-[#A8B5C4] transition cursor-pointer"
+          className="w-full sm:w-auto min-h-[56px] px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-950 text-sm font-black rounded-2xl flex items-center justify-center gap-2 border-2 border-slate-400 transition cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Volver a Inicio de Despacho</span>
+          <ArrowLeft className="w-5 h-5" />
+          <span>Volver a Etapa 04</span>
         </button>
 
         <button
           id="btn-save-ubicacion-next"
           type="button"
           onClick={onNext}
-          className="px-6 py-2.5 bg-[#004DB3] hover:bg-[#003d8f] text-white text-xs font-bold uppercase tracking-wider rounded-xl flex items-center gap-2 shadow-xs transition cursor-pointer"
+          className="w-full sm:w-auto min-h-[56px] px-6 py-3 bg-[#004DB3] hover:bg-[#003d8f] text-white text-sm font-black uppercase tracking-wider rounded-2xl flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
         >
-          <span>Continuar a Cierre de Puertas</span>
-          <ArrowRight className="w-4 h-4" />
+          <span>Continuar → Etapa 06 Cierre</span>
+          <ArrowRight className="w-5 h-5" />
         </button>
       </div>
 

@@ -622,7 +622,7 @@ export const StowagePlanRenderer: React.FC<StowagePlanRendererProps> = ({
               </div>
               <div>
                 <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-cyan-300 block">
-                  MOTOR / UNIDAD DE FRÍO (FRONT REEFER)
+                  PARED FRONTAL DEL CONTENEDOR (FONDO)
                 </span>
                 <span className="text-[9px] text-slate-400 font-mono">
                   Pared Frontal del Contenedor • Flujo T-Bar (Y = 0.00 m)
@@ -960,22 +960,11 @@ export const StowagePlanRenderer: React.FC<StowagePlanRendererProps> = ({
                       )}
                     </div>
 
-                    {/* Footer: Thermograph or Status Indicator */}
+                    {/* Footer: Dimensions & Status Indicator */}
                     <div className="px-1 py-0.5 bg-black/5 text-[7px] sm:text-[8px] flex items-center justify-between font-mono">
-                      {pos.thermographCode && pos.thermographCode !== 'NO REGISTRADO' ? (
-                        <div
-                          className={`flex items-center gap-0.5 font-bold truncate ${
-                            pos.thermographType === 'SENSITECH' ? 'text-cyan-700' : 'text-purple-700'
-                          }`}
-                        >
-                          <Radio className="w-2 h-2 shrink-0" />
-                          <span className="truncate">{pos.thermographCode}</span>
-                        </div>
-                      ) : (
-                        <span className="text-slate-400 truncate">
-                          {pos.width}×{pos.length}m
-                        </span>
-                      )}
+                      <span className="text-slate-400 truncate">
+                        {pos.width}×{pos.length}m
+                      </span>
 
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${

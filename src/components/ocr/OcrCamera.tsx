@@ -1,5 +1,5 @@
 /**
- * ZAFIRO GESTIÓN DE FRÍO - OCR CAMERA COMPONENT
+ * ZAFIRO 2.0 CONSOLIDACIÓN - OCR CAMERA COMPONENT
  * Captura en vivo y selección de fotos optimizada para teléfonos y tablets en packing
  */
 

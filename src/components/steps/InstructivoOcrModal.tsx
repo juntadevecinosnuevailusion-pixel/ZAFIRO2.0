@@ -8,146 +8,24 @@ import {
   AlertTriangle,
   X,
   RefreshCw,
-  Eye,
-  FileCheck,
-  ChevronRight,
-  Shield,
   Layers,
-  ArrowRight,
-  HelpCircle,
-  Building2,
-  Ship,
-  MapPin,
-  Calendar,
-  Box,
-  Thermometer,
-  FileSpreadsheet
+  Flashlight,
+  SwitchCamera,
+  Scan
 } from 'lucide-react';
 import { ocrScanInstructivo } from '../../services/api';
-import { InstructivoOcrData } from '../../services/ocr/ocrTypes';
+import { InstructivoOcrData, ValidatedOcrField } from '../../services/ocr/ocrTypes';
+import { getInstructivoProfiles } from '../../services/ocr/instructivoProfiles';
+import { OcrFieldValidationPanel } from '../ocr/OcrFieldValidationPanel';
 import { Client, Exporter, Plant } from '../../types';
-
-export interface SampleInstructivoPreset {
-  id: string;
-  title: string;
-  exporter: string;
-  destination: string;
-  speciesVariety: string;
-  data: InstructivoOcrData;
-}
-
-export const SAMPLE_INSTRUCTIVOS: SampleInstructivoPreset[] = [
-  {
-    id: 'sample-sf-he329',
-    title: 'Instructivo Exportadora San Francisco — Cerezas Lapins a China',
-    exporter: 'Exportadora San Francisco S.A.',
-    destination: 'SHANGHAI, CHINA',
-    speciesVariety: 'Cerezas · Lapins (20 Pallets)',
-    data: {
-      numeroInstructivo: 'HE-329',
-      booking: 'BKG-984421',
-      nombreRegistro: 'D.0007-HE-329-HLBU953573-3',
-      tipoDespacho: 'MARÍTIMO',
-      exportadora: 'Exportadora San Francisco S.A.',
-      cliente: 'FRUTAS DEL VALLE S.A.',
-      consignatario: 'SHANGHAI FRESH FRUIT IMP & EXP CO. LTD',
-      mercado: 'CHINA',
-      nave: 'CMA CGM CHEROKEE',
-      naviera: 'CMA CGM',
-      puertoZarpe: 'SAN ANTONIO, CHILE',
-      puertoArribo: 'SHANGHAI, CHINA',
-      planta: 'PLANTA CURICÓ PACKING',
-      codigoPlanta: 'CSG-1102',
-      especie: 'CEREZAS',
-      variedad: 'LAPINS',
-      fecha: new Date().toISOString().substring(0, 10),
-      palletsSolicitados: 20,
-      cajasSolicitadas: 4160,
-      kilosNetos: 20800,
-      kilosBrutos: 22400,
-      temperaturaSetPoint: '0.0°C',
-      ventilacion: '15 CBM / CERRADA',
-      atmosferaControlada: 'TRANSFRESH (5% O2 / 10% CO2)',
-      termografosRequeridos: 2,
-      observaciones: 'Mantener estricta cadena de frío 0°C. Doble termógrafo en pallets 5 y 16.'
-    }
-  },
-  {
-    id: 'sample-dole-8821',
-    title: 'Instructivo Dole Chile — Cerezas Santina a Hong Kong',
-    exporter: 'Dole Chile S.A.',
-    destination: 'HONG KONG',
-    speciesVariety: 'Cerezas · Santina (22 Pallets)',
-    data: {
-      numeroInstructivo: 'DOL-8821',
-      booking: 'BKG-774019',
-      nombreRegistro: 'D.0008-DOL-8821-MSKU129480-1',
-      tipoDespacho: 'MARÍTIMO',
-      exportadora: 'Dole Chile S.A.',
-      cliente: 'AGRÍCOLA ROMERAL LTDA.',
-      consignatario: 'HONG KONG GOLDEN ORCHARD TRADING LTD',
-      mercado: 'HONG KONG',
-      nave: 'MAERSK MC-KINNEY MOLLER',
-      naviera: 'MAERSK LINE',
-      puertoZarpe: 'VALPARAÍSO, CHILE',
-      puertoArribo: 'HONG KONG',
-      planta: 'ROMERAL PACKING & EXPORT',
-      codigoPlanta: 'CSG-2204',
-      especie: 'CEREZAS',
-      variedad: 'SANTINA',
-      fecha: new Date().toISOString().substring(0, 10),
-      palletsSolicitados: 22,
-      cajasSolicitadas: 4576,
-      kilosNetos: 22880,
-      kilosBrutos: 24640,
-      temperaturaSetPoint: '0.5°C',
-      ventilacion: 'CERRADA',
-      atmosferaControlada: 'AC ESTÁNDAR',
-      termografosRequeridos: 2,
-      observaciones: 'Contenedor 40 HR High Cube. Prioridad zarpe expreso Año Nuevo Chino.'
-    }
-  },
-  {
-    id: 'sample-copefrut-5412',
-    title: 'Instructivo Copefrut — Cerezas Regina a Rotterdam',
-    exporter: 'Copefrut S.A.',
-    destination: 'ROTTERDAM, EUROPA',
-    speciesVariety: 'Cerezas · Regina (20 Pallets)',
-    data: {
-      numeroInstructivo: 'CP-5412',
-      booking: 'BKG-339210',
-      nombreRegistro: 'D.0009-CP-5412-HLCU882314-9',
-      tipoDespacho: 'MARÍTIMO',
-      exportadora: 'Copefrut S.A.',
-      cliente: 'EXPORTADORA SAN FERNANDO',
-      consignatario: 'ROTTERDAM FRUIT LOGISTICS BV',
-      mercado: 'PAÍSES BAJOS / EUROPA',
-      nave: 'HAPAG-LLOYD VALPARAISO EXPRESS',
-      naviera: 'HAPAG-LLOYD',
-      puertoZarpe: 'SAN ANTONIO, CHILE',
-      puertoArribo: 'ROTTERDAM, NETHERLANDS',
-      planta: 'SAN FERNANDO CENTRAL',
-      codigoPlanta: 'CSG-3301',
-      especie: 'CEREZAS',
-      variedad: 'REGINA',
-      fecha: new Date().toISOString().substring(0, 10),
-      palletsSolicitados: 20,
-      cajasSolicitadas: 4160,
-      kilosNetos: 20800,
-      kilosBrutos: 22400,
-      temperaturaSetPoint: '0.0°C',
-      ventilacion: '15 CBM',
-      atmosferaControlada: 'NO APLICA',
-      termografosRequeridos: 2,
-      observaciones: 'Cumplimiento SAG estándar fitosanitario europeo. Cajas 5kg netos.'
-    }
-  }
-];
 
 interface InstructivoOcrModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onApplyData: (data: InstructivoOcrData, fileInfo: { nombre: string; tamano: string; subidoEl: string; previewUrl?: string }) => void;
+  onApplyData: (
+    data: InstructivoOcrData,
+    fileInfo: { nombre: string; tamano: string; subidoEl: string; previewUrl?: string }
+  ) => void;
   clients: Client[];
   exporters: Exporter[];
   plants: Plant[];
@@ -158,9 +36,6 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
   isOpen,
   onClose,
   onApplyData,
-  clients,
-  exporters,
-  plants,
   currentInstructivoNumber
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -168,13 +43,17 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  // Flow states: 'SELECT' | 'CAMERA' | 'PROCESSING' | 'REVIEW'
+  const [profiles] = useState(() => getInstructivoProfiles());
+  const [selectedProfileId, setSelectedProfileId] = useState<string>('');
   const [step, setStep] = useState<'SELECT' | 'CAMERA' | 'PROCESSING' | 'REVIEW'>('SELECT');
-  const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
-  const [processingStatusText, setProcessingStatusText] = useState('Iniciando lectura OCR...');
+  const [processingStatusText, setProcessingStatusText] = useState('Iniciando lectura OCR local...');
+  const [dragActive, setDragActive] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [hasTorch, setHasTorch] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
 
-  // File and preview states
   const [selectedFile, setSelectedFile] = useState<{
     name: string;
     size: string;
@@ -183,1047 +62,536 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
     previewUrl?: string;
   } | null>(null);
 
-  // Extracted data state
+  // Sin inventar datos por defecto
   const [extractedData, setExtractedData] = useState<InstructivoOcrData>({
     numeroInstructivo: currentInstructivoNumber || '',
-    booking: '',
-    nombreRegistro: '',
-    tipoDespacho: 'MARÍTIMO',
     exportadora: '',
     cliente: '',
+    planta: '',
     consignatario: '',
-    mercado: '',
+    booking: '',
+    numeroContenedor: '',
+    tipoDespacho: '',
     nave: '',
     naviera: '',
-    puertoZarpe: 'SAN ANTONIO, CHILE',
+    puertoZarpe: '',
     puertoArribo: '',
-    planta: '',
-    codigoPlanta: '',
-    especie: 'CEREZAS',
-    variedad: 'LAPINS',
-    fecha: new Date().toISOString().substring(0, 10),
-    palletsSolicitados: 20,
-    cajasSolicitadas: 4160,
-    kilosNetos: 20800,
-    kilosBrutos: 22400,
-    temperaturaSetPoint: '0.0°C',
-    ventilacion: '15 CBM',
-    atmosferaControlada: '',
-    termografosRequeridos: 2,
-    observaciones: ''
+    mercado: '',
+    especie: '',
+    variedad: '',
+    calibre: '',
+    color: '',
+    tipoEmbalaje: '',
+    codigoEmbalaje: '',
+    palletsSolicitados: undefined,
+    cajasSolicitadas: undefined,
+    foliosDetalle: []
   });
 
-  const [ocrConfidence, setOcrConfidence] = useState<number | null>(0.96);
-  const [detectedFieldsCount, setDetectedFieldsCount] = useState<number>(12);
-  const [recognizedFields, setRecognizedFields] = useState<string[]>([]);
-  const [unrecognizedFields, setUnrecognizedFields] = useState<string[]>([]);
-  const [dragActive, setDragActive] = useState(false);
-  const [cameraActive, setCameraActive] = useState(false);
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const [manualOverrideChecked, setManualOverrideChecked] = useState(false);
+  const [validatedFields, setValidatedFields] = useState<Record<string, ValidatedOcrField<any>>>({});
+  const [profileUsed, setProfileUsed] = useState<string>('');
+  const [operatorConfirmed, setOperatorConfirmed] = useState<boolean>(false);
 
-  // Stop camera when closing or unmounting
-  useEffect(() => {
-    return () => {
-      stopCameraStream();
-    };
-  }, []);
+  const triggerHaptic = (pattern: number | number[]) => {
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(pattern);
+      }
+    } catch {
+      // ignore if unsupported
+    }
+  };
 
   const stopCameraStream = () => {
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current.getTracks().forEach(t => t.stop());
       streamRef.current = null;
     }
-    setCameraActive(false);
+    setTorchOn(false);
+    setHasTorch(false);
   };
+
+  useEffect(() => {
+    return () => stopCameraStream();
+  }, []);
 
   if (!isOpen) return null;
 
-  // Process a base64 file with OCR
   const runOcrProcess = async (base64: string, mimeType: string, fileName: string, fileSizeStr: string) => {
-    try {
-      localStorage.removeItem('zafiro_instructivo_806_cache');
-    } catch {}
-    setManualOverrideChecked(false);
+    setOperatorConfirmed(false);
     setStep('PROCESSING');
-    setIsProcessing(true);
-    setProcessingProgress(15);
-    setProcessingStatusText('Pre-procesando documento con PaddleOCR.js local...');
+    setProcessingProgress(20);
+    setProcessingStatusText('Analizando formato (PDF digital / escaneado / fotografía) con PaddleOCR.js...');
 
-    const timer1 = setTimeout(() => {
-      setProcessingProgress(45);
-      setProcessingStatusText('Extrayendo N° Instructivo, Booking, Naviera y Puertos...');
-    }, 600);
-
-    const timer2 = setTimeout(() => {
-      setProcessingProgress(75);
-      setProcessingStatusText('Cotejando exportadora, planta packing y especificaciones térmicas...');
-    }, 1200);
+    const t1 = setTimeout(() => {
+      setProcessingProgress(60);
+      setProcessingStatusText('Aplicando perfil adaptable de extracción sin inventar campos...');
+    }, 500);
 
     try {
-      const res = await ocrScanInstructivo(base64, mimeType, fileName);
-
-      clearTimeout(timer1);
-      clearTimeout(timer2);
+      const res: any = await ocrScanInstructivo(base64, mimeType, fileName, selectedProfileId || undefined);
+      clearTimeout(t1);
       setProcessingProgress(100);
-      setProcessingStatusText('¡Extracción completada con éxito!');
 
-      if (res && res.data) {
-        const d: any = res.data;
-        const normalizedData: InstructivoOcrData = {
-          numeroInstructivo: d.numeroInstructivo ? String(d.numeroInstructivo).trim() : (currentInstructivoNumber || ''),
-          booking: d.booking ? String(d.booking).trim() : '',
-          nombreRegistro: d.nombreRegistro ? String(d.nombreRegistro).trim() : '',
-          tipoDespacho: (d.tipoDespacho as any) || 'MARÍTIMO',
-          exportadora: d.exportadora ? String(d.exportadora).trim() : '',
-          cliente: d.cliente ? String(d.cliente).trim() : '',
-          consignatario: d.consignatario ? String(d.consignatario).trim() : '',
-          mercado: d.mercado ? String(d.mercado).trim() : '',
-          nave: d.nave ? String(d.nave).trim() : '',
-          naviera: d.naviera ? String(d.naviera).trim() : '',
-          puertoZarpe: d.puertoZarpe ? String(d.puertoZarpe).trim() : '',
-          puertoArribo: d.puertoArribo ? String(d.puertoArribo).trim() : '',
-          planta: d.planta ? String(d.planta).trim() : '',
-          codigoPlanta: d.codigoPlanta ? String(d.codigoPlanta).trim() : '',
-          especie: d.especie ? String(d.especie).trim() : '',
-          variedad: d.variedad ? String(d.variedad).trim() : '',
-          fecha: d.fecha ? String(d.fecha).trim() : new Date().toISOString().substring(0, 10),
-          palletsSolicitados: typeof d.palletsSolicitados === 'number' ? d.palletsSolicitados : (Number(d.palletsSolicitados) || 0),
-          cajasSolicitadas: typeof d.cajasSolicitadas === 'number' ? d.cajasSolicitadas : (Number(d.cajasSolicitadas) || 0),
-          kilosNetos: typeof d.kilosNetos === 'number' ? d.kilosNetos : (Number(d.kilosNetos) || 0),
-          kilosBrutos: typeof d.kilosBrutos === 'number' ? d.kilosBrutos : (Number(d.kilosBrutos) || 0),
-          temperaturaSetPoint: d.temperaturaSetPoint ? String(d.temperaturaSetPoint).trim() : '',
-          ventilacion: d.ventilacion ? String(d.ventilacion).trim() : '',
-          atmosferaControlada: d.atmosferaControlada ? String(d.atmosferaControlada).trim() : '',
-          termografosRequeridos: typeof d.termografosRequeridos === 'number' ? d.termografosRequeridos : (Number(d.termografosRequeridos) || 2),
-          observaciones: d.observaciones ? String(d.observaciones).trim() : ''
-        };
+      const d: InstructivoOcrData = res?.data || {};
+      setExtractedData({
+        numeroInstructivo: d.numeroInstructivo || '',
+        exportadora: d.exportadora || '',
+        cliente: d.cliente || '',
+        planta: d.planta || '',
+        consignatario: d.consignatario || '',
+        booking: d.booking || '',
+        numeroContenedor: d.numeroContenedor || '',
+        tipoDespacho: d.tipoDespacho || '',
+        nave: d.nave || '',
+        naviera: d.naviera || '',
+        puertoZarpe: d.puertoZarpe || '',
+        puertoArribo: d.puertoArribo || '',
+        mercado: d.mercado || '',
+        especie: d.especie || '',
+        variedad: d.variedad || '',
+        calibre: d.calibre || '',
+        color: d.color || '',
+        tipoEmbalaje: d.tipoEmbalaje || '',
+        codigoEmbalaje: d.codigoEmbalaje || '',
+        palletsSolicitados: d.palletsSolicitados,
+        cajasSolicitadas: d.cajasSolicitadas,
+        foliosDetalle: d.foliosDetalle || [],
+        foliosList: d.foliosList || []
+      });
 
-        const recFields: string[] = res.camposReconocidos || [];
-        const unrecFields: string[] = res.camposNoReconocidos || [];
-        setRecognizedFields(recFields);
-        setUnrecognizedFields(unrecFields);
-
-        setExtractedData(normalizedData);
-        setOcrConfidence((res as any).confidence || 0.96);
-        setDetectedFieldsCount(recFields.length || (res as any).detectedCount || 10);
-
-        setSelectedFile({
-          name: fileName,
-          size: fileSizeStr,
-          type: mimeType,
-          base64,
-          previewUrl: mimeType.startsWith('image/') ? base64 : undefined
-        });
-
-        setTimeout(() => {
-          setIsProcessing(false);
-          setStep('REVIEW');
-        }, 500);
-      } else {
-        throw new Error('Respuesta OCR sin datos');
-      }
-    } catch (e) {
-      console.warn('[InstructivoOcrModal] Error en OCR:', e);
-      setIsProcessing(false);
-      // Fallback review with readable message
+      setValidatedFields(res?.validatedFields || d.validatedFields || {});
+      setProfileUsed(res?.profileUsed || d.profileUsed || 'Perfil Adaptable');
+      setSelectedFile({
+        name: fileName,
+        size: fileSizeStr,
+        type: mimeType,
+        base64,
+        previewUrl: mimeType.startsWith('image/') ? base64 : undefined
+      });
+      triggerHaptic(d.numeroInstructivo ? [45, 30, 65] : [100, 60, 100]);
+      setStep('REVIEW');
+    } catch (err) {
+      clearTimeout(t1);
+      console.warn('[InstructivoOcrModal] OCR error:', err);
+      triggerHaptic([100, 60, 100]);
       setStep('REVIEW');
     }
   };
 
-  // Handle file input change
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleFile = (file?: File) => {
     if (!file) return;
-
     const sizeStr = (file.size / 1024).toFixed(1) + ' KB';
     const reader = new FileReader();
     reader.onloadend = () => {
-      const base64 = reader.result as string;
-      runOcrProcess(base64, file.type, file.name, sizeStr);
+      runOcrProcess(reader.result as string, file.type || 'application/octet-stream', file.name, sizeStr);
     };
     reader.readAsDataURL(file);
   };
 
-  // Drag and drop handlers
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-
-    const file = e.dataTransfer.files?.[0];
-    if (!file) return;
-
-    const sizeStr = (file.size / 1024).toFixed(1) + ' KB';
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64 = reader.result as string;
-      runOcrProcess(base64, file.type, file.name, sizeStr);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  // Start in-browser camera
-  const startCamera = async () => {
+  const startCamera = async (mode: 'environment' | 'user' = facingMode) => {
     setCameraError(null);
+    stopCameraStream();
     setStep('CAMERA');
     try {
-      const constraints: MediaStreamConstraints = {
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 }
-        }
-      };
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: mode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
-      setCameraActive(true);
-    } catch (err: any) {
-      console.warn('Camera stream error:', err);
-      setCameraError('No se pudo acceder a la cámara web/dispositivo. Utilice la opción de subir archivo o cámara nativa.');
-      // Trigger native file camera input
-      cameraInputRef.current?.click();
+      if (videoRef.current) videoRef.current.srcObject = stream;
+      const track = stream.getVideoTracks()[0];
+      const caps: any = track?.getCapabilities ? track.getCapabilities() : {};
+      setHasTorch(Boolean(caps?.torch));
+    } catch {
+      setCameraError('No se pudo abrir cámara en vivo. Use la cámara nativa móvil o suba el archivo.');
     }
   };
 
-  // Capture snapshot from video
-  const captureCameraSnapshot = () => {
+  const toggleTorch = async () => {
+    if (!streamRef.current || !hasTorch) return;
+    try {
+      const track = streamRef.current.getVideoTracks()[0];
+      const next = !torchOn;
+      await (track as any).applyConstraints({ advanced: [{ torch: next }] });
+      setTorchOn(next);
+    } catch {
+      // ignore
+    }
+  };
+
+  const flipCamera = () => {
+    const next = facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(next);
+    startCamera(next);
+  };
+
+  const captureSnapshot = () => {
     if (!videoRef.current) return;
-    const video = videoRef.current;
+    const v = videoRef.current;
     const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
+    canvas.width = v.videoWidth || 1280;
+    canvas.height = v.videoHeight || 720;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const base64 = canvas.toDataURL('image/jpeg', 0.92);
+    ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+    const b64 = canvas.toDataURL('image/jpeg', 0.93);
+    triggerHaptic(35);
     stopCameraStream();
-
-    const timestamp = new Date().toISOString().substring(11, 19).replace(/:/g, '');
-    const fileName = `FOTO_INSTRUCTIVO_${timestamp}.jpg`;
-    runOcrProcess(base64, 'image/jpeg', fileName, '650 KB');
+    runOcrProcess(b64, 'image/jpeg', `INSTRUCTIVO_${Date.now()}.jpg`, '620 KB');
   };
 
-  // Load sample instructivo preset
-  const handleLoadSample = (preset: SampleInstructivoPreset) => {
-    try {
-      localStorage.removeItem('zafiro_instructivo_806_cache');
-    } catch {}
-    setManualOverrideChecked(false);
-    setSelectedFile({
-      name: `${preset.data.numeroInstructivo}_${preset.exporter.replace(/\s+/g, '_')}.pdf`,
-      size: '284.5 KB',
-      type: 'application/pdf',
-      base64: 'data:application/pdf;base64,JVBERi0xLjQKJ...'
-    });
-    const sampleKeys = Object.keys(preset.data).filter(k => Boolean((preset.data as any)[k]));
-    setRecognizedFields(sampleKeys);
-    setUnrecognizedFields([]);
-    setExtractedData(preset.data);
-    setOcrConfidence(0.98);
-    setDetectedFieldsCount(sampleKeys.length);
-    setStep('REVIEW');
-  };
-
-  const isFieldRecognized = (key: keyof InstructivoOcrData) => {
-    if (recognizedFields.length > 0) {
-      return recognizedFields.includes(key as string) && Boolean(extractedData[key]);
+  const handleConfirm = () => {
+    if (!operatorConfirmed) {
+      alert('Debe confirmar la revisión de los campos OCR antes de guardar el instructivo.');
+      return;
     }
-    return Boolean(extractedData[key]);
-  };
-
-  const renderFieldStatus = (fieldName: keyof InstructivoOcrData) => {
-    const recognized = isFieldRecognized(fieldName);
-    if (recognized) {
-      return (
-        <span className="text-[10px] text-emerald-400 font-mono flex items-center gap-1 font-normal">
-          <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-          Detectado
-        </span>
-      );
+    if (!extractedData.numeroInstructivo?.trim()) {
+      alert('El N° de Instructivo es obligatorio antes de aplicar.');
+      return;
     }
-    return (
-      <span className="text-[10px] text-amber-400 font-mono flex items-center gap-1 font-normal">
-        <AlertTriangle className="w-3 h-3 text-amber-400" />
-        No detectado
-      </span>
-    );
-  };
-
-  const getInputClass = (fieldName: keyof InstructivoOcrData, extra: string = '') => {
-    const recognized = isFieldRecognized(fieldName);
-    return `w-full px-3 py-2 bg-slate-900 rounded-xl text-white text-xs transition focus:outline-none ${
-      recognized
-        ? 'border border-emerald-500/50 focus:border-emerald-400'
-        : 'border-2 border-amber-500/70 focus:border-amber-400 ring-1 ring-amber-500/30'
-    } ${extra}`;
-  };
-
-  // Final apply
-  const handleConfirmAndApply = () => {
-    const fileInfo = {
-      nombre: selectedFile?.name || `Instructivo_${extractedData.numeroInstructivo || 'OFICIAL'}.pdf`,
-      tamano: selectedFile?.size || 'Cargado vía OCR',
+    triggerHaptic([40, 30, 60]);
+    onApplyData(extractedData, {
+      nombre: selectedFile?.name || `Instructivo_${extractedData.numeroInstructivo}.pdf`,
+      tamano: selectedFile?.size || 'Cargado OCR',
       subidoEl: new Date().toISOString().replace('T', ' ').substring(0, 16),
       previewUrl: selectedFile?.previewUrl
-    };
-
-    onApplyData(extractedData, fileInfo);
+    });
     onClose();
   };
 
+  const defaultValidationFields: Record<string, ValidatedOcrField<any>> =
+    Object.keys(validatedFields).length > 0
+      ? validatedFields
+      : {
+          numeroInstructivo: { label: 'N° Instructivo', value: extractedData.numeroInstructivo || null, confidence: 0, status: extractedData.numeroInstructivo ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          exportadora: { label: 'Exportadora', value: extractedData.exportadora || null, confidence: 0, status: extractedData.exportadora ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          cliente: { label: 'Cliente', value: extractedData.cliente || null, confidence: 0, status: extractedData.cliente ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          planta: { label: 'Planta', value: extractedData.planta || null, confidence: 0, status: extractedData.planta ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          consignatario: { label: 'Consignatario', value: extractedData.consignatario || null, confidence: 0, status: extractedData.consignatario ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          booking: { label: 'Booking', value: extractedData.booking || null, confidence: 0, status: extractedData.booking ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          numeroContenedor: { label: 'Contenedor', value: extractedData.numeroContenedor || null, confidence: 0, status: extractedData.numeroContenedor ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          especie: { label: 'Especie', value: extractedData.especie || null, confidence: 0, status: extractedData.especie ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          variedad: { label: 'Variedad', value: extractedData.variedad || null, confidence: 0, status: extractedData.variedad ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          cantidadPallets: { label: 'Cantidad Pallets', value: extractedData.palletsSolicitados ?? null, confidence: 0, status: extractedData.palletsSolicitados ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          cantidadCajas: { label: 'Total Cajas', value: extractedData.cajasSolicitadas ?? null, confidence: 0, status: extractedData.cajasSolicitadas ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          tipoEmbalaje: { label: 'Embalaje', value: extractedData.tipoEmbalaje || null, confidence: 0, status: extractedData.tipoEmbalaje ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          nave: { label: 'Nave', value: extractedData.nave || null, confidence: 0, status: extractedData.nave ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          naviera: { label: 'Naviera', value: extractedData.naviera || null, confidence: 0, status: extractedData.naviera ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          puertoZarpe: { label: 'Puerto Zarpe', value: extractedData.puertoZarpe || null, confidence: 0, status: extractedData.puertoZarpe ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+          puertoArribo: { label: 'Puerto Arribo / Destino', value: extractedData.puertoArribo || null, confidence: 0, status: extractedData.puertoArribo ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' }
+        };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-4xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
-        
-        {/* MODAL HEADER */}
-        <div className="p-4 sm:p-5 border-b border-slate-800 bg-slate-950/80 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-blue-500/20 border border-emerald-500/40 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-emerald-400" />
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-xs overflow-y-auto">
+      <div className="relative w-full max-w-5xl bg-white border-2 border-slate-300 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[96vh] overflow-hidden text-slate-950">
+        {/* Header Alto Contraste */}
+        <div className="p-4 sm:p-5 bg-[#004DB3] text-white flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-white/15 border border-white/30 flex items-center justify-center shrink-0">
+              <Sparkles className="w-6 h-6 text-[#FACC15]" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
-                  OCR IA GEMINI VISION
-                </span>
-                <span className="text-xs text-slate-400">· Operación Terreno</span>
-              </div>
-              <h3 className="text-base sm:text-lg font-bold text-white leading-tight">
-                Subir Instructivo con OCR
+            <div className="min-w-0">
+              <span className="text-[11px] font-mono font-black uppercase text-[#FEF08A] block">
+                PADDLEOCR.JS LOCAL · MULTI-EXPORTADORA
+              </span>
+              <h3 className="text-base sm:text-lg font-black leading-tight truncate">
+                Lectura OCR de Instructivo de Despacho
               </h3>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={() => {
               stopCameraStream();
               onClose();
             }}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer"
-            title="Cerrar"
+            className="min-h-[52px] min-w-[52px] flex items-center justify-center text-white hover:bg-white/20 rounded-2xl cursor-pointer shrink-0"
+            aria-label="Cerrar lectura de instructivo"
           >
-            <X className="w-5 h-5" />
+            <X className="w-6 h-6" />
           </button>
         </div>
 
-        {/* HIDDEN INPUTS */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.docx"
-          className="hidden"
-          onChange={handleFileChange}
-        />
-        <input
-          ref={cameraInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          onChange={handleFileChange}
-        />
+        <input ref={fileInputRef} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="hidden" onChange={e => handleFile(e.target.files?.[0])} />
+        <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e => handleFile(e.target.files?.[0])} />
 
-        {/* MODAL BODY */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-
-          {/* STEP 1: SELECT / DRAG & DROP / CAMERA */}
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-[#F8FAFC]">
           {step === 'SELECT' && (
-            <div className="space-y-6">
-              {/* Dropzone Card */}
-              <div
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-                className={`relative border-2 border-dashed rounded-2xl p-6 sm:p-10 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center ${
-                  dragActive
-                    ? 'border-emerald-400 bg-emerald-500/10 scale-[1.01]'
-                    : 'border-slate-700 hover:border-emerald-500/60 bg-slate-950/60 hover:bg-slate-950'
-                }`}
-              >
-                <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-4 group-hover:scale-110 transition">
-                  <Upload className="w-8 h-8 text-emerald-400" />
+            <div className="space-y-4">
+              {/* Profile Selector (>=52px) */}
+              <div className="p-4 bg-white border-2 border-slate-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-xs">
+                  <strong className="text-slate-950 font-black text-sm block">
+                    Perfil de Reconocimiento de Instructivo
+                  </strong>
+                  <span className="text-slate-700 font-medium">
+                    En modo automático ZAFIRO detecta el formato de cada exportadora (PDF digital, escaneado o foto).
+                  </span>
                 </div>
-
-                <h4 className="text-base sm:text-lg font-bold text-white mb-1">
-                  Arrastra tu Instructivo de Embarque aquí
-                </h4>
-                <p className="text-xs sm:text-sm text-slate-400 max-w-md mb-4">
-                  Soporta documentos digitales en <strong className="text-emerald-400">PDF</strong>, fotos de hojas impresas (<strong className="text-emerald-400">JPG, PNG</strong>), o planillas Excel.
-                </p>
-
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
-                    }}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-900/30 flex items-center gap-2 cursor-pointer transition"
-                  >
-                    <FileText className="w-4 h-4" />
-                    <span>Seleccionar Archivo</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      startCamera();
-                    }}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold rounded-xl flex items-center gap-2 cursor-pointer transition"
-                  >
-                    <Camera className="w-4 h-4 text-emerald-400" />
-                    <span>Tomar Foto con Cámara</span>
-                  </button>
-                </div>
-
-                <div className="mt-5 flex items-center gap-4 text-[11px] text-slate-500 font-mono">
-                  <span>PDF OFICIAL</span>
-                  <span>·</span>
-                  <span>IMÁGENES HIGH-RES</span>
-                  <span>·</span>
-                  <span>EXTRACCIÓN AUTOMÁTICA GEMINI</span>
-                </div>
+                <select
+                  value={selectedProfileId}
+                  onChange={e => setSelectedProfileId(e.target.value)}
+                  className="min-h-[52px] px-3.5 py-2 bg-slate-50 border-2 border-slate-400 rounded-xl text-sm font-black text-slate-950"
+                >
+                  <option value="">Automático (Adaptable Multi-Exportadora)</option>
+                  {profiles.map(p => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
               </div>
 
-              {/* Sample Presets Section (One-click instant test for terrain operator) */}
-              <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-emerald-400" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                      Instructivos de Prueba para Terreno (Carga Rápida)
-                    </span>
-                  </div>
-                  <span className="text-[10px] text-slate-500 font-mono">1-CLIC DEMO</span>
+              {/* Dropzone & Huge 56px Thumb-Zone Buttons */}
+              <div
+                onDragOver={e => { e.preventDefault(); setDragActive(true); }}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={e => {
+                  e.preventDefault();
+                  setDragActive(false);
+                  handleFile(e.dataTransfer.files?.[0]);
+                }}
+                className={`border-2 border-dashed rounded-3xl p-6 sm:p-8 text-center transition flex flex-col items-center justify-center bg-white ${
+                  dragActive ? 'border-[#004DB3] bg-blue-50' : 'border-slate-400'
+                }`}
+              >
+                <div className="w-14 h-14 rounded-2xl bg-blue-50 border-2 border-[#004DB3] flex items-center justify-center mb-3">
+                  <Upload className="w-7 h-7 text-[#004DB3]" />
+                </div>
+                <h4 className="text-base sm:text-lg font-black text-slate-950 mb-1">
+                  Cargar o Fotografiar Instructivo
+                </h4>
+                <p className="text-xs sm:text-sm font-medium text-slate-700 max-w-xl mb-5">
+                  Extrae N° instructivo, exportadora, cliente, planta, consignatario, booking, contenedor, especie, variedad, pallets, cajas y folios. Los campos no legibles quedan en <strong>NO RECONOCIDO</strong> sin inventar datos.
+                </p>
+
+                <div className="w-full max-w-xl grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => startCamera('environment')}
+                    className="min-h-[56px] px-5 py-3 bg-[#6DB300] hover:bg-[#5ea000] text-white text-sm font-black rounded-2xl flex items-center justify-center gap-2 shadow-md cursor-pointer"
+                  >
+                    <Camera className="w-5 h-5 shrink-0" />
+                    <span>Fotografiar Instructivo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="min-h-[56px] px-5 py-3 bg-[#004DB3] hover:bg-[#003d8f] text-white text-sm font-black rounded-2xl flex items-center justify-center gap-2 shadow-md cursor-pointer"
+                  >
+                    <FileText className="w-5 h-5 shrink-0" />
+                    <span>Subir PDF o Imagen</span>
+                  </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {SAMPLE_INSTRUCTIVOS.map(preset => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => handleLoadSample(preset)}
-                      className="text-left p-3 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-800/80 transition group cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="text-[11px] font-mono font-bold text-emerald-400 group-hover:text-emerald-300">
-                          {preset.data.numeroInstructivo}
-                        </span>
-                        <span className="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded font-mono">
-                          {preset.data.booking}
-                        </span>
-                      </div>
-                      <div className="text-xs font-bold text-white truncate mb-0.5">
-                        {preset.exporter}
-                      </div>
-                      <div className="text-[11px] text-slate-400 truncate flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
-                        <span>{preset.destination}</span>
-                      </div>
-                      <div className="mt-2 text-[10px] text-emerald-400/90 font-medium flex items-center gap-1">
-                        <span>{preset.speciesVariety}</span>
-                        <ChevronRight className="w-3 h-3 ml-auto opacity-70 group-hover:translate-x-0.5 transition" />
-                      </div>
-                    </button>
-                  ))}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="mt-2.5 w-full max-w-xl min-h-[52px] px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-950 border-2 border-slate-300 text-xs font-black rounded-2xl flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Camera className="w-4 h-4 text-[#004DB3]" />
+                  <span>Usar Cámara Nativa del Teléfono</span>
+                </button>
               </div>
             </div>
           )}
 
-          {/* STEP 2: CAMERA CAPTURE */}
           {step === 'CAMERA' && (
-            <div className="space-y-4">
-              <div className="relative rounded-2xl overflow-hidden bg-black border border-slate-800 aspect-video max-h-[460px] flex items-center justify-center">
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="w-full h-full object-contain"
-                />
-
-                {/* Laser scanline overlay animation */}
-                <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="w-full h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_15px_#10b981] animate-laser-scan opacity-80" />
-                  <div className="absolute inset-8 border border-emerald-500/30 rounded-xl pointer-events-none">
-                    <div className="absolute top-2 left-2 text-[10px] font-mono text-emerald-400 bg-black/60 px-2 py-0.5 rounded">
-                      ENFOQUE DE INSTRUCTIVO
-                    </div>
+            <div className="space-y-3">
+              {/* Viewfinder with High-Contrast Solar Yellow Frame */}
+              <div className="relative rounded-2xl overflow-hidden bg-black border-2 border-slate-700 aspect-4/3 sm:aspect-video max-h-[460px] flex items-center justify-center">
+                <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+                {!cameraError && (
+                  <div className="absolute inset-4 border-2 border-dashed border-[#FACC15] rounded-2xl pointer-events-none flex flex-col items-center justify-between p-2">
+                    <span className="px-3 py-1 rounded-full bg-black/85 border-2 border-[#FACC15] text-[#FEF08A] text-xs font-mono font-black flex items-center gap-1.5">
+                      <Scan className="w-4 h-4 text-[#FACC15]" />
+                      <span>ENCUADRA LA HOJA DEL INSTRUCTIVO</span>
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-black/85 text-white text-[11px] font-mono font-bold">
+                      Evita sombras y mantén el texto nítido
+                    </span>
                   </div>
-                </div>
-
+                )}
                 {cameraError && (
-                  <div className="absolute inset-4 flex flex-col items-center justify-center p-4 bg-slate-950/95 border border-red-500/40 rounded-xl text-center">
-                    <AlertTriangle className="w-8 h-8 text-red-400 mb-2" />
-                    <p className="text-xs text-red-300 mb-3">{cameraError}</p>
+                  <div className="absolute inset-4 bg-white rounded-2xl border-2 border-amber-500 flex flex-col items-center justify-center p-5 text-center gap-3">
+                    <AlertTriangle className="w-8 h-8 text-amber-600" />
+                    <p className="text-sm font-bold text-slate-900">{cameraError}</p>
                     <button
                       type="button"
-                      onClick={() => setStep('SELECT')}
-                      className="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-xl"
+                      onClick={() => cameraInputRef.current?.click()}
+                      className="min-h-[56px] px-5 py-3 bg-[#004DB3] text-white font-black text-sm rounded-2xl cursor-pointer"
                     >
-                      Volver a selección de archivo
+                      Abrir Cámara Nativa
                     </button>
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopCameraStream();
-                    setStep('SELECT');
-                  }}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl cursor-pointer"
-                >
-                  Cancelar
-                </button>
-
-                <button
-                  type="button"
-                  onClick={captureCameraSnapshot}
-                  className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-900/40 flex items-center gap-2 cursor-pointer transition"
-                >
-                  <Camera className="w-4 h-4" />
-                  <span>Capturar y Procesar con OCR</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 3: PROCESSING / SCANNING ANIMATION */}
-          {step === 'PROCESSING' && (
-            <div className="py-12 px-4 flex flex-col items-center justify-center text-center space-y-6">
-              <div className="relative w-24 h-24 rounded-2xl bg-slate-950 border border-emerald-500/40 flex items-center justify-center shadow-xl shadow-emerald-950/50 overflow-hidden">
-                <FileText className="w-10 h-10 text-emerald-400" />
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-emerald-400/20 to-transparent animate-laser-scan pointer-events-none" />
-                <div className="absolute -inset-1 border border-emerald-400/50 rounded-2xl animate-pulse pointer-events-none" />
-              </div>
-
-              <div>
-                <h4 className="text-base sm:text-lg font-bold text-white mb-1">
-                  Procesando Instructivo con Inteligencia Artificial
-                </h4>
-                <p className="text-xs text-emerald-400 font-mono mb-4">
-                  {processingStatusText}
-                </p>
-
-                {/* Progress bar */}
-                <div className="w-full max-w-md mx-auto bg-slate-950 rounded-full h-2.5 p-0.5 border border-slate-800 overflow-hidden">
-                  <div
-                    className="bg-gradient-to-r from-emerald-500 to-blue-500 h-full rounded-full transition-all duration-300"
-                    style={{ width: `${processingProgress}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Progress steps indicators */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full max-w-md text-left text-[11px] text-slate-400 font-mono">
-                <div className={`p-2 rounded-lg border ${processingProgress >= 30 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-slate-950 border-slate-800'}`}>
-                  ✓ 1. Lectura de documento
-                </div>
-                <div className={`p-2 rounded-lg border ${processingProgress >= 70 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-slate-950 border-slate-800'}`}>
-                  {processingProgress >= 70 ? '✓' : '...'} 2. Extracción de entidades
-                </div>
-                <div className={`p-2 rounded-lg border ${processingProgress >= 100 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-slate-950 border-slate-800'}`}>
-                  {processingProgress >= 100 ? '✓' : '...'} 3. Validación de catálogo
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 4: STRUCTURED REVIEW & CONFIRMATION */}
-          {step === 'REVIEW' && (
-            <div className="space-y-6">
-              
-              {/* Top Banner: Success & Confidence */}
-              <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                      <span>Instructivo Leído y Analizado con Éxito</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        {detectedFieldsCount} Campos Detectados
-                      </span>
-                    </h4>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Archivo: <strong className="text-slate-200">{selectedFile?.name || 'Documento Instructivo'}</strong> ({selectedFile?.size || 'Válido'})
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono text-emerald-400 font-bold bg-slate-950 px-3 py-1.5 rounded-xl border border-emerald-500/30">
-                    Confianza OCR: {ocrConfidence ? `${Math.round(ocrConfidence * 100)}%` : '98%'}
-                  </span>
+              {/* Thumb-Zone Camera Controls (>=52px/60px, gap 8px+) */}
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
-                    onClick={() => setStep('SELECT')}
-                    className="p-1.5 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg text-xs"
-                    title="Cargar otro documento"
+                    onClick={toggleTorch}
+                    disabled={!hasTorch}
+                    className={`min-h-[52px] px-2 rounded-2xl text-xs font-black flex items-center justify-center gap-1.5 border-2 cursor-pointer disabled:opacity-40 ${
+                      torchOn
+                        ? 'bg-[#FACC15] text-slate-950 border-amber-500'
+                        : 'bg-slate-900 text-white border-slate-700'
+                    }`}
                   >
-                    <RefreshCw className="w-3.5 h-3.5" />
+                    <Flashlight className="w-5 h-5 shrink-0" />
+                    <span>{torchOn ? 'Luz ON' : 'Linterna'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={flipCamera}
+                    className="min-h-[52px] px-2 rounded-2xl bg-slate-900 text-white border-2 border-slate-700 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <SwitchCamera className="w-5 h-5 text-[#00A6FF] shrink-0" />
+                    <span>Girar</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { stopCameraStream(); setStep('SELECT'); }}
+                    className="min-h-[52px] px-2 rounded-2xl bg-slate-100 text-slate-950 border-2 border-slate-400 text-xs font-black cursor-pointer"
+                  >
+                    Cancelar
                   </button>
                 </div>
-              </div>
 
-              {/* Form Grid: Grouped by operational context */}
-              <div className="space-y-5">
-                
-                {/* 1. IDENTIFICACIÓN Y LOGÍSTICA PRINCIPAL */}
-                <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                      <FileText className="w-3.5 h-3.5" />
-                      1. Identificación del Instructivo & Modalidad
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-mono">OFICIAL SAG / EXPORT</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          N° DE INSTRUCTIVO <span className="text-emerald-400">*</span>
-                        </label>
-                        {renderFieldStatus('numeroInstructivo')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.numeroInstructivo || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, numeroInstructivo: e.target.value.toUpperCase() }))}
-                        className={getInputClass('numeroInstructivo', 'font-mono font-bold text-sm')}
-                        placeholder="Ej: HE-329"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          BOOKING NAVIERA / RESERVA
-                        </label>
-                        {renderFieldStatus('booking')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.booking || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, booking: e.target.value.toUpperCase() }))}
-                        className={getInputClass('booking', 'font-mono')}
-                        placeholder="Ej: BKG-984421"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          TIPO DE DESPACHO <span className="text-emerald-400">*</span>
-                        </label>
-                        {renderFieldStatus('tipoDespacho')}
-                      </div>
-                      <select
-                        value={extractedData.tipoDespacho || 'MARÍTIMO'}
-                        onChange={e => setExtractedData(prev => ({ ...prev, tipoDespacho: e.target.value as any }))}
-                        className={getInputClass('tipoDespacho', 'font-semibold')}
-                      >
-                        <option value="MARÍTIMO">MARÍTIMO</option>
-                        <option value="AÉREO">AÉREO</option>
-                        <option value="TERRESTRE">TERRESTRE</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 2. ESTRUCTURA ORGANIZACIONAL Y PLANTA */}
-                <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                    <span className="text-xs font-bold uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
-                      <Building2 className="w-3.5 h-3.5" />
-                      2. Exportadora, Cliente & Planta Packing CSG
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-mono">TRAZABILIDAD</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          EXPORTADORA DETECTADA <span className="text-emerald-400">*</span>
-                        </label>
-                        {renderFieldStatus('exportadora')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.exportadora || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, exportadora: e.target.value }))}
-                        className={getInputClass('exportadora')}
-                        placeholder="Ej: Exportadora San Francisco S.A."
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          EMPRESA CLIENTE
-                        </label>
-                        {renderFieldStatus('cliente')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.cliente || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, cliente: e.target.value }))}
-                        className={getInputClass('cliente')}
-                        placeholder="Ej: FRUTAS DEL VALLE S.A."
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          PLANTA ORIGEN / CÓDIGO CSG
-                        </label>
-                        {renderFieldStatus('planta')}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={extractedData.planta || ''}
-                          onChange={e => setExtractedData(prev => ({ ...prev, planta: e.target.value }))}
-                          className={getInputClass('planta')}
-                          placeholder="Nombre Planta"
-                        />
-                        <span className="text-[11px] font-mono text-emerald-400 bg-slate-900 px-2 py-2 rounded-xl border border-slate-800 shrink-0">
-                          {extractedData.codigoPlanta || 'CSG'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3. DESTINO, NAVE, NAVIERA Y PUERTOS */}
-                <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                    <span className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                      <Ship className="w-3.5 h-3.5" />
-                      3. Destino, Nave, Naviera y Puertos
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-mono">TRANSPORTE INTERNACIONAL</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          CONSIGNATARIO / RECIBIDOR
-                        </label>
-                        {renderFieldStatus('consignatario')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.consignatario || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, consignatario: e.target.value }))}
-                        className={getInputClass('consignatario')}
-                        placeholder="Ej: SHANGHAI FRESH FRUIT"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          MERCADO / PAÍS DESTINO
-                        </label>
-                        {renderFieldStatus('mercado')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.mercado || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, mercado: e.target.value }))}
-                        className={getInputClass('mercado')}
-                        placeholder="Ej: CHINA"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          NAVE / VAPOR / BUQUE
-                        </label>
-                        {renderFieldStatus('nave')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.nave || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, nave: e.target.value }))}
-                        className={getInputClass('nave')}
-                        placeholder="Ej: CMA CGM CHEROKEE"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          LÍNEA NAVIERA
-                        </label>
-                        {renderFieldStatus('naviera')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.naviera || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, naviera: e.target.value }))}
-                        className={getInputClass('naviera')}
-                        placeholder="Ej: CMA CGM"
-                      />
-                    </div>
-
-                    <div className="sm:col-span-2">
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          PUERTO DE ZARPE (EMBARQUE)
-                        </label>
-                        {renderFieldStatus('puertoZarpe')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.puertoZarpe || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, puertoZarpe: e.target.value }))}
-                        className={getInputClass('puertoZarpe')}
-                        placeholder="Ej: SAN ANTONIO, CHILE"
-                      />
-                    </div>
-
-                    <div className="sm:col-span-2">
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          PUERTO DE ARRIBO (DESTINO)
-                        </label>
-                        {renderFieldStatus('puertoArribo')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.puertoArribo || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, puertoArribo: e.target.value }))}
-                        className={getInputClass('puertoArribo')}
-                        placeholder="Ej: SHANGHAI, CHINA"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4. ESPECIFICACIONES DE FRUTA Y FRÍO */}
-                <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                    <span className="text-xs font-bold uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
-                      <Box className="w-3.5 h-3.5" />
-                      4. Carga, Fruta y Requerimientos de Frío
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-mono">CONDICIÓN DE CARGA</span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          ESPECIE
-                        </label>
-                        {renderFieldStatus('especie')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.especie || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, especie: e.target.value.toUpperCase() }))}
-                        className={getInputClass('especie')}
-                        placeholder="Ej: CEREZAS"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          VARIEDAD
-                        </label>
-                        {renderFieldStatus('variedad')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.variedad || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, variedad: e.target.value.toUpperCase() }))}
-                        className={getInputClass('variedad')}
-                        placeholder="Ej: LAPINS"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          PALLETS SOLICITADOS
-                        </label>
-                        {renderFieldStatus('palletsSolicitados')}
-                      </div>
-                      <input
-                        type="number"
-                        value={extractedData.palletsSolicitados || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, palletsSolicitados: parseInt(e.target.value, 10) || 0 }))}
-                        className={getInputClass('palletsSolicitados', 'font-mono font-bold')}
-                        placeholder="Ej: 20"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-slate-300">
-                          SET POINT TEMP
-                        </label>
-                        {renderFieldStatus('temperaturaSetPoint')}
-                      </div>
-                      <input
-                        type="text"
-                        value={extractedData.temperaturaSetPoint || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, temperaturaSetPoint: e.target.value }))}
-                        className={getInputClass('temperaturaSetPoint', 'font-mono')}
-                        placeholder="Ej: 0.0°C"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* DIAGNOSTIC PANEL: Unrecognized / Empty Fields Summary */}
-                {(() => {
-                  const criticalKeys = ['numeroInstructivo', 'exportadora', 'consignatario', 'naviera', 'nave', 'puertoZarpe', 'puertoArribo', 'mercado'];
-                  const emptyOrOtherKeys = criticalKeys.filter(k => !extractedData[k as keyof InstructivoOcrData] || String(extractedData[k as keyof InstructivoOcrData]).trim() === '');
-                  return (
-                    <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                          <AlertTriangle className="w-3.5 h-3.5" />
-                          Diagnóstico de Extracción OCR (Campos Vacíos / Otro Nombre)
-                        </span>
-                        <span className="text-[10px] font-mono text-slate-400 bg-slate-900 px-2 py-0.5 rounded">
-                          {emptyOrOtherKeys.length} pendientes
-                        </span>
-                      </div>
-                      {emptyOrOtherKeys.length > 0 ? (
-                        <div className="text-xs text-slate-300 space-y-1">
-                          <p className="text-slate-400">Los siguientes campos críticos llegaron vacíos o con otro nombre en el JSON de extracción:</p>
-                          <div className="flex flex-wrap gap-1.5 mt-1">
-                            {emptyOrOtherKeys.map(k => (
-                              <span key={k} className="text-[11px] font-mono bg-amber-500/10 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded">
-                                {k} (Vacío/No detectado)
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="text-xs text-emerald-400 font-mono">
-                          ✓ Todos los campos críticos fueron detectados correctamente sin anomalías.
-                        </p>
-                      )}
-
-                      {emptyOrOtherKeys.length > 0 && (
-                        <div className="mt-3 pt-3 border-t border-slate-800 flex items-start gap-2.5">
-                          <input
-                            type="checkbox"
-                            id="manual-override-checkbox"
-                            checked={manualOverrideChecked}
-                            onChange={e => setManualOverrideChecked(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer"
-                          />
-                          <label htmlFor="manual-override-checkbox" className="text-xs text-slate-300 cursor-pointer select-none">
-                            <strong className="text-amber-400">Confirmación Manual Requerida:</strong> Confirmo que he revisado y completado manualmente los campos pendientes para habilitar el traspaso al despacho.
-                          </label>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
+                <button
+                  type="button"
+                  onClick={captureSnapshot}
+                  className="w-full min-h-[60px] px-5 py-3 bg-[#6DB300] hover:bg-[#5ea000] text-white text-base font-black rounded-2xl flex items-center justify-center gap-2 cursor-pointer shadow-lg border-2 border-emerald-300"
+                >
+                  <Camera className="w-6 h-6 shrink-0" />
+                  <span>CAPTURAR Y LEER INSTRUCTIVO</span>
+                </button>
               </div>
             </div>
           )}
 
+          {step === 'PROCESSING' && (
+            <div className="py-14 px-4 bg-white rounded-3xl border-2 border-slate-300 text-center space-y-4">
+              <RefreshCw className="w-12 h-12 text-[#004DB3] animate-spin mx-auto" />
+              <h4 className="text-lg font-black text-slate-950">Procesando Instructivo (PaddleOCR.js)</h4>
+              <p className="text-xs font-mono font-bold text-[#004DB3]">{processingStatusText}</p>
+              <div className="w-full max-w-md mx-auto bg-slate-200 rounded-full h-3 overflow-hidden border border-slate-300">
+                <div className="bg-[#6DB300] h-full transition-all duration-300" style={{ width: `${processingProgress}%` }} />
+              </div>
+            </div>
+          )}
+
+          {step === 'REVIEW' && (
+            <div className="space-y-4">
+              {/* Instant High-Contrast Readout Banner */}
+              <div className="p-3.5 bg-white border-2 border-[#004DB3] rounded-2xl flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="text-xs font-mono font-bold text-slate-600 uppercase block">
+                    Instructivo Detectado
+                  </span>
+                  <strong className="font-mono tabular-field text-xl font-black text-[#004DB3] block truncate">
+                    {extractedData.numeroInstructivo || 'PENDIENTE DE INGRESO'}
+                  </strong>
+                </div>
+                <span className="px-3 py-1.5 rounded-xl bg-blue-50 border-2 border-[#004DB3] text-xs font-mono tabular-field font-black text-[#004DB3] shrink-0">
+                  {extractedData.foliosDetalle?.length || 0} folios
+                </span>
+              </div>
+
+              {/* 1-Column High-Contrast Review Panel (REVIEW / NOT_FOUND on top) */}
+              <OcrFieldValidationPanel
+                fields={defaultValidationFields}
+                values={{
+                  numeroInstructivo: extractedData.numeroInstructivo,
+                  exportadora: extractedData.exportadora,
+                  cliente: extractedData.cliente,
+                  planta: extractedData.planta,
+                  consignatario: extractedData.consignatario,
+                  booking: extractedData.booking,
+                  numeroContenedor: extractedData.numeroContenedor,
+                  especie: extractedData.especie,
+                  variedad: extractedData.variedad,
+                  cantidadPallets: extractedData.palletsSolicitados,
+                  cantidadCajas: extractedData.cajasSolicitadas,
+                  tipoEmbalaje: extractedData.tipoEmbalaje,
+                  nave: extractedData.nave,
+                  naviera: extractedData.naviera,
+                  puertoZarpe: extractedData.puertoZarpe,
+                  puertoArribo: extractedData.puertoArribo
+                }}
+                onChangeValue={(key, val) => {
+                  setExtractedData(prev => {
+                    if (key === 'cantidadPallets') return { ...prev, palletsSolicitados: parseInt(val, 10) || undefined };
+                    if (key === 'cantidadCajas') return { ...prev, cajasSolicitadas: parseInt(val, 10) || undefined };
+                    return { ...prev, [key]: val };
+                  });
+                }}
+                originalImageUrl={selectedFile?.previewUrl}
+                profileUsed={profileUsed}
+                operatorConfirmed={operatorConfirmed}
+                onToggleOperatorConfirmed={setOperatorConfirmed}
+                requiredKeys={['numeroInstructivo', 'exportadora']}
+              />
+
+              {/* Folios Extraídos del Instructivo (High-Contrast + Tabular Nums) */}
+              {extractedData.foliosDetalle && extractedData.foliosDetalle.length > 0 && (
+                <div className="bg-white border-2 border-slate-300 rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-black text-emerald-900 flex items-center gap-1.5 text-sm">
+                      <Layers className="w-4 h-4 text-emerald-700" />
+                      Detalle de Folios Reconocidos ({extractedData.foliosDetalle.length})
+                    </span>
+                    <span className="text-[11px] font-mono font-bold text-slate-600">Se vincularán en andén</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto">
+                    {extractedData.foliosDetalle.map((f, i) => (
+                      <div key={i} className="p-3 bg-slate-50 border-2 border-slate-300 rounded-xl text-xs flex items-center justify-between">
+                        <span className="font-mono tabular-field font-black text-sm text-slate-950">{f.folio}</span>
+                        <span className="font-mono tabular-field font-bold text-slate-700">
+                          {f.cajas ? `${f.cajas} cj` : 'S/D'} {f.calibre ? `· ${f.calibre}` : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* MODAL FOOTER */}
-        <div className="p-4 sm:p-5 border-t border-slate-800 bg-slate-950 flex items-center justify-between gap-3">
+        {/* Footer Sticky en Zona del Pulgar (>=56px, >=8px gap) */}
+        <div className="sticky bottom-0 p-3.5 sm:p-5 border-t-2 border-slate-300 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 z-20 safe-area-pb shadow-[0_-6px_18px_rgba(15,23,42,0.12)]">
           {step === 'REVIEW' ? (
             <>
               <button
                 type="button"
                 onClick={() => setStep('SELECT')}
-                className="px-4 py-2.5 text-slate-400 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-semibold cursor-pointer transition"
+                className="w-full sm:w-auto min-h-[56px] px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-950 border-2 border-slate-400 rounded-2xl text-sm font-black cursor-pointer"
               >
-                ← Cargar otro archivo
+                ← Cargar otro documento
               </button>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-4 py-2.5 text-slate-400 hover:text-white text-xs font-semibold cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                {(() => {
-                  const criticalKeys = ['numeroInstructivo', 'exportadora', 'consignatario', 'naviera', 'nave', 'puertoZarpe', 'puertoArribo', 'mercado'];
-                  const hasMissing = criticalKeys.some(k => !extractedData[k as keyof InstructivoOcrData] || String(extractedData[k as keyof InstructivoOcrData]).trim() === '');
-                  const canConfirm = !hasMissing || manualOverrideChecked;
-                  return (
-                    <button
-                      id="btn-confirm-apply-ocr-instructivo"
-                      type="button"
-                      disabled={!canConfirm}
-                      onClick={handleConfirmAndApply}
-                      className={`px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition ${
-                        canConfirm
-                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/40 cursor-pointer'
-                          : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-60'
-                      }`}
-                      title={!canConfirm ? 'Debe completar los campos críticos o marcar la confirmación manual para continuar' : 'Traspasar al despacho'}
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Confirmar y Traspasar al Despacho</span>
-                    </button>
-                  );
-                })()}
-              </div>
+              <button
+                id="btn-confirm-apply-ocr-instructivo"
+                type="button"
+                disabled={!operatorConfirmed || !extractedData.numeroInstructivo?.trim()}
+                onClick={handleConfirm}
+                className="w-full sm:w-auto min-h-[56px] px-6 py-3 bg-[#6DB300] hover:bg-[#5ea000] disabled:bg-slate-300 text-white disabled:text-slate-600 rounded-2xl text-sm font-black uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-md"
+              >
+                <CheckCircle2 className="w-5 h-5" />
+                <span>Confirmar y Aplicar Instructivo</span>
+              </button>
             </>
           ) : (
-            <>
-              <span className="text-[11px] text-slate-500">
-                Los datos extraídos son verificables por el operador antes de guardar.
-              </span>
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-5 py-2 text-slate-400 hover:text-white bg-slate-900 hover:bg-slate-800 rounded-xl text-xs font-semibold cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </>
+            <span className="text-xs font-semibold text-slate-700">
+              Ningún dato no reconocido será inventado ni guardado sin confirmación del operador.
+            </span>
           )}
         </div>
-
       </div>
     </div>
   );

@@ -498,7 +498,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           type="button"
                           onClick={() => {
                             setOpenActionMenuId(null);
-                            onSelectDispatch(d.id, '03-carga');
+                            onSelectDispatch(d.id, '04-recepcion-pallets');
                           }}
                           className="w-full text-left px-3 py-2.5 text-[#1F2937] hover:bg-slate-50 flex items-center gap-2"
                         >
@@ -509,7 +509,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           type="button"
                           onClick={() => {
                             setOpenActionMenuId(null);
-                            onSelectDispatch(d.id, '07-ubicacion');
+                            onSelectDispatch(d.id, '05-carga-estiba');
                           }}
                           className="w-full text-left px-3 py-2.5 text-[#1F2937] hover:bg-slate-50 flex items-center gap-2"
                         >
@@ -520,7 +520,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           type="button"
                           onClick={() => {
                             setOpenActionMenuId(null);
-                            onSelectDispatch(d.id, '10-reporte');
+                            onSelectDispatch(d.id, '08-reporte-final');
                           }}
                           className="w-full text-left px-3 py-2.5 text-[#1F2937] hover:bg-slate-50 flex items-center gap-2"
                         >
@@ -532,7 +532,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             type="button"
                             onClick={() => {
                               setOpenActionMenuId(null);
-                              onSelectDispatch(d.id, '09-validacion');
+                              onSelectDispatch(d.id, '07-validacion-documental');
                             }}
                             className="w-full text-left px-3 py-2.5 text-rose-700 bg-rose-50/50 hover:bg-rose-100 flex items-center gap-2 font-bold"
                           >
@@ -668,7 +668,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             type="button"
                             onClick={() => onSelectDispatch(d.id)}
                             className="p-1.5 text-[#004DB3] hover:bg-blue-50 rounded-lg transition border border-transparent hover:border-blue-200 cursor-pointer"
-                            title="Abrir Flujo Operacional de 11 Etapas"
+                            title="Abrir Flujo Operacional de 8 Etapas"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
@@ -676,7 +676,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           {/* 2. Auditar / Escanear Folios */}
                           <button
                             type="button"
-                            onClick={() => onSelectDispatch(d.id, '03-carga')}
+                            onClick={() => onSelectDispatch(d.id, '04-recepcion-pallets')}
                             className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg transition border border-transparent hover:border-emerald-200 cursor-pointer"
                             title="Registrar / Escanear Folios en Andén"
                           >
@@ -687,7 +687,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           {hasAlerts && (
                             <button
                               type="button"
-                              onClick={() => onSelectDispatch(d.id, '09-validacion')}
+                              onClick={() => onSelectDispatch(d.id, '07-validacion-documental')}
                               className="p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition border border-rose-200 cursor-pointer"
                               title="Ver Alertas y Discrepancias del Despacho"
                             >
@@ -698,7 +698,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           {/* 4. Reporte Rápido */}
                           <button
                             type="button"
-                            onClick={() => onSelectDispatch(d.id, '10-reporte')}
+                            onClick={() => onSelectDispatch(d.id, '08-reporte-final')}
                             className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition border border-transparent hover:border-slate-200 cursor-pointer hidden sm:inline-flex"
                             title="Ver Reporte Oficial de Cierre"
                           >

@@ -75,21 +75,21 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
   const [duplicateCheck, setDuplicateCheck] = useState<DuplicateFolioCheckResult | null>(null);
   const [isReinspeccion, setIsReinspeccion] = useState(false);
 
-  // Form fields for OCR confirmation and manual correction
-  const defaultSpecies = dispatch?.speciesName || 'CEREZA';
-  const defaultVariety = dispatch?.varietyName || 'LAPINS';
+  // Form fields for OCR confirmation and manual correction (sin inventar datos)
+  const defaultSpecies = dispatch?.speciesName || '';
+  const defaultVariety = dispatch?.varietyName || '';
 
   const [formData, setFormData] = useState({
     folio: existingFolio || '',
     especie: defaultSpecies,
     variedad: defaultVariety,
-    categoria: 'CAT 1',
-    calibre: '2JD',
-    color: 'DARK',
-    codigoEmbalaje: '123',
-    nombreEtiqueta: 'Caja 5 kg',
-    cajas: 160,
-    temperatura: 1.8
+    categoria: '',
+    calibre: '',
+    color: '',
+    codigoEmbalaje: '',
+    nombreEtiqueta: '',
+    cajas: 0,
+    temperatura: '' as string
   });
 
   // Track original detected values to record manual corrections in audit log
@@ -280,78 +280,6 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
     reader.readAsDataURL(file);
   };
 
-  // Demo Sample Tag Loader
-  const handleLoadSamplePallet = (sampleType: 'lapins' | 'santina' | 'regina') => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 800;
-    canvas.height = 500;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(0, 0, 800, 500);
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(10, 10, 780, 480);
-
-    ctx.fillStyle = '#064e3b';
-    ctx.fillRect(10, 10, 780, 70);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 28px Arial';
-    ctx.fillText('EXPORTADORA SAN FRANCISCO S.A. - PACKING FRÍO', 30, 55);
-
-    let folioNum = '8000000342';
-    let variedad = 'LAPINS';
-    let calibre = '2JD';
-    let color = 'DARK';
-    let embalaje = '123';
-    let cajas = 160;
-
-    if (sampleType === 'santina') {
-      folioNum = '8000000519';
-      variedad = 'SANTINA';
-      calibre = 'J';
-      color = 'MAHOGANY';
-      embalaje = '123';
-      cajas = 160;
-    } else if (sampleType === 'regina') {
-      folioNum = '8000000881';
-      variedad = 'REGINA';
-      calibre = '3JD';
-      color = 'DARK';
-      embalaje = '204';
-      cajas = 180;
-    }
-
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 22px monospace';
-    ctx.fillText('FOLIO / PALLET ID:', 40, 140);
-    ctx.font = 'black 48px monospace';
-    ctx.fillStyle = '#047857';
-    ctx.fillText(folioNum, 40, 195);
-
-    ctx.fillStyle = '#0f172a';
-    for (let x = 40; x < 400; x += 6) {
-      if (Math.sin(x) > -0.2) ctx.fillRect(x, 210, 3, 40);
-    }
-
-    ctx.fillStyle = '#334155';
-    ctx.font = 'bold 18px Arial';
-    ctx.fillText(`ESPECIE: CEREZA`, 440, 140);
-    ctx.fillText(`VARIEDAD: ${variedad}`, 440, 180);
-    ctx.fillText(`CALIBRE: ${calibre}`, 440, 220);
-    ctx.fillText(`COLORACIÓN: ${color}`, 440, 260);
-    ctx.fillText(`CÓD. EMBALAJE: ${embalaje}`, 40, 310);
-    ctx.fillText(`CANTIDAD: ${cajas} CAJAS`, 440, 310);
-    ctx.fillText(`TEMP. PULPA: 1.6°C`, 40, 360);
-    ctx.fillText(`LOTE: CH-2026-SJ37`, 440, 360);
-
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-    setCapturedImage(dataUrl);
-    stopCamera();
-    processImageWithOcr(dataUrl);
-  };
-
   // Process image with OCR + Validation against dispatch
   const processImageWithOcr = async (base64: string) => {
     setIsProcessing(true);
@@ -372,15 +300,15 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
 
         const newForm = {
           folio: d.folio || '',
-          especie: d.especie || defaultSpecies,
-          variedad: d.variedad || defaultVariety,
-          categoria: 'CAT 1',
-          calibre: d.calibre || '2JD',
-          color: d.color || 'DARK',
-          codigoEmbalaje: d.codigoEmbalaje || '123',
-          nombreEtiqueta: etiqueta || 'Caja 5 kg',
-          cajas: Number(d.cajas) || 160,
-          temperatura: 1.8
+          especie: d.especie || '',
+          variedad: d.variedad || '',
+          categoria: '',
+          calibre: d.calibre || '',
+          color: d.color || '',
+          codigoEmbalaje: d.codigoEmbalaje || '',
+          nombreEtiqueta: etiqueta || '',
+          cajas: d.cajas !== undefined && d.cajas !== null ? Number(d.cajas) : 0,
+          temperatura: ''
         };
         setFormData(newForm);
 
@@ -466,6 +394,7 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
       }
     }
 
+    const parsedTemp = formData.temperatura.trim() !== '' ? Number(formData.temperatura) : undefined;
     onSavePallet({
       slotNumber,
       folio: formData.folio.trim(),
@@ -475,8 +404,10 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
       color: formData.color,
       codigoEmbalaje: formData.codigoEmbalaje,
       nombreEtiqueta: formData.nombreEtiqueta,
-      cajas: Number(formData.cajas) || 160,
-      temperatura: Number(formData.temperatura) || 1.8,
+      cajas: Number(formData.cajas) || 0,
+      temperatura: parsedTemp !== undefined && !isNaN(parsedTemp) ? parsedTemp : undefined,
+      temperaturaPulpaOperador: parsedTemp !== undefined && !isNaN(parsedTemp) ? currentUser : undefined,
+      temperaturaPulpaFechaHora: parsedTemp !== undefined && !isNaN(parsedTemp) ? new Date().toISOString() : undefined,
       fotoPalletUrl: capturedImage || undefined,
       physicallyScanned: true,
       ocrConfidence: ocrConfidence,
@@ -682,27 +613,13 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-slate-500 font-medium">Etiqueta de prueba:</span>
                   <button
                     type="button"
-                    onClick={() => handleLoadSamplePallet('lapins')}
-                    className="px-2 py-1 text-[10px] font-mono font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded border border-emerald-300 transition"
+                    onClick={() => nativeCameraInputRef.current?.click()}
+                    className="px-3 py-2 bg-[#004DB3] hover:bg-[#003d8f] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition cursor-pointer"
                   >
-                    Lapins 2JD
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleLoadSamplePallet('santina')}
-                    className="px-2 py-1 text-[10px] font-mono font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded border border-emerald-300 transition"
-                  >
-                    Santina J
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleLoadSamplePallet('regina')}
-                    className="px-2 py-1 text-[10px] font-mono font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded border border-emerald-300 transition"
-                  >
-                    Regina 3JD
+                    <Camera className="w-4 h-4" />
+                    <span>Cámara Nativa Móvil</span>
                   </button>
                 </div>
               </div>
@@ -907,20 +824,21 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Row: Temperatura */}
+                  {/* Row: Temperatura de Pulpa (Opcional) */}
                   <div className="grid grid-cols-12 p-3 items-center hover:bg-white transition">
                     <div className="col-span-3 font-semibold text-slate-600">Temp. Pulpa (°C):</div>
                     <div className="col-span-6">
                       <input
                         type="number"
                         step="0.1"
+                        placeholder="Opcional"
                         value={formData.temperatura}
-                        onChange={e => setFormData({ ...formData, temperatura: Number(e.target.value) })}
+                        onChange={e => setFormData({ ...formData, temperatura: e.target.value })}
                         className="w-28 px-2 py-1 bg-white border border-slate-300 rounded text-xs font-mono font-bold"
                       />
                     </div>
-                    <div className="col-span-3 text-right text-[11px] text-emerald-700 font-semibold">
-                      En rango (0 - 4°C)
+                    <div className="col-span-3 text-right text-[11px] text-slate-500 font-semibold">
+                      {formData.temperatura ? `${formData.temperatura}°C` : 'Opcional'}
                     </div>
                   </div>
                 </div>

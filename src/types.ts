@@ -194,7 +194,6 @@ export interface ServiceConfiguration {
   allowedDispatchTypes: DispatchType[];
   requiresLoadReservation: boolean;
   requiresContainer: boolean;
-  requiresThermograph: boolean;
   requiresContainerInspection: boolean;
   requiresPalletOCR: boolean;
   requiresInstructionOCR: boolean;
@@ -206,13 +205,11 @@ export interface ServiceConfiguration {
   requireContainerInspectionBeforeStart?: boolean;
   defaultPalletCapacity?: number;
   gpsEnabled?: boolean;
-  temperatureMonitoringEnabled?: boolean;
   whatsappEnabled?: boolean;
 
   // Backwards-compatibility aliases
   tipoDespachoDefault?: DispatchType;
   requiereInspeccionContenedor?: boolean;
-  requiereTermografos?: boolean;
   requiereSellosSAG?: boolean;
   toleranciaDiferenciaCajas?: number;
   ocrMinConfidence?: number;
@@ -341,6 +338,39 @@ export interface ContainerData {
   naviera?: string;
 }
 
+export type PalletPhysicalCondition = 'OPTIMO' | 'CON_OBSERVACIONES' | 'DANADO' | 'RECHAZADO';
+
+export type OperationStageId =
+  | '01-crear-operacion'
+  | '02-recepcion-contenedor'
+  | '03-instructivo'
+  | '04-recepcion-pallets'
+  | '05-carga-estiba'
+  | '06-cierre-contenedor'
+  | '07-validacion-documental'
+  | '08-reporte-final';
+
+export type StageProgressStatus = 'PENDIENTE' | 'EN_PROGRESO' | 'COMPLETADA' | 'EXCEPCION_AUTORIZADA';
+
+export interface StageExceptionRecord {
+  stageId: OperationStageId;
+  reason: string;
+  authorizedBy: string;
+  authorizedRole: UserRole;
+  authorizedAt: string;
+  bypassedRequirements: string[];
+}
+
+export interface StageMetadataRecord {
+  stageId: OperationStageId;
+  status: StageProgressStatus;
+  updatedAt: string;
+  updatedBy: string;
+  completedAt?: string;
+  completedBy?: string;
+  exception?: StageExceptionRecord;
+}
+
 export interface PalletRecord {
   id: string;
   dispatchId?: string;
@@ -352,12 +382,27 @@ export interface PalletRecord {
   variedad: string;
   calibre: string;
   color: string;
+  tipoEmbalaje?: string;
   codigoEmbalaje: string;
   nombreEtiqueta: string;
   cajas: number;
-  temperatura: number;
+  productor?: string;
+  csg?: string;
+  lote?: string;
+  fechaEmbalaje?: string;
+  // Medición operacional puntual de temperatura de pulpa (conservada con trazabilidad completa)
+  temperatura?: number;
   fotoTemperaturaUrl?: string;
+  temperaturaPulpaOperador?: string;
+  temperaturaPulpaFechaHora?: string;
+  // Estado físico y recepción en andén
+  estadoFisicoPallet?: PalletPhysicalCondition;
+  observacionEstadoFisico?: string;
+  recibidoEnAnden?: boolean;
+  recibidoEnAndenAt?: string;
+  recibidoPor?: string;
   fotoPalletUrl?: string;
+  fotoEstadoFisicoUrl?: string;
   posicion?: 'PUNTA' | 'ESPEJO';
   palletTypeId?: string;
   palletTypeName?: string;
@@ -368,10 +413,11 @@ export interface PalletRecord {
   physicallyScanned?: boolean;
   ocrConfidence?: number;
   ocrStatus?: OCRStatus;
+  ocrConfirmedBy?: string;
+  ocrConfirmedAt?: string;
   scannedAt?: string;
   needsReview?: boolean;
   isReinspeccion?: boolean;
-  reinspeccionCount?: number;
 }
 
 // ----------------------------------------------------------------------------
@@ -415,7 +461,6 @@ export interface RequestedPallet {
   origin: RequestedPalletOrigin;
   status: RequestedPalletStatus;
   validationNotes?: string;
-  matchedSlotNumber?: number;
   matchedPreviousDispatch?: {
     dispatchId: string;
     correlativo: string;
@@ -547,7 +592,7 @@ export interface FolioTraceabilityRecord {
     fila?: number;
     orientacion?: 'PUNTA' | 'ESPEJO';
     temperatura?: number;
-    termografo?: string;
+    stowagePositionCode?: string;
   };
 
   // 6. ¿Si fue validado?
@@ -589,35 +634,30 @@ export interface FolioBatchValidationSummary {
   items: FolioValidationItemResult[];
 }
 
-export interface ThermographData {
-  id?: string;
-  numero: string;
-  folioAsociado: string;
-  fotoUrl?: string;
-  fechaHora?: string;
-  tipoSensor?: 'PUNTA' | 'ESPEJO' | 'OTRO';
-}
-
 export interface ContainerInspection {
   horaIngreso: string;
   fotoFrenteCamionUrl?: string;
   numeroSelloTapon: string;
   fotoSelloTaponUrl?: string;
-  fotoSeteoUrl?: string;
   fotoPlacaAnoUrl?: string;
   fotoTraseraCtnUrl?: string;
+  fotoContenedorAbiertoUrl?: string;
   unidadPresentaDanos: boolean;
   danosDescripcion?: string;
+  ctnPresentaMalOlor?: boolean;
+  unidadSeEncuentraLimpia?: boolean;
   tara: string;
   fecha: string;
+  inspeccionadoPor?: string;
+  inspeccionadoEl?: string;
 }
 
 export interface DispatchStart {
   horaInicio: string;
-  preEnfriado: boolean;
   ctnPresentaMalOlor: boolean;
   unidadSeEncuentraLimpia: boolean; // default true
   fotoContenedorAbiertoUrl?: string;
+  iniciadoPor?: string;
 }
 
 export type LoadingData = DispatchStart;
@@ -775,9 +815,6 @@ export interface Dispatch {
 
   // 01 Instructivo
   numeroInstructivo: string;
-  fechaDespacho?: string;
-  allowPartialDispatch?: boolean;
-  contenedor?: string;
   tipoDespacho: DispatchType;
   exportadora: string;
   consignatario: string;
@@ -805,17 +842,22 @@ export interface Dispatch {
   // 03 Carga
   pallets: PalletRecord[];
 
-  // 04 Termógrafos
-  termografo1?: ThermographData;
-  termografo2?: ThermographData;
+  // Evidencias operacionales de consolidación
   fotoEtiquetaUrl?: string;
   fotoEstibaUrl?: string;
 
-  // 05 Revisión Contenedor
+  // Etapa 02: Recepción de Contenedor en Patio
   revisionContenedor?: ContainerInspection;
-
-  // 06 Inicio Despacho
   inicioDespacho?: DispatchStart;
+
+  // Metadatos de las 8 etapas del flujo operacional & sincronización offline
+  currentStageId?: OperationStageId;
+  stageMetadata?: Partial<Record<OperationStageId, StageMetadataRecord>>;
+  stageExceptions?: StageExceptionRecord[];
+  booking?: string;
+  updatedAt?: string;
+  syncStatus?: 'SYNCED' | 'PENDING_SYNC' | 'CONFLICT';
+  localVersion?: number;
 
   // 08 Cierre Puertas
   cierrePuertas?: DoorClosure;
@@ -908,7 +950,7 @@ export type DispatchEventType =
   | 'GPS_POSITION_RECEIVED'
   | 'PORT_ARRIVAL'
   | 'PORT_DEPARTURE'
-  | 'TEMPERATURE_ALERT';
+  | 'STAGE_EXCEPTION_AUTHORIZED';
 
 export interface DispatchEvent {
   id: string;
@@ -999,7 +1041,6 @@ export interface PackagingCodeMaster {
   codigo: string;
   nombreEtiqueta: string;
   kilosNeto?: number;
-  cajasPorPallet?: number;
   especieRecomendada?: string;
   descripcion?: string;
 }
@@ -1053,7 +1094,7 @@ export interface ExportadoraFolder {
 }
 
 // ----------------------------------------------------------------------------
-// 7. PREPARED FOR FUTURE INTEGRATIONS (GPS & SENSITECH - FASE 3+)
+// 7. PREPARED FOR FUTURE INTEGRATIONS (GPS - FASE 3+)
 // ----------------------------------------------------------------------------
 
 export type TrackingSource = 'MANUAL' | 'GPS_PROVIDER' | 'API';
@@ -1074,32 +1115,15 @@ export interface TrackingEvent {
   metadata?: Record<string, any>;
 }
 
-export type TemperatureSource = 'MANUAL' | 'THERMOGRAPH' | 'SENSITECH' | 'API';
-
-export interface TemperatureRecord {
-  id: string;
-  dispatchId: string;
-  containerId?: string;
-  deviceId: string;
-  timestamp: string;
-  temperature: number;
-  setPoint?: number;
-  location?: 'PUNTA' | 'ESPEJO' | 'CENTRO' | 'AMBIENTE';
-  source: TemperatureSource;
-  status: 'NORMAL' | 'ALERTA' | 'CRITICA';
-  batteryLevel?: number;
-}
-
 // ----------------------------------------------------------------------------
-// 6. PLANO DE ESTIBA INTERACTIVO & DISTRIBUCIÓN REEFER (FASE 7 + ACTUALIZACIÓN)
-// “Representación gráfica y trazabilidad real de estiba en contenedor”
+// 8. PLANO DE ESTIBA INTERACTIVO & POSICIONAMIENTO EN CONTENEDOR
+// “Representación gráfica y trazabilidad real de estiba al interior del contenedor”
 // ----------------------------------------------------------------------------
 
 export type { PalletType } from './types/PalletType';
 export type {
   StowageTemplate,
   StowageTemplatePalletType,
-  ThermographPosition,
   FloorBoardConfiguration
 } from './types/StowageTemplate';
 
@@ -1107,18 +1131,6 @@ export type StowageOrientation = 'PUNTA' | 'ESPEJO';
 export type StowageOrientationMode = 'MIXTO' | 'SOLO_PUNTA' | 'SOLO_ESPEJO';
 export type StowagePlanStatus = 'BORRADOR' | 'CONFIGURADO' | 'EN_CARGA' | 'FINALIZADO' | 'VALIDADO';
 export type StowagePositionStatus = 'VACIA' | 'RESERVADA' | 'ASIGNADA' | 'CARGADA' | 'VALIDADA' | 'CON_ALERTA';
-export type StowageThermographType = 'SENSITECH' | 'CONVENCIONAL';
-
-export interface StowageThermograph {
-  id: string;
-  type: StowageThermographType;
-  code: string; // e.g. ST-40918 or TG-00213. If not known: 'NO REGISTRADO'
-  positionCode?: string; // e.g. 'P01' or 'P12'
-  positionId?: string;
-  serialNumber?: string;
-  calibrated?: boolean;
-  notes?: string;
-}
 
 export interface StowagePosition {
   id: string;
@@ -1137,9 +1149,6 @@ export interface StowagePosition {
   palletFolio?: string;
   status: StowagePositionStatus;
   alertReason?: string;
-  thermographId?: string;
-  thermographType?: StowageThermographType;
-  thermographCode?: string;
   createdAt?: string;
   updatedAt?: string;
   createdBy?: string;
@@ -1154,10 +1163,10 @@ export interface StowagePlan {
   containerId?: string;
   containerNumber?: string;
   name: string;
-  version?: number;
   templateId?: string;
   templateVersion?: number;
   templateName?: string;
+  version?: number;
   containerTypeId?: string;
   containerType: string; // e.g. '40 HR' (12.03m x 2.35m) or '20 RF'
   length: number; // container length in meters (default 12.03)
@@ -1171,8 +1180,6 @@ export interface StowagePlan {
   orientationMode: StowageOrientationMode;
   status: StowagePlanStatus;
   positions: StowagePosition[];
-  thermographs: StowageThermograph[];
-  thermographPositions?: import('./types/StowageTemplate').ThermographPosition[];
   floorBoardConfiguration?: import('./types/StowageTemplate').FloorBoardConfiguration;
   restrictedZones?: import('./types/ContainerType').ContainerRestrictedZone[];
   cartonPisoPresente: boolean; // Amarillo visual de cartón de piso

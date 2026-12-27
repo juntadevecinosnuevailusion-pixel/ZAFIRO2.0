@@ -1083,53 +1083,14 @@ export const StowageEditor: React.FC<StowageEditorProps> = ({
                   </div>
                 </div>
 
-                {/* Thermograph & Status */}
-                <div className="space-y-2 pt-2 border-t border-slate-100 text-xs">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Termógrafo Asignado:
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={selectedPos.thermographType || 'NINGUNO'}
-                        onChange={e => {
-                          const val = e.target.value;
-                          if (val === 'NINGUNO') {
-                            updatePosition(selectedPos.positionCode, {
-                              thermographType: undefined,
-                              thermographCode: undefined
-                            });
-                          } else {
-                            updatePosition(selectedPos.positionCode, {
-                              thermographType: val as any,
-                              thermographCode:
-                                selectedPos.thermographCode ||
-                                (val === 'SENSITECH' ? 'TG-SENS-01' : 'TG-CONV-01')
-                            });
-                          }
-                        }}
-                        className="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800"
-                      >
-                        <option value="NINGUNO">Sin Termógrafo</option>
-                        <option value="SENSITECH">Sensitech (Digital)</option>
-                        <option value="CONVENCIONAL">Convencional</option>
-                      </select>
-
-                      {selectedPos.thermographType && (
-                        <input
-                          type="text"
-                          value={selectedPos.thermographCode || ''}
-                          onChange={e =>
-                            updatePosition(selectedPos.positionCode, {
-                              thermographCode: e.target.value
-                            })
-                          }
-                          placeholder="Código termógrafo"
-                          className="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono font-bold"
-                        />
-                      )}
-                    </div>
-                  </div>
+                {/* Position Summary */}
+                <div className="space-y-1 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                  <span className="text-[11px] font-bold text-slate-700 block">
+                    Posicionamiento Interior Contenedor:
+                  </span>
+                  <span className="text-[11px] font-mono">
+                    {selectedPos.positionCode} · {selectedPos.orientation} · {selectedPos.width}m × {selectedPos.length}m
+                  </span>
                 </div>
               </div>
             ) : (

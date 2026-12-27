@@ -1,5 +1,5 @@
 /**
- * ZAFIRO GESTIÓN DE FRÍO - PADDLEOCR INITIALIZER
+ * ZAFIRO 2.0 CONSOLIDACIÓN - PADDLEOCR INITIALIZER
  * Gestión del ciclo de vida del motor PaddleOCR.js, descarga controlada y caché en IndexedDB
  */
 

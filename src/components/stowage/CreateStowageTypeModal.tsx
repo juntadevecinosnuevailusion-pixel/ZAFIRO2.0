@@ -18,7 +18,7 @@ import {
   Trash2,
   Edit2
 } from 'lucide-react';
-import { StowageTemplate, ThermographPosition, FloorBoardConfiguration } from '../../types/StowageTemplate';
+import { StowageTemplate, FloorBoardConfiguration } from '../../types/StowageTemplate';
 import { PalletType } from '../../types/PalletType';
 import { StowagePosition, Dispatch, StowagePlan, StowageOrientation } from '../../types';
 import { stowageConfigService } from '../../services/stowageConfigService';
@@ -91,10 +91,7 @@ export const CreateStowageTypeModal: React.FC<CreateStowageTypeModalProps> = ({
   const [selectedPosCode, setSelectedPosCode] = useState<string | null>('P21');
   const [activeTab, setActiveTab] = useState<'grupos' | 'posiciones'>('grupos');
 
-  // Thermographs & Floorboard
-  const [includeFrontTg, setIncludeFrontTg] = useState(true);
-  const [includeMiddleTg, setIncludeMiddleTg] = useState(true);
-  const [includeDoorTg, setIncludeDoorTg] = useState(true);
+  // Floorboard protection
   const [hasFloorBoard, setHasFloorBoard] = useState(true);
 
   // Error / validation
@@ -311,7 +308,6 @@ export const CreateStowageTypeModal: React.FC<CreateStowageTypeModalProps> = ({
       containerLength,
       containerWidth,
       positions: customPositions,
-      thermographs: [],
       cartonPisoPresente: hasFloorBoard,
       cartonPisoVerificado: true,
       orientationMode: 'MIXTO',
@@ -338,39 +334,11 @@ export const CreateStowageTypeModal: React.FC<CreateStowageTypeModalProps> = ({
       return;
     }
 
-    const thermographs: ThermographPosition[] = [];
-    if (includeFrontTg && customPositions.length > 0) {
-      thermographs.push({
-        id: `tg-${crypto.randomUUID()}`,
-        positionCode: customPositions[0].positionCode,
-        type: 'SENSITECH',
-        description: 'Termógrafo Pared Frontal / Motor'
-      });
-    }
-    if (includeMiddleTg && customPositions.length > 4) {
-      const midIdx = Math.floor(customPositions.length / 2);
-      thermographs.push({
-        id: `tg-${crypto.randomUUID()}`,
-        positionCode: customPositions[midIdx].positionCode,
-        type: 'CONVENCIONAL',
-        description: 'Termógrafo Centro de Carga'
-      });
-    }
-    if (includeDoorTg && customPositions.length > 1) {
-      const lastIdx = customPositions.length - 1;
-      thermographs.push({
-        id: `tg-${crypto.randomUUID()}`,
-        positionCode: customPositions[lastIdx].positionCode,
-        type: 'CONVENCIONAL',
-        description: 'Termógrafo Puerta Trasera / Remate'
-      });
-    }
-
     const floorBoardConfiguration: FloorBoardConfiguration = {
       presente: hasFloorBoard,
       verificado: true,
       tipoCarton: 'Cartón Kraft Corrugado 3mm de Piso Completo',
-      observacion: 'Instalación completa de piso T-bar'
+      observacion: 'Instalación completa de piso protector'
     };
 
     const newTemplate = stowageConfigService.createStowageTemplate({
@@ -388,7 +356,6 @@ export const CreateStowageTypeModal: React.FC<CreateStowageTypeModalProps> = ({
         defaultOrientation: g.orientation
       })),
       positions: customPositions,
-      thermographPositions: thermographs,
       floorBoardConfiguration,
       orientationMode: 'MIXTO',
       status: 'ACTIVA',
@@ -819,40 +786,20 @@ export const CreateStowageTypeModal: React.FC<CreateStowageTypeModalProps> = ({
                 </div>
               )}
 
-              {/* Safety & Sensors Checklist */}
+              {/* Floorboard Protection */}
               <div className="p-3.5 bg-slate-950 rounded-2xl border border-slate-800 space-y-2.5">
                 <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider font-mono block">
-                  Requerimientos de Seguridad Frigorífica
+                  Protección de Piso del Contenedor
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={includeFrontTg}
-                      onChange={(e) => setIncludeFrontTg(e.target.checked)}
-                      className="w-4 h-4 rounded text-emerald-500 bg-slate-900 border-slate-700"
-                    />
-                    <span>TG1: Frente Motor (P01)</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={includeMiddleTg}
-                      onChange={(e) => setIncludeMiddleTg(e.target.checked)}
-                      className="w-4 h-4 rounded text-emerald-500 bg-slate-900 border-slate-700"
-                    />
-                    <span>TG2: Centro Carga</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={includeDoorTg}
-                      onChange={(e) => setIncludeDoorTg(e.target.checked)}
-                      className="w-4 h-4 rounded text-emerald-500 bg-slate-900 border-slate-700"
-                    />
-                    <span>TG3: Puerta Trasera</span>
-                  </label>
-                </div>
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={hasFloorBoard}
+                    onChange={(e) => setHasFloorBoard(e.target.checked)}
+                    className="w-4 h-4 rounded text-emerald-500 bg-slate-900 border-slate-700"
+                  />
+                  <span>Incluir Cartón Protector de Piso en Estiba</span>
+                </label>
               </div>
 
             </div>

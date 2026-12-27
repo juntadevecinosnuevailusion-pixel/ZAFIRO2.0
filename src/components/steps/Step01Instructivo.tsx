@@ -1,24 +1,29 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { FileText, Upload, Sparkles, Check, ArrowRight, Plus, AlertCircle, RefreshCw, Building2, MapPin, Camera } from 'lucide-react';
+import { FileText, Upload, Sparkles, Check, ArrowRight, ArrowLeft, Plus, AlertCircle, RefreshCw, Building2, MapPin, Camera } from 'lucide-react';
 import { Dispatch, DispatchType, Client, Exporter, Plant } from '../../types';
 import { ocrScanInstructivo } from '../../services/api';
-import { clientRepository, exporterRepository, plantRepository, serviceConfigRepository } from '../../repositories';
+import { clientRepository, exporterRepository, plantRepository } from '../../repositories';
 import { ocrAuditService } from '../../services/ocr/ocrAuditService';
-import { InstructivoOcrModal, SAMPLE_INSTRUCTIVOS } from './InstructivoOcrModal';
+import { InstructivoOcrModal } from './InstructivoOcrModal';
 import { InstructivoOcrData } from '../../services/ocr/ocrTypes';
 import { EstibaSolicitadaSelector } from '../stowage/EstibaSolicitadaSelector';
+import { DetallePalletsDespacharModule } from '../requestedPallets/DetallePalletsDespacharModule';
 
 interface Step01InstructivoProps {
   dispatch: Dispatch;
+  allDispatches?: Dispatch[];
   onUpdateDispatch: (updates: Partial<Dispatch>, auditAction?: string, auditValue?: string) => void;
   onNext: () => void;
+  onPrev?: () => void;
   userRole: string;
 }
 
 export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
   dispatch,
+  allDispatches = [],
   onUpdateDispatch,
   onNext,
+  onPrev,
   userRole
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -99,7 +104,7 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
     data: InstructivoOcrData,
     fileInfo: { nombre: string; tamano: string; subidoEl: string; previewUrl?: string }
   ) => {
-    const numInst = (data.numeroInstructivo || numeroInstructivo || 'HE-329').trim().toUpperCase();
+    const numInst = (data.numeroInstructivo || numeroInstructivo || '').trim().toUpperCase();
     if (numInst) setNumeroInstructivo(numInst);
     if (data.tipoDespacho) setTipoDespacho(data.tipoDespacho);
     if (data.exportadora) setExportadora(data.exportadora);
@@ -146,6 +151,36 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
     const exporterObj = exporters.find(e => e.id === matchedExpId);
     const plantObj = plants.find(p => p.id === matchedPlantId);
 
+    // Merge folios extracted from instructivo into requestedPallets without duplicates
+    let mergedRequested = [...(dispatch.requestedPallets || [])];
+    if (Array.isArray(data.foliosDetalle) && data.foliosDetalle.length > 0) {
+      const existingSet = new Set(mergedRequested.map(r => r.folio.trim().toUpperCase()));
+      for (const fd of data.foliosDetalle) {
+        const clean = String(fd.folio || '').trim();
+        if (clean && !existingSet.has(clean.toUpperCase())) {
+          existingSet.add(clean.toUpperCase());
+          mergedRequested.push({
+            id: `rp-ocr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            dispatchId: dispatch.id,
+            folio: clean,
+            speciesName: data.especie || dispatch.speciesName,
+            varietyName: fd.variedad || data.variedad || dispatch.varietyName,
+            caliber: fd.calibre,
+            boxes: fd.cajas,
+            codigoEmbalaje: fd.embalaje || data.codigoEmbalaje,
+            clientId: matchedClientId || dispatch.clientId || 'cli-default',
+            exporterId: matchedExpId || dispatch.exporterId || '',
+            plantId: matchedPlantId || dispatch.plantId || '',
+            origin: 'OCR',
+            status: 'NUEVO',
+            reconciliationStatus: 'PENDIENTE',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          });
+        }
+      }
+    }
+
     onUpdateDispatch({
       clientId: matchedClientId,
       clientName: clientObj?.name || data.cliente || dispatch.clientName,
@@ -155,6 +190,7 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
       plantName: plantObj?.name || data.planta || dispatch.plantName,
       plantCode: plantObj?.code || data.codigoPlanta || dispatch.plantCode,
       numeroInstructivo: numInst,
+      booking: data.booking || dispatch.booking,
       tipoDespacho: data.tipoDespacho || tipoDespacho,
       exportadora: exporterObj?.name || data.exportadora || exportadora,
       consignatario: (data.consignatario || consignatario).trim(),
@@ -162,6 +198,9 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
       naviera: (data.naviera || naviera).trim(),
       puertoZarpe: (data.puertoZarpe || puertoZarpe).trim(),
       puertoArribo: (data.puertoArribo || puertoArribo).trim(),
+      palletsCount: data.palletsSolicitados ? Number(data.palletsSolicitados) : dispatch.palletsCount,
+      totalBoxes: data.cajasSolicitadas ? Number(data.cajasSolicitadas) : dispatch.totalBoxes,
+      requestedPallets: mergedRequested,
       registrationName: regName,
       speciesName: data.especie || dispatch.speciesName,
       varietyName: data.variedad || dispatch.varietyName,
@@ -170,7 +209,7 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
         subidoEl: fileInfo.subidoEl,
         tamano: fileInfo.tamano
       }
-    }, 'Carga Instructivo OCR', `Instructivo ${numInst} cargado y validado con OCR`);
+    }, 'Etapa 03 — Carga Instructivo OCR', `Instructivo ${numInst || 'sin número'} procesado con OCR adaptable`);
 
     // Audit logs
     try {
@@ -274,99 +313,81 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
             <div className="flex items-center gap-2 mb-1.5">
               <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded border border-emerald-500/30 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                OCR LOCAL · PADDLEOCR.JS PP-OCRv5/v6
+                OCR LOCAL ADAPTABLE · PADDLEOCR.JS
               </span>
               <span className="text-xs text-slate-400 font-mono">
-                VENTANA 01 · {dispatch.documentoInstructivo ? 'DOCUMENTO CARGADO' : 'PENDIENTE DE CARGA'}
+                ETAPA 03 · {dispatch.documentoInstructivo ? 'INSTRUCTIVO ADJUNTO' : 'PENDIENTE DE ASIGNACIÓN'}
               </span>
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-              <span>Creación y Carga de Instructivo con OCR</span>
+              <span>Asignación de Instructivo de Despacho (OCR Multi-Formato)</span>
             </h2>
             <p className="text-xs text-slate-400 mt-1 max-w-xl">
-              Información oficial que rige el despacho. Puedes <strong className="text-emerald-400 font-semibold">subir tu archivo PDF</strong>, <strong className="text-emerald-400 font-semibold">tomar una foto con la cámara en andén</strong> o <strong className="text-emerald-400 font-semibold">probar con un ejemplo</strong> para que PaddleOCR extraiga y complete los campos automáticamente en tu dispositivo.
+              Suba un <strong className="text-emerald-400 font-semibold">PDF digital o escaneado</strong> o <strong className="text-emerald-400 font-semibold">fotografíe el instructivo impreso</strong> de cualquier exportadora. PaddleOCR extrae y valida los campos sin inventar información.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Primary Action Button: Open OCR Modal */}
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 w-full lg:w-auto">
+            {/* Primary Action Button: Open OCR Modal (>=56px) */}
             <button
               id="btn-open-ocr-modal"
               type="button"
               onClick={() => setIsOcrModalOpen(true)}
-              className="px-5 py-3 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-900/40 flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5"
+              className="min-h-[56px] px-5 py-3 bg-[#6DB300] hover:bg-[#5ea000] text-white text-sm font-black uppercase tracking-wider rounded-2xl shadow-md flex items-center justify-center gap-2 cursor-pointer transition"
             >
-              <Sparkles className="w-4 h-4 text-emerald-200" />
-              <span>Subir Instructivo con OCR</span>
+              <Sparkles className="w-5 h-5 shrink-0" />
+              <span>Leer Instructivo con OCR</span>
             </button>
 
-            {/* Quick Camera Snapshot Button */}
-            <button
-              type="button"
-              onClick={() => setIsOcrModalOpen(true)}
-              className="px-3.5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold rounded-xl flex items-center gap-2 cursor-pointer transition"
-              title="Tomar foto con cámara en andén"
-            >
-              <Camera className="w-4 h-4 text-emerald-400" />
-              <span className="hidden sm:inline">Cámara</span>
-            </button>
+            <div className="grid grid-cols-2 sm:flex gap-2.5">
+              {/* Quick Camera Snapshot Button (>=52px) */}
+              <button
+                type="button"
+                onClick={() => setIsOcrModalOpen(true)}
+                className="min-h-[52px] px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-950 border-2 border-slate-400 text-xs font-black rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition"
+                title="Tomar foto con cámara en andén"
+              >
+                <Camera className="w-5 h-5 text-[#004DB3] shrink-0" />
+                <span>Cámara</span>
+              </button>
 
-            {/* Direct Quick File Upload */}
-            <input
-              type="file"
-              ref={fileInputRef}
-              accept=".pdf,.xlsx,.xls,.doc,.docx,image/*"
-              className="hidden"
-              onChange={handleDocumentUpload}
-            />
-            <button
-              id="btn-upload-direct-file"
-              type="button"
-              disabled={isProcessing}
-              onClick={() => fileInputRef.current?.click()}
-              className="px-3.5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold rounded-xl flex items-center gap-2 cursor-pointer transition"
-              title="Selección directa de archivo"
-            >
-              {isProcessing ? (
-                <>
-                  <RefreshCw className="w-4 h-4 text-emerald-400 animate-spin" />
-                  <span className="hidden sm:inline">Leyendo OCR...</span>
-                </>
-              ) : (
-                <>
-                  <Upload className="w-4 h-4 text-slate-400" />
-                  <span className="hidden sm:inline">Archivo</span>
-                </>
-              )}
-            </button>
+              {/* Direct Quick File Upload (>=52px) */}
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept=".pdf,.xlsx,.xls,.doc,.docx,image/*"
+                className="hidden"
+                onChange={handleDocumentUpload}
+              />
+              <button
+                id="btn-upload-direct-file"
+                type="button"
+                disabled={isProcessing}
+                onClick={() => fileInputRef.current?.click()}
+                className="min-h-[52px] px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-950 border-2 border-slate-400 text-xs font-black rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition"
+                title="Selección directa de archivo"
+              >
+                {isProcessing ? (
+                  <>
+                    <RefreshCw className="w-5 h-5 text-[#004DB3] animate-spin shrink-0" />
+                    <span>Leyendo...</span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-5 h-5 text-[#004DB3] shrink-0" />
+                    <span>PDF / Archivo</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Quick Sample Presets Bar */}
-        <div className="mt-4 pt-3.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-1.5 text-slate-400 text-[11px]">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="font-semibold text-slate-300">Carga rápida con instructivos de prueba:</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {SAMPLE_INSTRUCTIVOS.map(sample => (
-              <button
-                key={sample.id}
-                type="button"
-                onClick={() => {
-                  handleApplyOcrData(sample.data, {
-                    nombre: `${sample.data.numeroInstructivo}_${sample.exporter.replace(/\s+/g, '_')}.pdf`,
-                    tamano: '284 KB',
-                    subidoEl: new Date().toISOString().replace('T', ' ').substring(0, 16)
-                  });
-                }}
-                className="px-2.5 py-1 bg-slate-950 hover:bg-emerald-950/40 border border-slate-800 hover:border-emerald-500/40 rounded-lg text-[11px] text-slate-300 hover:text-emerald-300 transition flex items-center gap-1.5 cursor-pointer font-mono"
-              >
-                <span className="font-bold text-emerald-400">{sample.data.numeroInstructivo}</span>
-                <span className="text-slate-400 font-sans truncate max-w-[140px]">{sample.exporter}</span>
-              </button>
-            ))}
-          </div>
+        {/* Notice: No fake demo presets injected as real data */}
+        <div className="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+          <span>
+            Soporta distintos formatos y plantillas de exportadoras (PDF digital, PDF escaneado y fotografías). Ningún dato no reconocido será inventado.
+          </span>
         </div>
 
         {/* OCR Result Banner */}
@@ -748,25 +769,38 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
           </div>
         </div>
 
-        {/* Action Footer */}
-        <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between">
-          <p className="text-xs text-slate-400">
-            {canEdit
-              ? 'Al guardar, los datos quedan como información oficial para todas las etapas siguientes.'
-              : 'Modo lectura para Terreno. Datos provistos por la Exportadora.'}
-          </p>
+      {/* SECCIÓN 3: FOLIOS SOLICITADOS DEL INSTRUCTIVO */}
+      <DetallePalletsDespacharModule
+        dispatch={dispatch}
+        onUpdateDispatch={onUpdateDispatch}
+        allDispatches={allDispatches}
+        readOnly={userRole === 'CLIENTE'}
+      />
+
+      {/* Action Footer Sticky en Zona del Pulgar (>=56px, gap >=8px) */}
+        <div className="thumb-sticky-bar bg-white border-2 border-slate-300 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+          {onPrev ? (
+            <button
+              type="button"
+              onClick={onPrev}
+              className="w-full sm:w-auto min-h-[56px] px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-950 border-2 border-slate-400 text-sm font-black rounded-2xl flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              <span>Volver a Etapa 02</span>
+            </button>
+          ) : (
+            <p className="text-xs font-semibold text-slate-700">
+              Al guardar, los datos del instructivo quedan disponibles para validación en andén.
+            </p>
+          )}
           <button
             id="btn-save-instructivo-next"
             type="button"
             onClick={handleSave}
-            className={`px-6 py-2.5 text-white text-xs font-bold uppercase tracking-wider rounded-xl flex items-center gap-2 shadow-lg transition cursor-pointer ${
-              canEdit
-                ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/30'
-                : 'bg-blue-600 hover:bg-blue-500 shadow-blue-900/30'
-            }`}
+            className="w-full sm:w-auto min-h-[56px] px-6 py-3 bg-[#6DB300] hover:bg-[#5ea000] text-white text-sm font-black uppercase tracking-wider rounded-2xl flex items-center justify-center gap-2 shadow-md transition cursor-pointer"
           >
-            <span>{canEdit ? 'Guardar y Continuar a Transporte' : 'Continuar a Transporte'}</span>
-            <ArrowRight className="w-4 h-4" />
+            <span>Guardar Instructivo → Etapa 04</span>
+            <ArrowRight className="w-5 h-5" />
           </button>
         </div>
       </div>

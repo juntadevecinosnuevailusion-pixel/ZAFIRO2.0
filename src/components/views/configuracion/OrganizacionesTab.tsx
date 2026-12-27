@@ -98,7 +98,6 @@ export const OrganizacionesTab: React.FC = () => {
       allowedDispatchTypes: ['MARÍTIMO'],
       requiresLoadReservation: true,
       requiresContainer: true,
-      requiresThermograph: true,
       requiresContainerInspection: true,
       requiresPalletOCR: true,
       requiresInstructionOCR: true,

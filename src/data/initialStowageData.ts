@@ -76,12 +76,12 @@ export const INITIAL_CONTAINER_RESTRICTED_ZONES: ContainerRestrictedZone[] = [
   {
     id: 'crz-40hc-motor-buffer',
     containerTypeId: 'ct-40-hc-rf',
-    name: 'Deflector de Ventilación Frontal Motor',
+    name: 'Margen Técnico Pared Frontal Contenedor',
     x: 0.0,
     y: 0.0,
     width: 2.35,
     length: 0.05,
-    reason: 'Espacio técnico de pared frontal reservado para flujo de retorno de aire frío',
+    reason: 'Espacio técnico estructural reservado en pared frontal del contenedor',
     active: true,
     createdAt: '2026-01-01T08:00:00.000Z',
     updatedAt: '2026-01-01T08:00:00.000Z'
@@ -356,10 +356,6 @@ export const INITIAL_STOWAGE_TEMPLATES: StowageTemplate[] = [
       }
     ],
     positions: generateTemplatePositions('tmpl-20-std', 20, 'pt-std-120-100', 1.20, 1.00),
-    thermographPositions: [
-      { id: 'tg-pos-1', positionCode: 'P01', type: 'SENSITECH', description: 'Termógrafo de Punta / Pared Frente Motor' },
-      { id: 'tg-pos-2', positionCode: 'P20', type: 'CONVENCIONAL', description: 'Termógrafo de Puerta / Espejo Trasero' }
-    ],
     floorBoardConfiguration: {
       presente: true,
       verificado: true,
@@ -406,10 +402,6 @@ export const INITIAL_STOWAGE_TEMPLATES: StowageTemplate[] = [
       lastSlotWidth: 0.80,
       orientationOverrides: { 21: 'ESPEJO' }
     }),
-    thermographPositions: [
-      { id: 'tg-pos-3', positionCode: 'P01', type: 'SENSITECH', description: 'Termógrafo Digital Sensitech Frente Motor' },
-      { id: 'tg-pos-4', positionCode: 'P21', type: 'CONVENCIONAL', description: 'Termógrafo de Registro en Remate Puerta' }
-    ],
     floorBoardConfiguration: {
       presente: true,
       verificado: true,
@@ -443,10 +435,6 @@ export const INITIAL_STOWAGE_TEMPLATES: StowageTemplate[] = [
       }
     ],
     positions: generateTemplatePositions('tmpl-21-ind', 21, 'pt-ind-117-102', 1.17, 1.02),
-    thermographPositions: [
-      { id: 'tg-pos-5', positionCode: 'P01', type: 'SENSITECH', description: 'Sensitech Motor' },
-      { id: 'tg-pos-6', positionCode: 'P21', type: 'CONVENCIONAL', description: 'Convencional Puerta' }
-    ],
     floorBoardConfiguration: {
       presente: true,
       verificado: true,
@@ -492,10 +480,6 @@ export const INITIAL_STOWAGE_TEMPLATES: StowageTemplate[] = [
       lastSlotWidth: 0.90,
       orientationOverrides: { 21: 'PUNTA' }
     }),
-    thermographPositions: [
-      { id: 'tg-pos-7', positionCode: 'P01', type: 'SENSITECH', description: 'Sensitech Motor Frente' },
-      { id: 'tg-pos-8', positionCode: 'P21', type: 'CONVENCIONAL', description: 'Convencional Remate Puerta' }
-    ],
     floorBoardConfiguration: {
       presente: true,
       verificado: true,

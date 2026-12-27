@@ -93,8 +93,14 @@ export class BlossomExportProfile {
     const colMatch = matchAnyReg([/(?:COLOR)[\s.:#-]*([A-Z]+)/i]);
     const color = createField<string>(colMatch ? colMatch.val : null, colMatch ? 0.9 : 0.0, colMatch?.raw);
 
-    const especieVal = upper.includes('CEREZAS') || upper.includes('CHERRIES') ? 'CEREZAS' : 'CEREZAS';
-    const especie = createField<string>(especieVal, 0.98, especieVal);
+    const especieVal = upper.includes('CEREZAS') || upper.includes('CHERRIES')
+      ? 'CEREZAS'
+      : upper.includes('ARANDAN') || upper.includes('ARÁNDAN') || upper.includes('BLUEBERR')
+      ? 'ARÁNDANOS'
+      : upper.includes('UVA') || upper.includes('GRAPE')
+      ? 'UVAS'
+      : null;
+    const especie = createField<string>(especieVal, especieVal ? 0.96 : 0.0, especieVal || '');
 
     // 5. Embarque & Logística
     const navMatch = matchAnyReg([
@@ -172,15 +178,6 @@ export class BlossomExportProfile {
     ]);
     const transportista = createField<string>(transpMatch ? transpMatch.val : null, transpMatch ? 0.9 : 0.0, transpMatch?.raw);
 
-    const tempMatch = matchAnyReg([/(?:SET\s*POINT|TEMP|T°)[\s.:#-]*([+-]?\d+(?:[.,]\d+)?\s*(?:°C|C)?)/i]);
-    const setPointTemp = createField<string>(tempMatch ? tempMatch.val : '-1.0°C', 0.88, tempMatch?.raw);
-
-    const ventMatch = matchAnyReg([/(?:VENTILACIÓN|VENTILATION)[\s.:#-]*([A-Z0-9\s/.-]{3,20})/i]);
-    const ventilacion = createField<string>(ventMatch ? ventMatch.val : '15 CBM', 0.88, ventMatch?.raw);
-
-    const termMatch = matchAnyReg([/(?:TERMÓGRAFOS|TERMOGRAFOS|RECORDERS)[\s.:#-]*(\d+)/i]);
-    const termografos = createField<number>(termMatch ? parseInt(termMatch.val, 10) : 2, 0.9, termMatch?.raw);
-
     const obsMatch = matchAnyReg([/(?:OBSERVACIONES|OBS)[\s.:#-]*([A-Z0-9\s,.-]{5,100})/i]);
     const observaciones = createField<string>(obsMatch ? obsMatch.val : null, obsMatch ? 0.9 : 0.0, obsMatch?.raw);
 
@@ -214,9 +211,6 @@ export class BlossomExportProfile {
       cantidadCajas,
       pesoNetoKg,
       pesoBrutoKg,
-      setPointTemp,
-      ventilacion,
-      termografos,
       recibidor,
       consignatario,
       notify,

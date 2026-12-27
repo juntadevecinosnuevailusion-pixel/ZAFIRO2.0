@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Lock, Clock, Camera, ArrowRight, ArrowLeft, Check, ShieldCheck, FileText, CheckCircle2 } from 'lucide-react';
 import { Dispatch, DoorClosing } from '../../types';
 import { optimizeImageFile } from '../../utils/imageOptimizer';
+import { indexedDbService } from '../../services/storage/indexedDbService';
 
 interface Step08CierreProps {
   dispatch: Dispatch;
@@ -57,6 +58,7 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
     try {
       const dataUrl = await optimizeImageFile(file, 1600, 1600, 0.82);
       if (dataUrl) {
+        void indexedDbService.savePhotoDataUrl(dispatch.id, '06-cierre-contenedor', field, dataUrl);
         setData(prev => ({ ...prev, [field]: dataUrl }));
       }
     } catch (err) {
@@ -111,13 +113,13 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
       {/* Title */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
-            VENTANA 08
+          <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded border border-emerald-500/30">
+            ETAPA 06
           </span>
-          <h2 className="text-lg font-bold text-white">Cierre de Puertas & Precintos de Seguridad</h2>
+          <h2 className="text-lg font-bold text-white">Cierre del Contenedor & Precintos de Seguridad</h2>
         </div>
         <p className="text-xs text-slate-400 mt-1">
-          Finalización de estiba, colocación de sellos fitosanitarios (SAG), naviera, registro fotográfico y asignación de Guía de Despacho (SII).
+          Finalización de carga interior, colocación de sellos SAG y naviera, fotografía de respaldo y asignación de Guía de Despacho (SII).
         </p>
       </div>
 
@@ -178,10 +180,10 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
                   id="btn-photo-sello-sag"
                   type="button"
                   onClick={() => fileInputSAG.current?.click()}
-                  className="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  className="flex-1 min-h-[52px] py-2.5 px-3 bg-slate-100 hover:bg-slate-200 border-2 border-slate-400 text-slate-950 text-xs font-black rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
                 >
-                  <Camera className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>{data.fotoSelloSAGUrl ? 'Foto SAG OK' : 'Capturar Foto'}</span>
+                  <Camera className="w-5 h-5 text-[#004DB3]" />
+                  <span>{data.fotoSelloSAGUrl ? '✓ Foto SAG OK' : 'Capturar Foto SAG'}</span>
                 </button>
               ) : (
                 <div className="flex-1 py-2 px-3 bg-slate-900/60 border border-slate-800 text-slate-500 text-xs rounded-xl flex items-center justify-center">
@@ -223,10 +225,10 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
                   id="btn-photo-sello-naviera"
                   type="button"
                   onClick={() => fileInputNaviera.current?.click()}
-                  className="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  className="flex-1 min-h-[52px] py-2.5 px-3 bg-slate-100 hover:bg-slate-200 border-2 border-slate-400 text-slate-950 text-xs font-black rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
                 >
-                  <Camera className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>{data.fotoSelloNavieraUrl ? 'Foto Naviera OK' : 'Capturar Foto'}</span>
+                  <Camera className="w-5 h-5 text-[#004DB3]" />
+                  <span>{data.fotoSelloNavieraUrl ? '✓ Foto Naviera OK' : 'Capturar Foto Naviera'}</span>
                 </button>
               ) : (
                 <div className="flex-1 py-2 px-3 bg-slate-900/60 border border-slate-800 text-slate-500 text-xs rounded-xl flex items-center justify-center">
@@ -341,10 +343,10 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
                     id="btn-photo-guia-despacho"
                     type="button"
                     onClick={() => fileInputGuia.current?.click()}
-                    className="flex-1 py-2.5 px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="flex-1 min-h-[52px] py-2.5 px-3 bg-slate-100 hover:bg-slate-200 border-2 border-slate-400 text-slate-950 text-xs font-black rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
                   >
-                    <Camera className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>{data.fotoGuiaDespachoUrl ? 'Foto Guía OK' : 'Capturar Guía'}</span>
+                    <Camera className="w-5 h-5 text-[#004DB3]" />
+                    <span>{data.fotoGuiaDespachoUrl ? '✓ Foto Guía OK' : 'Capturar Guía'}</span>
                   </button>
                 ) : (
                   <div className="flex-1 py-2.5 px-3 bg-slate-900/60 border border-slate-800 text-slate-500 text-xs rounded-xl flex items-center justify-center">
@@ -380,29 +382,29 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
         </div>
       </div>
 
-      {/* Navigation Footer */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+      {/* Navigation Footer Sticky en Zona del Pulgar (>=56px, gap >=8px) */}
+      <div className="thumb-sticky-bar bg-white border-2 border-slate-300 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5">
         <button
           type="button"
           onClick={onPrev}
-          className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl flex items-center gap-2 transition cursor-pointer"
+          className="w-full sm:w-auto min-h-[56px] px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-950 border-2 border-slate-400 text-sm font-black rounded-2xl flex items-center justify-center gap-2 transition cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Volver a Ubicación de Pallets</span>
+          <ArrowLeft className="w-5 h-5" />
+          <span>Volver a Etapa 05 Estiba</span>
         </button>
 
         <button
           id="btn-save-cierre-next"
           type="button"
           onClick={handleSave}
-          className={`px-6 py-2.5 text-white text-xs font-bold uppercase tracking-wider rounded-xl flex items-center gap-2 shadow-lg transition cursor-pointer ${
+          className={`w-full sm:w-auto min-h-[56px] px-6 py-3 text-white text-sm font-black uppercase tracking-wider rounded-2xl flex items-center justify-center gap-2 shadow-md transition cursor-pointer ${
             canEdit
-              ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/30'
-              : 'bg-blue-600 hover:bg-blue-500 shadow-blue-900/30'
+              ? 'bg-[#6DB300] hover:bg-[#5ea000]'
+              : 'bg-[#004DB3] hover:bg-[#003d8f]'
           }`}
         >
-          <span>{canEdit ? 'Guardar y Continuar a Validación Final' : 'Continuar a Validación Final'}</span>
-          <ArrowRight className="w-4 h-4" />
+          <span>{canEdit ? 'Guardar Cierre → Etapa 07' : 'Continuar → Etapa 07'}</span>
+          <ArrowRight className="w-5 h-5" />
         </button>
       </div>
     </div>

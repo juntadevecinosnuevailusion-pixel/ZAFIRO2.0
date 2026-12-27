@@ -132,20 +132,6 @@ export const StowagePlan: React.FC<StowagePlanProps> = ({
     handleSavePlan(updatedPlan, auditLog.action);
   };
 
-  const handleAttachThermograph = (posCode: string, type: 'SENSITECH' | 'CONVENCIONAL', code: string) => {
-    const { updatedPlan, auditLog } = stowageService.updateThermograph(
-      plan,
-      {
-        id: `tg-${dispatch.id}-${Date.now()}`,
-        type,
-        code,
-        positionCode: posCode
-      },
-      dispatch.responsable || 'Operador Terreno'
-    );
-    handleSavePlan(updatedPlan, auditLog.action);
-  };
-
   return (
     <div className="space-y-4">
       {/* Top Banner & Operational Controls */}
@@ -316,44 +302,23 @@ export const StowagePlan: React.FC<StowagePlanProps> = ({
           </div>
 
           {/* ======================================================== */}
-          {/* 1. MOTOR DEL REEFER (EXTREMO SUPERIOR / FRONT WALL)      */}
+          {/* 1. PARED FRONTAL DEL CONTENEDOR (FONDO / CABECERA)       */}
           {/* ======================================================== */}
           <div className="w-full my-3 bg-gradient-to-r from-blue-950 via-slate-900 to-blue-950 rounded-xl border-2 border-blue-500/50 p-3 shadow-lg flex flex-col items-center justify-center text-center relative overflow-hidden">
-            {/* Airflow Animation Arrows */}
-            <div className="absolute inset-0 opacity-15 pointer-events-none flex justify-around items-center">
-              <span className="text-cyan-400 animate-pulse text-lg">↓ ↓ ↓</span>
-              <span className="text-cyan-400 animate-pulse text-lg">↓ ↓ ↓</span>
-              <span className="text-cyan-400 animate-pulse text-lg">↓ ↓ ↓</span>
-            </div>
-
             <div className="flex items-center gap-3 z-10">
               <div className="w-8 h-8 rounded-full bg-blue-600/30 border border-blue-400 flex items-center justify-center">
-                <Fan className="w-5 h-5 text-cyan-300 animate-spin" style={{ animationDuration: '6s' }} />
+                <Layers className="w-4 h-4 text-cyan-300" />
               </div>
 
               <div>
                 <span className="text-[10px] font-mono font-black text-cyan-400 tracking-widest uppercase block">
-                  MOTOR REEFER • UNIDAD EVAPORADORA
+                  PARED FRONTAL DEL CONTENEDOR • INICIO DE ESTIBA
                 </span>
                 <div className="flex items-center gap-2 mt-0.5 justify-center">
-                  <span className="text-xs font-bold text-white">Flujo de Aire Frontal (T-Floor)</span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 bg-blue-900/60 border border-blue-400/40 text-cyan-200 rounded font-bold">
-                    SETPOINT: 0.0°C
-                  </span>
+                  <span className="text-xs font-bold text-white">Interior Contenedor ({plan.containerType})</span>
                 </div>
               </div>
             </div>
-
-            {/* Sensitech Thermograph Pin near motor */}
-            {plan.thermographs.some(t => t.type === 'SENSITECH') && (
-              <div className="mt-2 px-2.5 py-0.5 rounded-full bg-cyan-900/80 border border-cyan-400 text-cyan-200 text-[9px] font-mono font-bold flex items-center gap-1.5 shadow-xs">
-                <Radio className="w-3 h-3 text-cyan-300" />
-                <span>
-                  SENSITECH PUNTA:{' '}
-                  {plan.thermographs.find(t => t.type === 'SENSITECH')?.code || 'REGISTRADO'}
-                </span>
-              </div>
-            )}
           </div>
 
           {/* ======================================================== */}
@@ -432,21 +397,10 @@ export const StowagePlan: React.FC<StowagePlanProps> = ({
                   PUERTA TRASERA DEL CONTENEDOR (CIERRE)
                 </span>
                 <p className="text-[10px] text-slate-400 font-mono">
-                  Barras de Tranca • Sellos Fitosanitarios SAG & Naviera
+                  Barras de Tranca • Sellos de Seguridad SAG & Naviera
                 </p>
               </div>
             </div>
-
-            {/* Conventional / Mirror thermograph tag */}
-            {plan.thermographs.some(t => t.type === 'CONVENCIONAL') && (
-              <div className="mt-2 px-2.5 py-0.5 rounded-full bg-purple-900/80 border border-purple-400 text-purple-200 text-[9px] font-mono font-bold flex items-center gap-1.5 shadow-xs">
-                <Radio className="w-3 h-3 text-purple-300" />
-                <span>
-                  TERMÓGRAFO ESPEJO/PUERTA:{' '}
-                  {plan.thermographs.find(t => t.type === 'CONVENCIONAL')?.code || 'REGISTRADO'}
-                </span>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -465,7 +419,6 @@ export const StowagePlan: React.FC<StowagePlanProps> = ({
           onAssignPallet={handleAssignPallet}
           onRemovePallet={handleRemovePallet}
           onUpdateOrientation={handleUpdateOrientation}
-          onAttachThermograph={handleAttachThermograph}
           canEdit={canEdit}
         />
       )}

@@ -64,9 +64,6 @@ export interface BlossomInstructivoDocument {
   cantidadCajas: FieldReading<number>;
   pesoNetoKg: FieldReading<number>;
   pesoBrutoKg: FieldReading<number>;
-  setPointTemp: FieldReading<string>;
-  ventilacion: FieldReading<string>;
-  termografos: FieldReading<number>;
   recibidor: FieldReading<string>;
   consignatario: FieldReading<string>;
   notify: FieldReading<string>;
@@ -114,18 +111,14 @@ export interface ExpedienteDigitalDocumento {
       cajas: number;
       variedad: string;
       calibre: string;
+      temperaturaPulpa?: number;
+      temperaturaPulpaOperador?: string;
+      temperaturaPulpaFechaHora?: string;
       timestamp: string;
       operador: string;
       sourceText?: string;
       page?: number;
     }>;
-  };
-  gestionFrio: {
-    setPoint: FieldReading<string>;
-    temperaturaRegistrada: number;
-    instrumento: string;
-    operadorFrio: string;
-    horaRegistro: string;
   };
   estibaYPlanimetria: {
     contenedor: FieldReading<string>;

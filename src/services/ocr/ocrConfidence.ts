@@ -1,5 +1,5 @@
 /**
- * ZAFIRO GESTIÓN DE FRÍO - PADDLEOCR CONFIDENCE & AMBIGUITY SERVICE
+ * ZAFIRO 2.0 CONSOLIDACIÓN - PADDLEOCR CONFIDENCE & AMBIGUITY SERVICE
  * Control de calidad, umbrales de confianza y resolución de ambigüedades en caracteres tipográficos
  */
 

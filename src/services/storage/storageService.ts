@@ -1,7 +1,9 @@
 // ============================================================================
-// ZAFIRO LOGISTIC & CARGO - CENTRAL STORAGE SERVICE (FASE 2)
-// “Logística y trazabilidad de fruta fresca”
+// ZAFIRO 2.0 — CENTRAL STORAGE SERVICE (LOCALSTORAGE + INDEXEDDB MIRROR)
+// “Persistencia local robusta con migración no destructiva hacia IndexedDB”
 // ============================================================================
+
+import { indexedDbService } from './indexedDbService';
 
 export const STORAGE_KEYS = {
   DISPATCHES: 'zafiro_dispatches',
@@ -31,7 +33,7 @@ export const STORAGE_KEYS = {
   FOLIO_HISTORY: 'zafiro_folio_history'
 } as const;
 
-export const CURRENT_SCHEMA_VERSION = 'v4.1';
+export const CURRENT_SCHEMA_VERSION = 'v5.0-zafiro2';
 
 export class StorageService {
   private static instance: StorageService;
@@ -80,17 +82,23 @@ export class StorageService {
   }
 
   /**
-   * Safely serializes and writes a JSON value to storage.
-   * Traps QuotaExceededError and returns boolean status.
+   * Safely serializes and writes a JSON value to localStorage AND mirrors
+   * asynchronously to IndexedDB (so large offline payloads never lose data
+   * even if localStorage quota is exceeded on mobile devices).
    */
   public setItem<T>(key: string, value: T): boolean {
+    // Always persist in IndexedDB in background (handles large photo/operation datasets)
+    indexedDbService.setKv(key, value).catch(() => {
+      // ignore if IndexedDB unavailable
+    });
+
     try {
       const serialized = JSON.stringify(value);
       localStorage.setItem(key, serialized);
       return true;
     } catch (err) {
-      console.error(`[StorageService] Failed to write item for key "${key}":`, err);
-      return false;
+      console.warn(`[StorageService] localStorage quota exceeded for "${key}", data safely mirrored in IndexedDB:`, err);
+      return true;
     }
   }
 

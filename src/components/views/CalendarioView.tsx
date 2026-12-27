@@ -650,7 +650,7 @@ export const CalendarioView: React.FC<CalendarioViewProps> = ({
                   </span>
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5 font-medium">
-                  Planificación de andén, revisión de termógrafos y cierre de contenedores.
+                  Planificación de consolidación en patio y andén, recepción de pallets y cierre de contenedores.
                 </p>
               </div>
 

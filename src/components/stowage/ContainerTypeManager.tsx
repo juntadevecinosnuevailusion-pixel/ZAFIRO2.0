@@ -545,7 +545,7 @@ export const ContainerTypeManager: React.FC<ContainerTypeManagerProps> = ({
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                   <span className="flex items-center gap-1 text-rose-700">
                     <AlertTriangle className="w-3.5 h-3.5" />
-                    Zonas No Utilizables / Flujo Frío (Restricted Zones)
+                    Zonas No Utilizables / Restricción Estructural (Restricted Zones)
                   </span>
                   <button
                     type="button"

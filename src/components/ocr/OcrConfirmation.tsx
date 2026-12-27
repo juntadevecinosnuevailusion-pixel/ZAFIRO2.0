@@ -1,5 +1,5 @@
 /**
- * ZAFIRO GESTIÓN DE FRÍO - OCR CONFIRMATION COMPONENT
+ * ZAFIRO 2.0 CONSOLIDACIÓN - OCR CONFIRMATION COMPONENT
  * Resumen de auditoría, trazabilidad y confirmación antes del registro operacional
  */
 

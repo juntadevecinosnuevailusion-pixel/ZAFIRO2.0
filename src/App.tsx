@@ -13,19 +13,23 @@ import { SettingsModal } from './components/modals/SettingsModal';
 import { UserProfileModal } from './components/modals/UserProfileModal';
 import { AuthPortal } from './components/auth/AuthPortal';
 
-// Step components
+// 8-Stage Operational Workflow Components (ZAFIRO 2.0)
+import { Step01CrearOperacion } from './components/steps/Step01CrearOperacion';
+import { Step02RecepcionContenedor } from './components/steps/Step02RecepcionContenedor';
 import { Step01Instructivo } from './components/steps/Step01Instructivo';
-import { Step02Transporte } from './components/steps/Step02Transporte';
-import { Step03Carga } from './components/steps/Step03Carga';
-import { Step04Termografos } from './components/steps/Step04Termografos';
-import { Step05Contenedor } from './components/steps/Step05Contenedor';
-import { Step06Inicio } from './components/steps/Step06Inicio';
+import { Step04RecepcionPallets } from './components/steps/Step04RecepcionPallets';
 import { Step07Ubicacion } from './components/steps/Step07Ubicacion';
 import { Step08Cierre } from './components/steps/Step08Cierre';
 import { Step09Validacion } from './components/steps/Step09Validacion';
-import { Step10Reporte } from './components/steps/Step10Reporte';
-import { Step11Envio } from './components/steps/Step11Envio';
-import { Step12Archivo } from './components/steps/Step12Archivo';
+import { Step08ReporteFinal } from './components/steps/Step08ReporteFinal';
+import {
+  STAGE_SEQUENCE,
+  canAccessStage,
+  normalizeLegacyStageId,
+  buildStageMetadataUpdate
+} from './services/workflowStageService';
+import { offlineSyncService } from './services/storage/offlineSyncService';
+import { indexedDbService } from './services/storage/indexedDbService';
 
 import {
   Dispatch,
@@ -176,8 +180,8 @@ export default function App() {
   const [userRole, setUserRole] = useState<UserRole>(() => {
     return currentUser ? currentUser.role : 'PRESTADOR';
   });
-  const [selectedDispatchId, setSelectedDispatchId] = useState<string>(dispatches[0]?.id || 'disp-001');
-  const [currentFlowStep, setCurrentFlowStep] = useState<DispatchStepId>('01-instructivo');
+  const [selectedDispatchId, setSelectedDispatchId] = useState<string>(dispatches[0]?.id || 'dsp-0025');
+  const [currentFlowStep, setCurrentFlowStep] = useState<DispatchStepId>('01-crear-operacion');
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
 
   // New UI/UX Overhaul states (Sidebar, Universal Spotlight, Terreno Mode, Folio Audit)
@@ -188,6 +192,21 @@ export default function App() {
   const [isOcrFolioOpen, setIsOcrFolioOpen] = useState<boolean>(false);
   const [isOcrInstructivoOpen, setIsOcrInstructivoOpen] = useState<boolean>(false);
   const [isAdminOcrDiagOpen, setIsAdminOcrDiagOpen] = useState<boolean>(false);
+
+  // Initialize IndexedDB offline persistence & non-destructive migration from localStorage
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      await offlineSyncService.init();
+      const idbDispatches = await indexedDbService.getKv<Dispatch[]>(STORAGE_KEYS.DISPATCHES);
+      if (mounted && Array.isArray(idbDispatches) && idbDispatches.length > 0) {
+        setDispatches(prev => (idbDispatches.length >= prev.length ? idbDispatches : prev));
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Keyboard shortcut listener for Universal Spotlight Search (Ctrl+K / Cmd+K)
   useEffect(() => {
@@ -225,6 +244,9 @@ export default function App() {
 
   useEffect(() => {
     dispatchRepository.saveAll(dispatches);
+    offlineSyncService.enqueueDispatchesSync(dispatches, selectedDispatchId).catch(() => {
+      // Offline queue fallback
+    });
   }, [dispatches]);
 
   useEffect(() => {
@@ -324,7 +346,11 @@ export default function App() {
     || dispatches[0]
     || INITIAL_DISPATCHES[0];
 
-  // Update active dispatch helper with automatic audit trail recording
+  const activeUserName = currentUser
+    ? `${currentUser.nombreCompleto} (${currentUser.empresa})`
+    : 'Operador de Consolidación (Terreno)';
+
+  // Update active dispatch helper with automatic stage metadata & audit trail recording
   const handleUpdateDispatch = (
     updates: Partial<Dispatch>,
     auditAction?: string,
@@ -336,9 +362,7 @@ export default function App() {
           const updatedLogs = [...(d.auditLogs || [])];
           if (auditAction) {
             const newAudit = auditService.createAuditLog(
-              currentUser
-                ? `${currentUser.nombreCompleto} (${currentUser.empresa})`
-                : 'Operador de Despacho (Terreno / Andén)',
+              activeUserName,
               userRole,
               auditAction,
               auditValue || 'Modificación registrada',
@@ -347,11 +371,22 @@ export default function App() {
             updatedLogs.push(newAudit);
           }
 
-          return {
+          const merged: Dispatch = {
             ...d,
             ...updates,
+            updatedAt: new Date().toISOString(),
+            syncStatus: navigator.onLine ? 'SYNCED' : 'PENDING_SYNC',
+            localVersion: (d.localVersion || 0) + 1,
             auditLogs: updatedLogs,
             auditTrail: updatedLogs
+          };
+
+          const stageMetaPatch = buildStageMetadataUpdate(merged, currentFlowStep, activeUserName);
+          return {
+            ...merged,
+            stageMetadata: updates.stageMetadata
+              ? { ...(stageMetaPatch.stageMetadata || {}), ...updates.stageMetadata }
+              : stageMetaPatch.stageMetadata
           };
         }
         return d;
@@ -359,15 +394,14 @@ export default function App() {
     );
   };
 
-  // Create new dispatch handler with Multi-Tenant Assignment (N° Despacho is NOT assigned until Inicio de Carga)
+  // Create new consolidation operation (Etapa 01 — sin inventar datos ficticios de pallets)
   const handleCreateNewDispatch = () => {
-    const newId = `disp-${Date.now()}`;
-    const initialInst = `INST-${Math.floor(100 + Math.random() * 900)}`;
+    const newId = `op-${Date.now()}`;
+    const nowIso = new Date().toISOString();
 
-    // Resolve target organizational context
     const targetPlantId = selectedPlantId !== 'ALL'
       ? selectedPlantId
-      : (currentUser?.authorizedPlantIds?.[0] || currentUser?.plantId || 'plt-curico');
+      : (currentUser?.authorizedPlantIds?.[0] || currentUser?.plantId || plants[0]?.id || '');
     const plantObj = plants.find(p => p && p.id === targetPlantId) || plants[0];
     const exporterObj = exporters.find(e => e && e.id === plantObj?.exporterId) || exporters[0];
     const clientObj = clients.find(c => c && c.id === plantObj?.clientId) || clients[0];
@@ -375,50 +409,42 @@ export default function App() {
 
     const newDispatch: Dispatch = {
       id: newId,
-      clientId: clientObj?.id || 'cli-01',
-      clientName: clientObj?.name || 'FRUTAS DEL VALLE S.A.',
-      exporterId: exporterObj?.id || 'exp-01',
-      exporterName: exporterObj?.name || 'Exportadora San Francisco S.A.',
-      plantId: plantObj?.id || 'plt-curico',
-      plantName: plantObj?.name || 'PLANTA CURICÓ',
-      plantCode: plantObj?.code || 'CSG-1102',
-      serviceConfigurationId: configObj?.id || plantObj?.serviceConfigurationId || 'srv-01',
-      correlativo: '', // N° de Despacho no se registra hasta que se dé inicio a este desde Inicio de Carga
-      numeroInstructivo: initialInst,
-      registrationName: `PENDIENTE-${initialInst}-SIN-CTN`,
+      clientId: clientObj?.id || '',
+      clientName: clientObj?.name || '',
+      exporterId: exporterObj?.id || '',
+      exporterName: exporterObj?.name || '',
+      plantId: plantObj?.id || '',
+      plantName: plantObj?.name || '',
+      plantCode: plantObj?.code || '',
+      serviceConfigurationId: configObj?.id || plantObj?.serviceConfigurationId,
+      correlativo: '',
+      numeroInstructivo: '',
+      registrationName: `OP-${nowIso.substring(0, 10)}-NUEVA`,
       tipoDespacho: 'MARÍTIMO',
-      exportadora: exporterObj?.name || 'Exportadora San Francisco S.A.',
-      consignatario: 'FRUIT IMPORTERS GLOBAL',
-      nave: 'CMA CGM CHEROKEE',
-      naviera: 'HAPAG-LLOYD',
-      puertoZarpe: 'SAN ANTONIO, CHILE',
-      puertoArribo: 'SHANGHAI',
-      fechaProgramada: new Date().toISOString().substring(0, 10),
+      exportadora: exporterObj?.name || '',
+      consignatario: '',
+      nave: '',
+      naviera: '',
+      puertoZarpe: '',
+      puertoArribo: '',
+      fechaProgramada: nowIso.substring(0, 10),
+      scheduledDate: nowIso.substring(0, 10),
+      scheduledTime: new Date().toTimeString().substring(0, 5),
       palletsCount: configObj?.defaultPalletCapacity || 20,
-      totalBoxes: (configObj?.defaultPalletCapacity || 20) * 160,
+      totalBoxes: 0,
+      responsable: activeUserName,
       status: 'Programado',
-      pallets: Array.from({ length: configObj?.defaultPalletCapacity || 20 }, (_, i) => ({
-        id: `plt-${i + 1}`,
-        slotNumber: i + 1,
-        folio: '',
-        especie: 'CEREZAS',
-        variedad: 'LAPINS',
-        calibre: '2JD',
-        color: 'DARK',
-        codigoEmbalaje: '123',
-        nombreEtiqueta: 'Caja 5 kg',
-        cajas: 160,
-        temperatura: 1.8,
-        physicallyScanned: false
-      })),
+      currentStageId: '01-crear-operacion',
+      updatedAt: nowIso,
+      localVersion: 1,
+      pallets: [],
+      requestedPallets: [],
       auditLogs: [
         auditService.createAuditLog(
-          currentUser
-            ? `${currentUser.nombreCompleto} (${currentUser.empresa})`
-            : (userRole === 'PRESTADOR' ? 'Operador de Despacho (HE Servicios)' : 'Exportadora San Francisco'),
+          activeUserName,
           userRole,
-          'Creación de Instructivo',
-          `Instructivo ${initialInst} programado para ${plantObj?.name || 'Planta'} (${plantObj?.code || 'CSG'}). N° de Despacho oficial se asignará formalmente al dar Inicio a la Carga.`,
+          'Etapa 01 — Creación de Operación',
+          `Nueva operación de consolidación creada para ${plantObj?.name || 'Planta'}`,
           { entity: 'Dispatch', entityId: newId }
         )
       ]
@@ -426,15 +452,18 @@ export default function App() {
 
     setDispatches(prev => [newDispatch, ...prev]);
     setSelectedDispatchId(newId);
-    setCurrentFlowStep('01-instructivo');
+    setCurrentFlowStep('01-crear-operacion');
     setCurrentTab('flujo-despacho');
   };
 
-  // Switch to flow tab when a dispatch is selected from anywhere
-  const handleOpenDispatchFlow = (dispatchId: string, initialStep?: DispatchStepId) => {
+  // Switch to flow tab normalizing any legacy step IDs into the 8-stage workflow
+  const handleOpenDispatchFlow = (dispatchId: string, initialStep?: string) => {
     setSelectedDispatchId(dispatchId);
     if (initialStep) {
-      setCurrentFlowStep(initialStep);
+      setCurrentFlowStep(normalizeLegacyStageId(initialStep));
+    } else {
+      const target = dispatches.find(d => d && d.id === dispatchId);
+      setCurrentFlowStep(target?.currentStageId || '01-crear-operacion');
     }
     setCurrentTab('flujo-despacho');
   };
@@ -476,43 +505,23 @@ export default function App() {
     );
   };
 
-  // Step flow advancement
-  const flowSequenceAdminOrTerreno: DispatchStepId[] = [
-    '01-instructivo',
-    '02-transporte',
-    '03-carga',
-    '04-termografos',
-    '05-contenedor',
-    '06-inicio',
-    '07-ubicacion',
-    '08-cierre',
-    '09-validacion',
-    '10-reporte',
-    '11-envio',
-    '12-archivo'
-  ];
-
-  const flowSequenceCliente: DispatchStepId[] = [
-    '01-instructivo',
-    '02-transporte',
-    '03-carga',
-    '07-ubicacion',
-    '04-termografos',
-    '05-contenedor',
-    '06-inicio',
-    '08-cierre',
-    '09-validacion',
-    '10-reporte',
-    '11-envio',
-    '12-archivo'
-  ];
-
-  const flowSequence = flowSequenceAdminOrTerreno;
+  // 8-Stage Consecutive Operational Flow with Mandatory Requirement Gate
+  const flowSequence = STAGE_SEQUENCE;
 
   const goToNextStep = () => {
     const currentIndex = flowSequence.indexOf(currentFlowStep);
     if (currentIndex >= 0 && currentIndex < flowSequence.length - 1) {
-      setCurrentFlowStep(flowSequence[currentIndex + 1]);
+      const nextStage = flowSequence[currentIndex + 1];
+      if (activeDispatch) {
+        const access = canAccessStage(activeDispatch, nextStage);
+        if (!access.allowed && access.blockingStage) {
+          alert(
+            `No puede avanzar aún: complete los requisitos obligatorios de ${access.blockingStage.code}. ${access.blockingStage.title}:\n- ${access.blockingRequirements.join('\n- ')}\n\nSi requiere continuar por excepción, use el botón de la etapa en el navegador superior para registrar una Excepción Autorizada y Auditada.`
+          );
+          return;
+        }
+      }
+      setCurrentFlowStep(nextStage);
     }
   };
 
@@ -580,16 +589,31 @@ export default function App() {
       id: existing.id || `plt-${slotNum}`,
       slotNumber: slotNum,
       folio: String(result.folio).trim(),
-      especie: result.especie || existing.especie || activeDispatch.speciesName || 'CEREZAS',
-      variedad: result.variedad || existing.variedad || activeDispatch.varietyName || 'LAPINS',
-      calibre: result.calibre || existing.calibre || '2JD',
-      color: result.color || existing.color || 'DARK',
-      codigoEmbalaje: result.codigoEmbalaje || existing.codigoEmbalaje || '123',
-      nombreEtiqueta: result.nombreEtiqueta || existing.nombreEtiqueta || 'Caja 5 kg',
-      cajas: Number(result.cajas) || existing.cajas || 160,
-      temperatura: result.temperatura !== undefined ? Number(result.temperatura) : (existing.temperatura ?? 1.8),
+      especie: result.especie || existing.especie || '',
+      variedad: result.variedad || existing.variedad || '',
+      calibre: result.calibre || existing.calibre || '',
+      color: result.color || existing.color || '',
+      tipoEmbalaje: result.tipoEmbalaje || existing.tipoEmbalaje || '',
+      codigoEmbalaje: result.codigoEmbalaje || existing.codigoEmbalaje || '',
+      nombreEtiqueta: result.nombreEtiqueta || existing.nombreEtiqueta || '',
+      cajas: result.cajas !== undefined ? Number(result.cajas) : (existing.cajas || 0),
+      productor: result.productor || existing.productor || '',
+      csg: result.csg || existing.csg || '',
+      lote: result.lote || existing.lote || '',
+      temperatura: result.temperatura !== undefined ? Number(result.temperatura) : existing.temperatura,
+      temperaturaPulpaOperador:
+        result.temperatura !== undefined ? activeUserName : existing.temperaturaPulpaOperador,
+      temperaturaPulpaFechaHora:
+        result.temperatura !== undefined ? new Date().toISOString() : existing.temperaturaPulpaFechaHora,
       fotoPalletUrl: result.fotoUrl || existing.fotoPalletUrl,
+      estadoFisicoPallet: existing.estadoFisicoPallet || 'OPTIMO',
+      recibidoEnAnden: true,
+      recibidoEnAndenAt: new Date().toISOString(),
+      recibidoPor: activeUserName,
       physicallyScanned: true,
+      ocrConfidence: result.ocrConfidence,
+      ocrConfirmedBy: activeUserName,
+      ocrConfirmedAt: new Date().toISOString(),
       scannedAt: new Date().toISOString()
     };
 
@@ -605,54 +629,28 @@ export default function App() {
         speciesName: result.especie || updatedRequested[reqMatchIdx].speciesName,
         varietyName: result.variedad || updatedRequested[reqMatchIdx].varietyName,
         caliber: result.calibre || updatedRequested[reqMatchIdx].caliber,
-        boxes: Number(result.cajas) || updatedRequested[reqMatchIdx].boxes,
+        boxes: result.cajas !== undefined ? Number(result.cajas) : updatedRequested[reqMatchIdx].boxes,
         codigoEmbalaje: result.codigoEmbalaje || updatedRequested[reqMatchIdx].codigoEmbalaje,
         nombreEtiqueta: result.nombreEtiqueta || updatedRequested[reqMatchIdx].nombreEtiqueta,
         temperatura: result.temperatura !== undefined ? Number(result.temperatura) : updatedRequested[reqMatchIdx].temperatura,
         status: 'CARGADO',
         slotNumber: slotNum,
         physicallyScanned: true,
-        matchedSlotNumber: slotNum,
-        reconciliationStatus: 'CARGADO',
+        reconciliationStatus: 'ESCANEADO',
         scannedAt: new Date().toISOString()
       };
-    } else if (cleanScanFolio) {
-      // Auto-register folio in the app even if not previously in the request
-      updatedRequested.push({
-        id: `rp-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
-        dispatchId: activeDispatch.id,
-        folio: cleanScanFolio,
-        speciesName: result.especie || activeDispatch.speciesName || 'CEREZAS',
-        varietyName: result.variedad || activeDispatch.varietyName || 'LAPINS',
-        caliber: result.calibre || '2JD',
-        boxes: Number(result.cajas) || 160,
-        codigoEmbalaje: result.codigoEmbalaje || '123',
-        nombreEtiqueta: result.nombreEtiqueta || 'Caja 5 kg',
-        temperatura: result.temperatura !== undefined ? Number(result.temperatura) : 1.8,
-        clientId: activeDispatch.clientId || 'client-default',
-        exporterId: activeDispatch.exporterId || '',
-        plantId: activeDispatch.plantId || '',
-        origin: 'OCR',
-        status: 'NUEVO',
-        physicallyScanned: true,
-        slotNumber: slotNum,
-        reconciliationStatus: 'CARGADO',
-        scannedAt: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      });
     }
 
     handleUpdateDispatch({
       pallets: currentPallets,
       requestedPallets: updatedRequested,
-      totalBoxes: currentPallets.reduce((sum, p) => sum + (p.folio ? (p.cajas || 160) : 0), 0)
-    }, 'OCR Folio Registrado', `Folio ${result.folio} asignado en posición Slot #${slotNum}`);
+      totalBoxes: currentPallets.reduce((sum, p) => sum + (p.folio ? (Number(p.cajas) || 0) : 0), 0)
+    }, 'OCR Ventana Jumbo Registrado', `Folio ${result.folio} recibido en andén (#${slotNum})`);
 
     setIsOcrFolioOpen(false);
   };
 
-  // OCR Instructivo confirmation handler (Structured data extraction without fake data)
+  // OCR Instructivo confirmation handler (Structured data extraction without cold-chain or fake data)
   const handleApplyInstructivoOcrData = (
     data: InstructivoOcrData,
     fileInfo: { nombre: string; tamano: string; subidoEl: string; previewUrl?: string }
@@ -661,6 +659,8 @@ export default function App() {
 
     const updates: Partial<Dispatch> = {};
     if (data.numeroInstructivo) updates.numeroInstructivo = data.numeroInstructivo;
+    if (data.booking) updates.booking = data.booking;
+    if (data.numeroContenedor) updates.numeroContenedor = data.numeroContenedor;
     if (data.tipoDespacho) updates.tipoDespacho = data.tipoDespacho as any;
     if (data.exportadora) updates.exportadora = data.exportadora;
     if (data.cliente) updates.clientName = data.cliente;
@@ -679,7 +679,6 @@ export default function App() {
     const extraNotes = [
       data.booking ? `Booking: ${data.booking}` : '',
       data.mercado ? `Mercado: ${data.mercado}` : '',
-      data.temperaturaSetPoint ? `SetPoint Temp: ${data.temperaturaSetPoint}` : '',
       data.observaciones || ''
     ].filter(Boolean).join(' | ');
 
@@ -784,8 +783,8 @@ export default function App() {
             onSelectSpecies={setSelectedSpeciesId}
           />
 
-          {/* Main Content Area: pb-24 on mobile prevents bottom bar from obscuring action buttons */}
-          <main className="flex-1 w-full max-w-7xl mx-auto p-2.5 sm:p-5 lg:p-6 pb-24 lg:pb-6 overflow-y-auto overflow-x-hidden">
+          {/* Main Content Area: pb-28 on mobile prevents 76px bottom bar from obscuring action buttons */}
+          <main className="flex-1 w-full max-w-7xl mx-auto p-2.5 sm:p-5 lg:p-6 pb-28 lg:pb-6 overflow-y-auto overflow-x-hidden">
             {/* VIEW 0: Modo Terreno Andén (Alta Visibilidad, Táctil en Terreno) */}
             {currentTab === 'terreno' && (
               <TerrenoAndenView
@@ -839,7 +838,7 @@ export default function App() {
             {currentTab === 'instructivos' && (
               <InstructivosView
                 dispatches={filteredDispatches}
-                onSelectDispatch={id => handleOpenDispatchFlow(id, '01-instructivo')}
+                onSelectDispatch={id => handleOpenDispatchFlow(id, '03-instructivo')}
                 onNewDispatch={handleCreateNewDispatch}
               />
             )}
@@ -848,7 +847,7 @@ export default function App() {
             {currentTab === 'reportes' && (
               <ReportesView
                 dispatches={filteredDispatches}
-                onSelectDispatchForReport={id => handleOpenDispatchFlow(id, '10-reporte')}
+                onSelectDispatchForReport={id => handleOpenDispatchFlow(id, '08-reporte-final')}
               />
             )}
 
@@ -856,7 +855,7 @@ export default function App() {
             {currentTab === 'documentos' && (
               <DocumentosView
                 dispatches={filteredDispatches}
-                onSelectDispatch={id => handleOpenDispatchFlow(id, '12-archivo')}
+                onSelectDispatch={id => handleOpenDispatchFlow(id, '08-reporte-final')}
               />
             )}
 
@@ -882,80 +881,71 @@ export default function App() {
               />
             )}
 
-            {/* VIEW 9: 11-Step Dispatch Flow Execution */}
+            {/* VIEW 9: 8-Stage Consecutive Consolidation Flow (ZAFIRO 2.0) */}
             {currentTab === 'flujo-despacho' && activeDispatch && (
-          <div key={activeDispatch.id} className="space-y-6">
-            {/* Visual Step Navigator */}
+          <div key={activeDispatch.id} className="space-y-5">
+            {/* Visual 8-Stage Navigator with Mandatory Requirement Gate & Audited Exceptions */}
             <DispatchFlowNav
               currentStep={currentFlowStep}
               onSelectStep={step => setCurrentFlowStep(step)}
               dispatch={activeDispatch}
               userRole={userRole}
+              currentUserName={activeUserName}
+              onAuthorizeException={handleUpdateDispatch}
             />
 
-            {/* Individual Step Components strictly matching the 11 sequential steps */}
-            {currentFlowStep === '01-instructivo' && (
+            {/* 01. CREAR OPERACIÓN */}
+            {currentFlowStep === '01-crear-operacion' && (
+              <Step01CrearOperacion
+                dispatch={activeDispatch}
+                onUpdateDispatch={handleUpdateDispatch}
+                onNext={goToNextStep}
+                userRole={userRole}
+                currentUserName={activeUserName}
+              />
+            )}
+
+            {/* 02. RECEPCIÓN DE CONTENEDOR EN PATIO */}
+            {currentFlowStep === '02-recepcion-contenedor' && (
+              <Step02RecepcionContenedor
+                dispatch={activeDispatch}
+                allDispatches={dispatches}
+                onUpdateDispatch={handleUpdateDispatch}
+                onNext={goToNextStep}
+                onPrev={goToPrevStep}
+                userRole={userRole}
+                currentUserName={activeUserName}
+              />
+            )}
+
+            {/* 03. ASIGNACIÓN DE INSTRUCTIVO DE DESPACHO */}
+            {currentFlowStep === '03-instructivo' && (
               <Step01Instructivo
                 dispatch={activeDispatch}
-                onUpdateDispatch={handleUpdateDispatch}
-                onNext={goToNextStep}
-                userRole={userRole}
-              />
-            )}
-
-            {currentFlowStep === '02-transporte' && (
-              <Step02Transporte
-                dispatch={activeDispatch}
-                onUpdateDispatch={handleUpdateDispatch}
-                onNext={goToNextStep}
-                onPrev={goToPrevStep}
-                userRole={userRole}
-              />
-            )}
-
-            {currentFlowStep === '03-carga' && (
-              <Step03Carga
-                dispatch={activeDispatch}
-                onUpdateDispatch={handleUpdateDispatch}
-                onNext={goToNextStep}
-                onPrev={goToPrevStep}
-                packagingCodes={packagingCodes}
-                userRole={userRole}
-              />
-            )}
-
-            {currentFlowStep === '04-termografos' && (
-              <Step04Termografos
-                dispatch={activeDispatch}
-                onUpdateDispatch={handleUpdateDispatch}
-                onNext={goToNextStep}
-                onPrev={goToPrevStep}
-                userRole={userRole}
-              />
-            )}
-
-            {currentFlowStep === '05-contenedor' && (
-              <Step05Contenedor
-                dispatch={activeDispatch}
-                onUpdateDispatch={handleUpdateDispatch}
-                onNext={goToNextStep}
-                onPrev={goToPrevStep}
-                userRole={userRole}
-              />
-            )}
-
-            {currentFlowStep === '06-inicio' && (
-              <Step06Inicio
-                dispatch={activeDispatch}
-                onUpdateDispatch={handleUpdateDispatch}
-                onNext={goToNextStep}
-                onPrev={goToPrevStep}
-                userRole={userRole}
                 allDispatches={dispatches}
+                onUpdateDispatch={handleUpdateDispatch}
+                onNext={goToNextStep}
+                onPrev={goToPrevStep}
+                userRole={userRole}
               />
             )}
 
-            {currentFlowStep === '07-ubicacion' && (
+            {/* 04. RECEPCIÓN DE PALLETS EN ANDÉN (OCR Ventana Jumbo + Pulpa + Estado Físico) */}
+            {currentFlowStep === '04-recepcion-pallets' && (
+              <Step04RecepcionPallets
+                dispatch={activeDispatch}
+                allDispatches={dispatches}
+                packagingCodes={packagingCodes}
+                onUpdateDispatch={handleUpdateDispatch}
+                onNext={goToNextStep}
+                onPrev={goToPrevStep}
+                userRole={userRole}
+                currentUserName={activeUserName}
+              />
+            )}
+
+            {/* 05. CARGA Y POSICIONAMIENTO EN CONTENEDOR */}
+            {currentFlowStep === '05-carga-estiba' && (
               <Step07Ubicacion
                 dispatch={activeDispatch}
                 onUpdateDispatch={handleUpdateDispatch}
@@ -966,7 +956,8 @@ export default function App() {
               />
             )}
 
-            {currentFlowStep === '08-cierre' && (
+            {/* 06. CIERRE DEL CONTENEDOR */}
+            {currentFlowStep === '06-cierre-contenedor' && (
               <Step08Cierre
                 dispatch={activeDispatch}
                 onUpdateDispatch={handleUpdateDispatch}
@@ -976,7 +967,8 @@ export default function App() {
               />
             )}
 
-            {currentFlowStep === '09-validacion' && (
+            {/* 07. VALIDACIÓN DOCUMENTAL */}
+            {currentFlowStep === '07-validacion-documental' && (
               <Step09Validacion
                 dispatch={activeDispatch}
                 onUpdateDispatch={handleUpdateDispatch}
@@ -987,32 +979,15 @@ export default function App() {
               />
             )}
 
-            {currentFlowStep === '10-reporte' && (
-              <Step10Reporte
+            {/* 08. REPORTE FINAL (Comparativo Pre-Salida + Envío + Expediente ZIP) */}
+            {currentFlowStep === '08-reporte-final' && (
+              <Step08ReporteFinal
                 dispatch={activeDispatch}
-                onUpdateDispatch={handleUpdateDispatch}
-                onNext={goToNextStep}
-                onPrev={goToPrevStep}
-                userRole={userRole}
-              />
-            )}
-
-            {currentFlowStep === '11-envio' && (
-              <Step11Envio
-                dispatch={activeDispatch}
-                onUpdateDispatch={handleUpdateDispatch}
-                onNext={goToNextStep}
-                onPrev={goToPrevStep}
                 contacts={contacts}
-                userRole={userRole}
-              />
-            )}
-
-            {currentFlowStep === '12-archivo' && (
-              <Step12Archivo
-                dispatch={activeDispatch}
+                onUpdateDispatch={handleUpdateDispatch}
                 onPrev={goToPrevStep}
                 userRole={userRole}
+                currentUserName={activeUserName}
               />
             )}
           </div>
@@ -1021,7 +996,7 @@ export default function App() {
 
           {/* Footer */}
           <footer className="border-t border-slate-200 bg-white py-3 text-center text-xs text-slate-500 font-mono print:hidden">
-            <p>ZAFIRO DESPACHO • Sistema de Logística y Trazabilidad de Fruta Fresca de Exportación • Temporada 2026</p>
+            <p>ZAFIRO 2.0 • Plataforma de Operaciones de Terreno para Consolidación de Carga • Offline-Ready</p>
           </footer>
         </div>
       </div>
@@ -1068,7 +1043,7 @@ export default function App() {
         />
       )}
 
-      {/* Fixed Mobile Bottom Navigation Bar (Operational Mobile-First) */}
+      {/* Fixed Mobile Bottom Navigation Bar (Thumb-Zone Field Ergonomics + 1-Tap OCR Camera) */}
       <MobileBottomNav
         currentTab={currentTab}
         setCurrentTab={setCurrentTab}
@@ -1077,6 +1052,10 @@ export default function App() {
         currentUser={currentUser}
         onOpenProfile={() => setProfileOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenOcrFolio={() => setIsOcrFolioOpen(true)}
+        onOpenOcrInstructivo={() => setIsOcrInstructivoOpen(true)}
+        onNewDispatch={handleCreateNewDispatch}
+        onOpenSpotlight={() => setIsSpotlightOpen(true)}
         onLogout={handleLogout}
       />
 
@@ -1085,6 +1064,10 @@ export default function App() {
         isOpen={isOcrFolioOpen}
         onClose={() => setIsOcrFolioOpen(false)}
         onConfirmFolio={handleConfirmScannedFolio}
+        onSwitchToInstructivo={() => {
+          setIsOcrFolioOpen(false);
+          setIsOcrInstructivoOpen(true);
+        }}
         dispatch={activeDispatch}
         allDispatches={dispatches}
         packagingCodes={packagingCodes}

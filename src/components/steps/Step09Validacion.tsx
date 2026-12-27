@@ -42,25 +42,25 @@ export const Step09Validacion: React.FC<Step09ValidacionProps> = ({
   const [isProcessingPL, setIsProcessingPL] = useState(false);
   const [activeTab, setActiveTab] = useState<'checklist' | 'packinglist'>('checklist');
 
-  // Compute checklist validations
+  // Compute checklist validations (Etapas 01 a 06 — sin gestión de frío/termógrafos)
+  const chkOperacion = Boolean(dispatch.exportadora && (dispatch.plantName || dispatch.plantId) && dispatch.tipoDespacho);
   const chkInstructivo = Boolean(dispatch.numeroInstructivo && dispatch.exportadora && dispatch.tipoDespacho);
   const chkTransporte = Boolean(dispatch.empresaTransporte && dispatch.numeroContenedor && dispatch.nombreConductor && dispatch.patenteCamion);
-  const loadedPalletsCount = dispatch.pallets?.filter(p => p.folio && p.folio.trim() !== '').length || 0;
+  const loadedPallets = dispatch.pallets?.filter(p => p.folio && p.folio.trim() !== '') || [];
+  const loadedPalletsCount = loadedPallets.length;
   const chkPallets = loadedPalletsCount >= (dispatch.palletsCount || 20);
-  const chkTermografos = Boolean(dispatch.termografo1?.numero && dispatch.termografo2?.numero && dispatch.termografo1?.folioAsociado);
   const chkContenedor = Boolean(dispatch.revisionContenedor?.numeroSelloTapon);
-  const chkInicio = Boolean(dispatch.inicioDespacho?.horaInicio);
+  const chkInicio = Boolean(dispatch.revisionContenedor?.horaIngreso || dispatch.inicioDespacho?.horaInicio);
   const chkSellos = Boolean(dispatch.cierrePuertas?.selloSAG && dispatch.cierrePuertas?.selloNaviera);
 
-  // Time coherence check: horaTermino > horaInicio
-  const horaInicio = dispatch.inicioDespacho?.horaInicio || '00:00';
+  // Time coherence check: horaTermino >= horaInicio
+  const horaInicio = dispatch.revisionContenedor?.horaIngreso || dispatch.inicioDespacho?.horaInicio || '00:00';
   const horaTermino = dispatch.cierrePuertas?.horaTermino || '00:00';
   const chkHorasCoherentes = horaTermino >= horaInicio;
 
-  // Photos check
+  // Photos check (patio, andén y cierre — sin termógrafos)
   const hasPhotos = Boolean(
-    dispatch.termografo1?.fotoUrl &&
-    dispatch.termografo2?.fotoUrl &&
+    (dispatch.revisionContenedor?.fotoFrenteCamionUrl || dispatch.revisionContenedor?.fotoSelloTaponUrl) &&
     dispatch.cierrePuertas?.fotoSelloSAGUrl
   );
 
@@ -70,10 +70,10 @@ export const Step09Validacion: React.FC<Step09ValidacionProps> = ({
   const chkPlanoEstiba = stowageValidation.isValid;
 
   const allSystemChecksPassed =
+    chkOperacion &&
     chkInstructivo &&
     chkTransporte &&
     chkPallets &&
-    chkTermografos &&
     chkContenedor &&
     chkInicio &&
     chkSellos &&
@@ -188,10 +188,10 @@ export const Step09Validacion: React.FC<Step09ValidacionProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
-                VENTANA 09
+              <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded border border-emerald-500/30">
+                ETAPA 07
               </span>
-              <h2 className="text-lg font-bold text-white">Validación Final & Conciliación Packing List</h2>
+              <h2 className="text-lg font-bold text-white">Validación Documental & Conciliación Pre-Salida</h2>
             </div>
             <p className="text-xs text-slate-400 mt-1">
               Verificación exhaustiva de consistencia documental, integridad física y conciliación obligatoria de folios.
@@ -285,15 +285,15 @@ export const Step09Validacion: React.FC<Step09ValidacionProps> = ({
               )}
             </div>
 
-            {/* 4. Termógrafos */}
+            {/* 4. Operación y Planta */}
             <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between">
               <div>
-                <span className="text-xs font-bold text-white block">4. Termógrafos Asignados</span>
+                <span className="text-xs font-bold text-white block">4. Operación & Planta Asignada</span>
                 <span className="text-[11px] text-slate-400">
-                  TG1: {dispatch.termografo1?.numero || 'Pendiente'} • TG2: {dispatch.termografo2?.numero || 'Pendiente'}
+                  {dispatch.plantName || 'Sin planta'} · Resp: {dispatch.responsable || 'Operador'}
                 </span>
               </div>
-              {chkTermografos ? (
+              {chkOperacion ? (
                 <CheckCircle2 className="w-5 h-5 text-emerald-400" />
               ) : (
                 <XCircle className="w-5 h-5 text-rose-500" />
@@ -356,7 +356,7 @@ export const Step09Validacion: React.FC<Step09ValidacionProps> = ({
               <div>
                 <span className="text-xs font-bold text-white block">8. Evidencias Fotográficas Mínimas</span>
                 <span className="text-[11px] text-slate-400">
-                  Termógrafos, Sello SAG, Estiba y Placa
+                  Recepción en Patio, Sellos SAG/Naviera y Carga
                 </span>
               </div>
               {hasPhotos ? (
@@ -439,16 +439,16 @@ export const Step09Validacion: React.FC<Step09ValidacionProps> = ({
                 type="button"
                 disabled={isProcessingPL}
                 onClick={() => plFileInputRef.current?.click()}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold flex items-center gap-2 transition hover:border-emerald-500/50"
+                className="min-h-[52px] px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-950 border-2 border-slate-400 rounded-2xl text-xs font-black flex items-center gap-2 transition cursor-pointer"
               >
                 {isProcessingPL ? (
                   <>
-                    <RefreshCw className="w-4 h-4 text-emerald-400 animate-spin" />
-                    <span>Analizando Packing List con IA...</span>
+                    <RefreshCw className="w-5 h-5 text-[#004DB3] animate-spin" />
+                    <span>Analizando Packing List...</span>
                   </>
                 ) : (
                   <>
-                    <Upload className="w-4 h-4 text-emerald-400" />
+                    <Upload className="w-5 h-5 text-[#004DB3]" />
                     <span>Cargar Packing List (PDF/Excel)</span>
                   </>
                 )}
@@ -531,7 +531,7 @@ export const Step09Validacion: React.FC<Step09ValidacionProps> = ({
               <button
                 type="button"
                 onClick={() => plFileInputRef.current?.click()}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition"
+                className="min-h-[56px] px-6 py-3 bg-[#6DB300] hover:bg-[#5ea000] text-white text-sm font-black rounded-2xl transition cursor-pointer shadow-sm"
               >
                 Subir Packing List Ahora
               </button>
@@ -540,25 +540,25 @@ export const Step09Validacion: React.FC<Step09ValidacionProps> = ({
         </div>
       )}
 
-      {/* Navigation Footer */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+      {/* Navigation Footer Sticky en Zona del Pulgar (>=56px, gap >=8px) */}
+      <div className="thumb-sticky-bar bg-white border-2 border-slate-300 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5">
         <button
           type="button"
           onClick={onPrev}
-          className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl flex items-center gap-2 transition"
+          className="w-full sm:w-auto min-h-[56px] px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-950 border-2 border-slate-400 text-sm font-black rounded-2xl flex items-center justify-center gap-2 transition cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Volver a Cierre de Puertas</span>
+          <ArrowLeft className="w-5 h-5" />
+          <span>Volver a Etapa 06 Cierre</span>
         </button>
 
         <button
           id="btn-confirm-validation-next"
           type="button"
           onClick={handleFinishValidation}
-          className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl flex items-center gap-2 shadow-lg shadow-emerald-900/30 transition"
+          className="w-full sm:w-auto min-h-[56px] px-6 py-3 bg-[#6DB300] hover:bg-[#5ea000] text-white text-sm font-black uppercase tracking-wider rounded-2xl flex items-center justify-center gap-2 shadow-md transition cursor-pointer"
         >
-          <span>Finalizar Validación e Ir a Reporte PDF</span>
-          <ArrowRight className="w-4 h-4" />
+          <span>Confirmar Validación → Etapa 08</span>
+          <ArrowRight className="w-5 h-5" />
         </button>
       </div>
     </div>

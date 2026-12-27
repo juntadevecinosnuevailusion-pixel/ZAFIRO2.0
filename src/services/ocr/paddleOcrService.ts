@@ -1,7 +1,7 @@
 /**
- * ZAFIRO GESTIÓN DE FRÍO - PADDLEOCR SERVICE
+ * ZAFIRO 2.0 CONSOLIDACIÓN - PADDLEOCR SERVICE
  * Servicio principal de reconocimiento óptico de caracteres en el navegador
- * 100% Local · Cero APIs externas de pago · Cero Gemini/OpenAI
+ * 100% Local · Perfiles Ventana Jumbo e Instructivos Multi-Formato
  */
 
 import { PaddleOCR } from '@paddleocr/paddleocr-js';
@@ -17,6 +17,7 @@ import { ocrInitializer } from './ocrInitializer';
 import { ocrConfidence } from './ocrConfidence';
 import { OcrImageProcessor } from './ocrImageProcessor';
 import { OcrTextExtractor } from './ocrTextExtractor';
+import { extractEmbeddedTextFromDigitalPdf } from './instructivoProfiles';
 
 // Modelos oficiales compatibles con caracteres latinos y números
 export const MODEL_CONFIGS = {
@@ -256,25 +257,45 @@ export class PaddleOcrService {
   }
 
   /**
-   * Reconoce y extrae los datos de una etiqueta de pallet / folio
+   * Reconoce y extrae los datos de una etiqueta Ventana Jumbo con perfil configurable
    */
   public async scanFolio(
     imageInput: Blob | HTMLImageElement | string,
-    preprocessOpts?: ImagePreprocessingOptions
+    preprocessOpts?: ImagePreprocessingOptions,
+    profileId?: string
   ): Promise<ExtractedFolioData> {
-    const rawResult = await this.predict(imageInput, preprocessOpts);
-    return OcrTextExtractor.extractFolioData(rawResult.lines);
+    const rawResult = await this.predict(imageInput, {
+      adaptiveContrast: true,
+      sharpen: true,
+      autoDetectLabelRegion: true,
+      ...preprocessOpts
+    });
+    return OcrTextExtractor.extractFolioData(rawResult.lines, profileId);
   }
 
   /**
-   * Reconoce y extrae los datos de un instructivo de despacho
+   * Reconoce y extrae los datos de un instructivo de despacho (PDF digital, PDF escaneado o fotografía)
    */
   public async scanInstructivo(
     imageInput: Blob | HTMLImageElement | string,
-    preprocessOpts?: ImagePreprocessingOptions
+    preprocessOpts?: ImagePreprocessingOptions,
+    profileId?: string
   ): Promise<ExtractedInstructivoData> {
-    const rawResult = await this.predict(imageInput, preprocessOpts);
-    return OcrTextExtractor.extractInstructivoData(rawResult.lines);
+    // 1. Fast-path para PDF digital con texto embebido real (sin perder exactitud)
+    if (typeof imageInput === 'string' && (imageInput.startsWith('data:application/pdf') || imageInput.includes('JVBERi0'))) {
+      const pdfLines = extractEmbeddedTextFromDigitalPdf(imageInput);
+      if (pdfLines.length >= 3) {
+        return OcrTextExtractor.extractInstructivoData(pdfLines, profileId);
+      }
+    }
+
+    // 2. Ruta visual PaddleOCR.js para fotografías y documentos escaneados
+    const rawResult = await this.predict(imageInput, {
+      adaptiveContrast: true,
+      sharpen: true,
+      ...preprocessOpts
+    });
+    return OcrTextExtractor.extractInstructivoData(rawResult.lines, profileId);
   }
 
   /**

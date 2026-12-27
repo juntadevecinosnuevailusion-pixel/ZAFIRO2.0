@@ -137,7 +137,7 @@ export function getStandardFilesForDispatch(d: Dispatch): DossierFile[] {
       exportadora,
       numeroDespacho: dispatchNum,
       numeroInstructivo: d.numeroInstructivo,
-      descripcion: `Certificado y acta oficial de carga con validación de sellos y temperaturas`
+      descripcion: `Certificado y acta oficial de consolidación con validación de sellos y folios`
     });
   }
 
@@ -158,24 +158,7 @@ export function getStandardFilesForDispatch(d: Dispatch): DossierFile[] {
     });
   }
 
-  // 5. Fotos de Sellos y Termógrafos
-  if (d.termografo1?.fotoUrl) {
-    files.push({
-      id: `file-tg1-${d.id}`,
-      nombre: `Foto_Termografo_TG1_${d.termografo1.numero || '1'}.jpg`,
-      categoria: 'FOTO',
-      tamano: '1.8 MB',
-      fechaSubida: d.termografo1.fechaHora || `${dateStr} 11:20`,
-      subidoPor: 'Inspector en Andén',
-      tipo: 'image',
-      url: d.termografo1.fotoUrl,
-      exportadora,
-      numeroDespacho: dispatchNum,
-      numeroInstructivo: d.numeroInstructivo,
-      descripcion: `Evidencia fotográfica de activación e inserción de termógrafo 1`
-    });
-  }
-
+  // 5. Fotos de Sellos y Cierre
   if (d.cierrePuertas?.fotoSelloSAGUrl) {
     files.push({
       id: `file-sag-${d.id}`,
@@ -223,7 +206,7 @@ export function getStandardFilesForDispatch(d: Dispatch): DossierFile[] {
       exportadora,
       numeroDespacho: dispatchNum,
       numeroInstructivo: d.numeroInstructivo,
-      descripcion: `Registro de estiba correcta, bolsas de aire y ventilación interior`
+      descripcion: `Registro de estiba final en interior del contenedor y sujeción de carga`
     });
   }
 
@@ -366,8 +349,8 @@ function createMockFileContent(file: DossierFile): string {
       `[09:15] Creación y recepción de instructivo de despacho.\n` +
       `[10:30] Llegada de camión a andén y revisión de sellos tapón.\n` +
       `[11:00] Inicio de faena de carga física en andén. N° Despacho oficial registrado.\n` +
-      `[12:15] Escaneo OCR de pallets completado sin diferencias con Packing List.\n` +
-      `[12:45] Colocación de termógrafos TG1 y TG2.\n` +
+      `[12:15] Recepción en andén y escaneo OCR de pallets completado.\n` +
+      `[12:45] Carga y posicionamiento en interior del contenedor finalizado.\n` +
       `[13:00] Cierre de puertas con sello de seguridad SAG y precinto de naviera.\n` +
       `=== FIN DEL REGISTRO INMUTABLE ===\n`;
   }

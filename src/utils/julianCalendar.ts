@@ -108,7 +108,7 @@ export function getSeasonPhase(week: number): string {
   if (week >= 2 && week <= 8) return 'Arándanos & Uva de Mesa';
   if (week >= 9 && week <= 15) return 'Carozos, Ciruelas & Uvas Tardías';
   if (week >= 16 && week <= 24) return 'Manzanas, Peras & Kiwis';
-  if (week >= 25 && week <= 34) return 'Cítricos & Mantención Frigorífica';
+  if (week >= 25 && week <= 34) return 'Cítricos & Consolidación Invierno';
   return 'Pre-temporada & Alistamiento de Andén';
 }
 

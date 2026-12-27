@@ -22,11 +22,15 @@ import {
   Sliders,
   CheckCircle2,
   Eye,
-  Crosshair
+  Crosshair,
+  RotateCw,
+  FileText
 } from 'lucide-react';
 import { Dispatch, PackagingCodeMaster } from '../../types';
 import { ocrScanFolio, FolioCandidate, FolioOcrResponse } from '../../services/api';
-import { ImagePreprocessingOptions, BoundingBox } from '../../services/ocr/ocrTypes';
+import { ImagePreprocessingOptions, BoundingBox, ValidatedOcrField } from '../../services/ocr/ocrTypes';
+import { getJumboLabelProfiles } from '../../services/ocr/jumboLabelProfiles';
+import { OcrFieldValidationPanel } from '../ocr/OcrFieldValidationPanel';
 
 export interface ScannedFolioResult {
   folio: string;
@@ -34,10 +38,15 @@ export interface ScannedFolioResult {
   variedad?: string;
   calibre?: string;
   color?: string;
+  tipoEmbalaje?: string;
   codigoEmbalaje?: string;
   nombreEtiqueta?: string;
   cajas?: number;
+  productor?: string;
+  csg?: string;
+  lote?: string;
   temperatura?: number;
+  ocrConfidence?: number;
   slotNumber?: number;
   fotoUrl?: string;
   source: 'OCR' | 'MANUAL';
@@ -47,6 +56,7 @@ interface OcrFolioScannerModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirmFolio: (result: ScannedFolioResult) => void;
+  onSwitchToInstructivo?: () => void;
   targetSlotNumber?: number;
   existingFolio?: string;
   dispatch?: Dispatch;
@@ -59,6 +69,7 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
   isOpen,
   onClose,
   onConfirmFolio,
+  onSwitchToInstructivo,
   targetSlotNumber,
   existingFolio = '',
   dispatch,
@@ -109,17 +120,28 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
   const [candidateNumbers, setCandidateNumbers] = useState<FolioCandidate[]>([]);
   const [selectedCandidate, setSelectedCandidate] = useState<string | null>(null);
 
-  // Form Fields (Folio kept strictly as text / string to preserve leading zeros)
+  // Form Fields (Sin inventar valores por defecto; Folio estrictamente string para conservar ceros iniciales)
   const [folioValue, setFolioValue] = useState<string>(existingFolio || '');
-  const [especie, setEspecie] = useState<string>(dispatch?.speciesName || 'CEREZAS');
-  const [variedad, setVariedad] = useState<string>(dispatch?.varietyName || 'LAPINS');
-  const [calibre, setCalibre] = useState<string>('2JD');
-  const [color, setColor] = useState<string>('DARK');
-  const [cajas, setCajas] = useState<number>(160);
-  const [codigoEmbalaje, setCodigoEmbalaje] = useState<string>('123');
-  const [nombreEtiqueta, setNombreEtiqueta] = useState<string>('Caja 5 kg');
-  const [temperatura, setTemperatura] = useState<number>(1.8);
+  const [especie, setEspecie] = useState<string>('');
+  const [variedad, setVariedad] = useState<string>('');
+  const [calibre, setCalibre] = useState<string>('');
+  const [color, setColor] = useState<string>('');
+  const [cajas, setCajas] = useState<number>(0);
+  const [tipoEmbalaje, setTipoEmbalaje] = useState<string>('');
+  const [codigoEmbalaje, setCodigoEmbalaje] = useState<string>('');
+  const [nombreEtiqueta, setNombreEtiqueta] = useState<string>('');
+  const [productor, setProductor] = useState<string>('');
+  const [csg, setCsg] = useState<string>('');
+  const [lote, setLote] = useState<string>('');
+  const [temperatura, setTemperatura] = useState<number | undefined>(undefined);
   const [slot, setSlot] = useState<number>(targetSlotNumber || 1);
+
+  // Perfiles configurables Ventana Jumbo, orientación y confirmación obligatoria
+  const [jumboProfiles] = useState(() => getJumboLabelProfiles());
+  const [selectedProfileId, setSelectedProfileId] = useState<string>('jumbo-chile-standard');
+  const [rotateAngle, setRotateAngle] = useState<number>(0);
+  const [validatedFields, setValidatedFields] = useState<Record<string, ValidatedOcrField<any>>>({});
+  const [operatorConfirmed, setOperatorConfirmed] = useState<boolean>(false);
 
   // Recognition tracking for UI highlighting
   const [reconocido, setReconocido] = useState<boolean>(false);
@@ -362,6 +384,21 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
       setCandidateNumbers([]);
       setSelectedCandidate(null);
       setFolioValue(existingFolio || '');
+      setEspecie('');
+      setVariedad('');
+      setCalibre('');
+      setColor('');
+      setCajas(0);
+      setTipoEmbalaje('');
+      setCodigoEmbalaje('');
+      setNombreEtiqueta('');
+      setProductor('');
+      setCsg('');
+      setLote('');
+      setTemperatura(undefined);
+      setValidatedFields({});
+      setOperatorConfirmed(false);
+      setRotateAngle(0);
       setDuplicateWarning(null);
       const initialSlot = targetSlotNumber || getNextAvailableSlot();
       setSlot(initialSlot);
@@ -374,6 +411,17 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
       stopCamera();
     };
   }, [isOpen, existingFolio, targetSlotNumber, getNextAvailableSlot, startCamera, stopCamera]);
+
+  // Feedback háptico inmediato para terreno con guantes (detección OK vs duplicado)
+  const triggerHaptic = useCallback((pattern: number | number[]) => {
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(pattern);
+      }
+    } catch {
+      // ignore if unsupported
+    }
+  }, []);
 
   // Duplicate check when folioValue changes
   useEffect(() => {
@@ -390,6 +438,7 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
       );
       if (alreadyInDispatch) {
         setDuplicateWarning(`¡ATENCIÓN! El folio "${clean}" ya está asignado a otro pallet dentro de este mismo despacho.`);
+        triggerHaptic([120, 60, 120, 60, 160]);
         return;
       }
     }
@@ -401,67 +450,80 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
       );
       if (pastMatch) {
         setDuplicateWarning(`¡ADVERTENCIA DE DUPLICADO! El folio "${clean}" figura despachado en el embarque ${pastMatch.correlativo || pastMatch.id}.`);
+        triggerHaptic([120, 60, 120, 60, 160]);
         return;
       }
     }
 
     setDuplicateWarning(null);
-  }, [folioValue, dispatch, allDispatches, targetSlotNumber]);
+  }, [folioValue, dispatch, allDispatches, targetSlotNumber, triggerHaptic]);
 
-  // Process captured image via OCR
-  const processImageWithOcr = async (base64Img: string, cropBox?: BoundingBox) => {
+  // Process captured image via OCR (with orientation correction, adaptive contrast, profile selection)
+  const processImageWithOcr = async (base64Img: string, cropBox?: BoundingBox, customAngle?: number) => {
     stopCamera();
     setCapturedImage(base64Img);
+    setOperatorConfirmed(false);
     setIsProcessing(true);
-    setProcessingStatus('Ejecutando PaddleOCR.js local y extrayendo folio...');
+    setProcessingStatus('Preprocesando orientación/contraste y ejecutando PaddleOCR.js Ventana Jumbo...');
 
     const preprocessOpts: ImagePreprocessingOptions = {
       contrast: 1.25,
+      adaptiveContrast: true,
       sharpen: true,
+      rotateAngle: customAngle ?? rotateAngle,
+      autoDetectLabelRegion: !cropToGuide,
       cropBox: cropToGuide && cropBox ? cropBox : undefined
     };
 
     try {
-      const result = await ocrScanFolio(base64Img, packagingCodes, preprocessOpts);
+      const result = await ocrScanFolio(base64Img, packagingCodes, preprocessOpts, selectedProfileId);
       setOcrResponse(result);
+      setValidatedFields(result.validatedFields || {});
+
+      const comp = result.datosComplementarios || {};
+      setEspecie(comp.especie || '');
+      setVariedad(comp.variedad || '');
+      setCalibre(comp.calibre || '');
+      setColor(comp.color || '');
+      setCajas(comp.cajas && Number(comp.cajas) > 0 ? Number(comp.cajas) : 0);
+      setTipoEmbalaje(comp.tipoEmbalaje || comp.nombreEtiqueta || '');
+      setCodigoEmbalaje(comp.codigoEmbalaje || '');
+      setNombreEtiqueta(comp.nombreEtiqueta || comp.tipoEmbalaje || '');
+      setProductor(comp.productor || '');
+      setCsg(comp.csg || '');
+      setLote(comp.lote || '');
+      setTemperatura(
+        comp.temperatura !== undefined && comp.temperatura !== null && !isNaN(Number(comp.temperatura))
+          ? Number(comp.temperatura)
+          : undefined
+      );
 
       if (result && result.folio) {
         const detectedFolioStr = String(result.folio).trim();
         setFolioValue(detectedFolioStr);
         setReconocido(true);
+        triggerHaptic([45, 30, 65]);
         setSelectedCandidate(detectedFolioStr);
-
-        if (Array.isArray(result.posiblesFolios) && result.posiblesFolios.length > 0) {
-          setCandidateNumbers(result.posiblesFolios);
-        } else {
-          setCandidateNumbers([{ numero: detectedFolioStr, confianza: 'ALTA', descripcion: 'Folio principal detectado' }]);
-        }
-
-        const comp = result.datosComplementarios || {};
-        if (comp.especie) setEspecie(comp.especie);
-        if (comp.variedad) setVariedad(comp.variedad);
-        if (comp.calibre) setCalibre(comp.calibre);
-        if (comp.color) setColor(comp.color);
-        if (comp.cajas && Number(comp.cajas) > 0) setCajas(Number(comp.cajas));
-        if (comp.codigoEmbalaje) setCodigoEmbalaje(comp.codigoEmbalaje);
-        if (comp.nombreEtiqueta) setNombreEtiqueta(comp.nombreEtiqueta);
-        if (comp.temperatura !== undefined && comp.temperatura !== null && !isNaN(Number(comp.temperatura))) {
-          setTemperatura(Number(comp.temperatura));
-        }
-
+        setCandidateNumbers(
+          Array.isArray(result.posiblesFolios) && result.posiblesFolios.length > 0
+            ? result.posiblesFolios
+            : [{ numero: detectedFolioStr, confianza: result.confianza || 'MEDIA', descripcion: 'Folio principal detectado' }]
+        );
         setCamposNoReconocidos(result.camposNoReconocidos || []);
       } else {
         setReconocido(false);
         setFolioValue('');
         setCandidateNumbers(result.posiblesFolios || []);
-        setCamposNoReconocidos(result.camposNoReconocidos || ['folio', 'especie', 'variedad', 'calibre', 'cajas']);
+        setCamposNoReconocidos(
+          result.camposNoReconocidos || ['folio', 'especie', 'variedad', 'calibre', 'color', 'codigoEmbalaje', 'cajas']
+        );
       }
 
       setStep('REVIEW');
     } catch (err: any) {
       console.warn('Error processing folio image:', err);
       setReconocido(false);
-      setCamposNoReconocidos(['folio', 'especie', 'variedad']);
+      setCamposNoReconocidos(['folio', 'especie', 'variedad', 'calibre', 'cajas']);
       setStep('REVIEW');
     } finally {
       setIsProcessing(false);
@@ -537,55 +599,33 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
     reader.readAsDataURL(file);
   };
 
-  // Preset test sample
-  const handleLoadSample = (sampleFolio: string, sampleEspecie: string, sampleVariedad: string, sampleCajas: number) => {
-    stopCamera();
-    setCapturedImage('https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=800&auto=format&fit=crop&q=85');
-    setCapturedResolution({ width: 1920, height: 1080 });
-    setFolioValue(sampleFolio);
-    setReconocido(true);
-    setEspecie(sampleEspecie);
-    setVariedad(sampleVariedad);
-    setCalibre('2JD');
-    setColor('DARK');
-    setCajas(sampleCajas);
-    setCodigoEmbalaje('123');
-    setNombreEtiqueta('Caja 5 kg');
-    setCandidateNumbers([
-      { numero: sampleFolio, confianza: 'ALTA', descripcion: 'Folio principal en etiqueta' },
-      { numero: String(sampleCajas), confianza: 'BAJA', descripcion: 'Cantidad de cajas' },
-      { numero: '20261030', confianza: 'BAJA', descripcion: 'Fecha de inspección' }
-    ]);
-    setSelectedCandidate(sampleFolio);
-    setCamposNoReconocidos([]);
-    setStep('REVIEW');
-  };
-
-  // Select candidate number
-  const handleSelectCandidate = (candidateNum: string) => {
-    setSelectedCandidate(candidateNum);
-    setFolioValue(candidateNum);
-    setReconocido(true);
-  };
-
-  // Confirm and transfer folio
+  // Confirm and transfer folio (requires explicit operator verification)
   const handleConfirmAndSave = () => {
     const cleanFolio = folioValue.trim();
     if (!cleanFolio) {
       alert('Por favor ingrese o confirme el número de folio antes de guardar.');
       return;
     }
+    if (!operatorConfirmed) {
+      alert('Debe marcar la casilla de Confirmación del Operador antes de guardar los datos OCR.');
+      return;
+    }
 
     onConfirmFolio({
       folio: cleanFolio,
-      especie,
-      variedad,
-      calibre,
-      color,
-      codigoEmbalaje,
-      nombreEtiqueta,
-      cajas,
+      especie: especie.trim() || undefined,
+      variedad: variedad.trim() || undefined,
+      calibre: calibre.trim() || undefined,
+      color: color.trim() || undefined,
+      tipoEmbalaje: tipoEmbalaje.trim() || undefined,
+      codigoEmbalaje: codigoEmbalaje.trim() || undefined,
+      nombreEtiqueta: nombreEtiqueta.trim() || tipoEmbalaje.trim() || undefined,
+      cajas: cajas > 0 ? cajas : undefined,
+      productor: productor.trim() || undefined,
+      csg: csg.trim() || undefined,
+      lote: lote.trim() || undefined,
       temperatura,
+      ocrConfidence: ocrResponse?.confianza === 'ALTA' ? 0.94 : ocrResponse?.confianza === 'MEDIA' ? 0.74 : 0.5,
       slotNumber: slot,
       fotoUrl: capturedImage || undefined,
       source: reconocido ? 'OCR' : 'MANUAL'
@@ -679,130 +719,76 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
                   </div>
                 )}
 
-                {/* GUÍA DE ENCUADRE PROFESIONAL CON ESQUINAS FLUIDAS Y LÁSER */}
+                {/* GUÍA DE ENCUADRE ALTO CONTRASTE PARA LUZ SOLAR */}
                 {cameraActive && (
                   <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-3 sm:p-6 z-10">
-                    
                     {/* Bounding Frame */}
                     <div
                       ref={guideBoxRef}
-                      className="w-[90%] sm:w-[82%] h-[56%] sm:h-[58%] relative flex flex-col items-center justify-between"
+                      className="w-[92%] sm:w-[82%] h-[60%] relative flex flex-col items-center justify-between border-2 border-dashed border-[#FACC15]/80 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"
                     >
-                      {/* 4 Esquinas Fluorescentes de Precisión */}
-                      <div className="absolute -top-1 -left-1 w-7 h-7 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg shadow-sm" />
-                      <div className="absolute -top-1 -right-1 w-7 h-7 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg shadow-sm" />
-                      <div className="absolute -bottom-1 -left-1 w-7 h-7 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg shadow-sm" />
-                      <div className="absolute -bottom-1 -right-1 w-7 h-7 border-b-4 border-r-4 border-emerald-400 rounded-br-lg shadow-sm" />
+                      {/* 4 Esquinas de Alto Contraste Amarillo Solar */}
+                      <div className="absolute -top-1.5 -left-1.5 w-9 h-9 border-t-[5px] border-l-[5px] border-[#FACC15] rounded-tl-xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" />
+                      <div className="absolute -top-1.5 -right-1.5 w-9 h-9 border-t-[5px] border-r-[5px] border-[#FACC15] rounded-tr-xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" />
+                      <div className="absolute -bottom-1.5 -left-1.5 w-9 h-9 border-b-[5px] border-l-[5px] border-[#FACC15] rounded-bl-xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" />
+                      <div className="absolute -bottom-1.5 -right-1.5 w-9 h-9 border-b-[5px] border-r-[5px] border-[#FACC15] rounded-br-xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" />
 
-                      {/* Línea Central de Escaneo Láser Dinámica */}
-                      <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent absolute top-1/2 -translate-y-1/2 shadow-lg shadow-emerald-400/50 animate-pulse" />
+                      {/* Línea Central de Escaneo Alto Contraste */}
+                      <div className="w-full h-1 bg-gradient-to-r from-transparent via-[#FACC15] to-transparent absolute top-1/2 -translate-y-1/2 animate-pulse" />
 
                       {/* Indicador de posición superior */}
                       <div className="pt-2">
-                        <span className="text-[10px] sm:text-[11px] font-mono font-bold text-emerald-300 bg-slate-950/80 px-2.5 py-1 rounded-full border border-emerald-500/40 shadow-md backdrop-blur-md flex items-center gap-1.5">
-                          <Scan className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>Centra el folio dentro del marco</span>
+                        <span className="text-xs font-mono font-black text-[#FEF08A] bg-black/85 px-3 py-1 rounded-full border-2 border-[#FACC15] shadow-md flex items-center gap-1.5">
+                          <Scan className="w-4 h-4 text-[#FACC15]" />
+                          <span>ENCUADRA LA VENTANA JUMBO</span>
                         </span>
                       </div>
 
                       {/* Indicador de estado de enfoque y zoom inferior */}
                       <div className="pb-2 flex items-center gap-2">
-                        <span className="text-[10px] font-mono text-slate-300 bg-black/70 px-2 py-0.5 rounded-full border border-slate-700 backdrop-blur-md">
+                        <span className="text-[11px] font-mono font-bold text-white bg-black/85 px-2.5 py-0.5 rounded-full border border-slate-500">
                           {focusStatus}
                         </span>
-                        <span className="text-[10px] font-mono font-bold text-blue-300 bg-black/70 px-2 py-0.5 rounded-full border border-blue-500/40 backdrop-blur-md">
+                        <span className="text-[11px] font-mono tabular-field font-black text-[#FEF08A] bg-black/85 px-2.5 py-0.5 rounded-full border border-[#FACC15]">
                           {zoomLevel.toFixed(1)}x
                         </span>
                       </div>
-
                     </div>
-
                   </div>
                 )}
 
-                {/* CONTROLES FLOTANTES EN VIVO: LINTERNA, CAMBIO DE CÁMARA, RE-ENFOQUE */}
+                {/* CONTROLES DE ZOOM RÁPIDO EN ZONA INFERIOR */}
                 {cameraActive && (
-                  <div className="absolute top-3 right-3 flex flex-col gap-2 z-20">
-                    {/* Linterna / Flash */}
-                    {hasTorch && (
+                  <div className="absolute bottom-3 inset-x-3 z-20 flex items-center justify-center gap-2">
+                    <div className="flex items-center gap-2 bg-black/85 border-2 border-slate-600 p-1.5 rounded-2xl shadow-xl">
                       <button
                         type="button"
-                        onClick={toggleTorch}
-                        className={`p-2.5 sm:p-3 rounded-2xl text-xs font-bold transition cursor-pointer backdrop-blur-md shadow-lg ${
-                          torchOn
-                            ? 'bg-amber-400 text-slate-900 ring-2 ring-amber-300'
-                            : 'bg-slate-900/80 text-white border border-slate-700 hover:bg-slate-800'
+                        onClick={() => handleApplyZoom(1)}
+                        className={`min-h-[44px] min-w-[48px] px-3 text-xs font-mono tabular-field font-black rounded-xl transition cursor-pointer ${
+                          zoomLevel <= 1.1 ? 'bg-[#FACC15] text-slate-950' : 'text-white hover:bg-slate-800'
                         }`}
-                        title="Encender Linterna"
                       >
-                        <Flashlight className="w-4 h-4 sm:w-5 sm:h-5" />
+                        1x
                       </button>
-                    )}
-
-                    {/* Botón Re-enfocar manual */}
-                    <button
-                      type="button"
-                      onClick={handleTriggerRefocus}
-                      className="p-2.5 sm:p-3 rounded-2xl bg-slate-900/80 text-white border border-slate-700 hover:bg-slate-800 text-xs font-bold transition cursor-pointer backdrop-blur-md shadow-lg"
-                      title="Forzar Enfoque Automático"
-                    >
-                      <Crosshair className={`w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 ${isRefocusing ? 'animate-spin' : ''}`} />
-                    </button>
-
-                    {/* Cambiar cámara trasera / frontal */}
-                    <button
-                      type="button"
-                      onClick={flipCamera}
-                      className="p-2.5 sm:p-3 rounded-2xl bg-slate-900/80 text-white border border-slate-700 hover:bg-slate-800 text-xs font-bold transition cursor-pointer backdrop-blur-md shadow-lg"
-                      title="Girar Cámara"
-                    >
-                      <SwitchCamera className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </button>
-                  </div>
-                )}
-
-                {/* CONTROLES DE ZOOM FLOTANTES EN EL LATERAL INFERIOR */}
-                {cameraActive && (
-                  <div className="absolute bottom-3 left-3 sm:left-4 z-20 flex items-center gap-1.5 bg-slate-900/85 backdrop-blur-md border border-slate-700 p-1.5 rounded-2xl shadow-xl">
-                    <button
-                      type="button"
-                      onClick={() => handleApplyZoom(1)}
-                      className={`px-2 py-1 text-[11px] font-mono font-bold rounded-xl transition ${
-                        zoomLevel <= 1.1 ? 'bg-[#004DB3] text-white shadow-xs' : 'text-slate-300 hover:bg-slate-800'
-                      }`}
-                    >
-                      1x
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleApplyZoom(2)}
-                      className={`px-2 py-1 text-[11px] font-mono font-bold rounded-xl transition ${
-                        Math.abs(zoomLevel - 2) < 0.2 ? 'bg-[#004DB3] text-white shadow-xs' : 'text-slate-300 hover:bg-slate-800'
-                      }`}
-                    >
-                      2x
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleApplyZoom(zoomRange.max)}
-                      className={`px-2 py-1 text-[11px] font-mono font-bold rounded-xl transition ${
-                        zoomLevel >= zoomRange.max - 0.2 ? 'bg-[#004DB3] text-white shadow-xs' : 'text-slate-300 hover:bg-slate-800'
-                      }`}
-                    >
-                      Max
-                    </button>
-
-                    {/* Mini Slider */}
-                    <input
-                      type="range"
-                      min={zoomRange.min}
-                      max={zoomRange.max}
-                      step={zoomRange.step}
-                      value={zoomLevel}
-                      onChange={e => handleApplyZoom(parseFloat(e.target.value))}
-                      className="w-16 sm:w-20 accent-[#00A6FF] cursor-pointer ml-1"
-                      title={`Zoom: ${zoomLevel.toFixed(1)}x`}
-                    />
+                      <button
+                        type="button"
+                        onClick={() => handleApplyZoom(2)}
+                        className={`min-h-[44px] min-w-[48px] px-3 text-xs font-mono tabular-field font-black rounded-xl transition cursor-pointer ${
+                          Math.abs(zoomLevel - 2) < 0.2 ? 'bg-[#FACC15] text-slate-950' : 'text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        2x
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleApplyZoom(zoomRange.max)}
+                        className={`min-h-[44px] min-w-[48px] px-3 text-xs font-mono tabular-field font-black rounded-xl transition cursor-pointer ${
+                          zoomLevel >= zoomRange.max - 0.2 ? 'bg-[#FACC15] text-slate-950' : 'text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        Max
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -838,25 +824,61 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
 
               </div>
 
-              {/* PARTE INFERIOR: BOTÓN GRANDE CAPTURAR Y LEER + ACCIONES ERGONÓMICAS */}
+              {/* ZONA DEL PULGAR AL PIE: LINTERNA + ENFOQUE + DISPARO GIGANTE (>=56px) */}
               <div className="space-y-2.5 pt-1">
-                
-                {/* Botón Principal de Captura */}
+                {/* Fila de controles de cámara al alcance del pulgar (Linterna, Enfocar, Girar) >=52px */}
+                {cameraActive && (
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={toggleTorch}
+                      disabled={!hasTorch}
+                      className={`min-h-[52px] px-2 rounded-2xl text-xs font-black flex items-center justify-center gap-1.5 border-2 transition cursor-pointer disabled:opacity-40 ${
+                        torchOn
+                          ? 'bg-[#FACC15] text-slate-950 border-amber-500 shadow-md'
+                          : 'bg-slate-800 text-white border-slate-600 hover:bg-slate-700'
+                      }`}
+                      title={hasTorch ? 'Encender / Apagar Linterna' : 'Linterna no disponible en este sensor'}
+                    >
+                      <Flashlight className="w-5 h-5 shrink-0" />
+                      <span>{torchOn ? 'Luz ON' : 'Linterna'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleTriggerRefocus}
+                      className="min-h-[52px] px-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-600 text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Crosshair className={`w-5 h-5 text-[#FACC15] shrink-0 ${isRefocusing ? 'animate-spin' : ''}`} />
+                      <span>Enfocar</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={flipCamera}
+                      className="min-h-[52px] px-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-600 text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    >
+                      <SwitchCamera className="w-5 h-5 text-[#00A6FF] shrink-0" />
+                      <span>Girar</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Botón Principal de Disparo Gigante (>=60px, apto para guantes) */}
                 <button
                   id="btn-snap-folio-camera"
                   type="button"
                   disabled={!cameraActive || isProcessing}
                   onClick={handleSnapCamera}
-                  className="w-full py-4 px-6 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 hover:from-emerald-500 hover:to-teal-400 disabled:opacity-50 text-white font-black rounded-2xl shadow-xl shadow-emerald-950/40 flex items-center justify-center gap-3 text-base sm:text-lg cursor-pointer transition transform active:scale-98 tracking-wide border border-emerald-400/40"
+                  className="w-full min-h-[60px] py-4 px-6 bg-[#6DB300] hover:bg-[#5ea000] disabled:opacity-50 text-white font-black rounded-2xl shadow-xl flex items-center justify-center gap-3 text-base sm:text-lg cursor-pointer transition transform active:scale-98 tracking-wide border-2 border-emerald-300"
                 >
-                  <Camera className="w-6 h-6 text-emerald-100" />
+                  <Camera className="w-6 h-6 shrink-0" />
                   <span>CAPTURAR Y LEER FOLIO</span>
                 </button>
 
-                {/* Fila de Acciones Secundarias */}
-                <div className="grid grid-cols-2 gap-2">
-                  
-                  {/* Botón Cámara Nativa / Archivo Celular */}
+                {/* Fila de Acciones Secundarias (>=52px, separación 8px) */}
+                <div className={`grid gap-2 ${onSwitchToInstructivo ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                  {/* Botón Cámara Nativa */}
                   <div>
                     <input
                       type="file"
@@ -869,9 +891,9 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
                     <button
                       type="button"
                       onClick={() => nativeCameraInputRef.current?.click()}
-                      className="w-full py-3 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold rounded-xl flex items-center justify-center gap-2 text-xs cursor-pointer transition"
+                      className="w-full min-h-[52px] px-2.5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-600 font-bold rounded-2xl flex items-center justify-center gap-1.5 text-xs cursor-pointer transition"
                     >
-                      <Camera className="w-4 h-4 text-blue-400" />
+                      <Camera className="w-4 h-4 text-[#00A6FF] shrink-0" />
                       <span>Cámara Nativa</span>
                     </button>
                   </div>
@@ -888,17 +910,43 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="w-full py-3 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold rounded-xl flex items-center justify-center gap-2 text-xs cursor-pointer transition"
+                      className="w-full min-h-[52px] px-2.5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-600 font-bold rounded-2xl flex items-center justify-center gap-1.5 text-xs cursor-pointer transition"
                     >
-                      <Upload className="w-4 h-4 text-purple-400" />
-                      <span>Subir Imagen</span>
+                      <Upload className="w-4 h-4 text-purple-300 shrink-0" />
+                      <span>Galería</span>
                     </button>
                   </div>
 
+                  {/* Cambio directo 1-toque a Escanear Instructivo */}
+                  {onSwitchToInstructivo && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopCamera();
+                        onSwitchToInstructivo();
+                      }}
+                      className="w-full min-h-[52px] px-2.5 bg-[#004DB3] hover:bg-[#003d8f] text-white border-2 border-blue-400 font-bold rounded-2xl flex items-center justify-center gap-1.5 text-xs cursor-pointer transition"
+                    >
+                      <FileText className="w-4 h-4 shrink-0" />
+                      <span>Instructivo</span>
+                    </button>
+                  )}
                 </div>
 
-                {/* Acceso directo a ingreso manual */}
-                <div className="text-center pt-0.5">
+                {/* Selector de Perfil Ventana Jumbo + Acceso manual (>=52px) */}
+                <div className="pt-2 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 flex-1">
+                    <span className="text-xs font-bold text-slate-300 shrink-0">Perfil:</span>
+                    <select
+                      value={selectedProfileId}
+                      onChange={e => setSelectedProfileId(e.target.value)}
+                      className="flex-1 min-h-[52px] px-3 bg-slate-800 border-2 border-slate-600 rounded-xl text-sm text-white font-bold"
+                    >
+                      {jumboProfiles.map(p => (
+                        <option key={p.id} value={p.id}>{p.name}</option>
+                      ))}
+                    </select>
+                  </div>
                   <button
                     type="button"
                     onClick={() => {
@@ -906,49 +954,11 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
                       setReconocido(false);
                       setStep('REVIEW');
                     }}
-                    className="text-xs text-blue-400 hover:text-blue-300 hover:underline font-semibold cursor-pointer"
+                    className="min-h-[52px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-blue-300 font-bold cursor-pointer"
                   >
-                    ¿No puedes fotografiar? Ingresar folio manualmente →
+                    Ingreso Manual →
                   </button>
                 </div>
-
-                {/* Botones de prueba rápida en terreno */}
-                <div className="pt-2 border-t border-slate-800">
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
-                    <span className="font-semibold text-slate-300 flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-                      Muestras de prueba rápida:
-                    </span>
-                    <span className="font-mono text-[10px]">Ceros iniciales & formatos reales</span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleLoadSample('004829', 'CEREZAS', 'LAPINS', 160)}
-                      className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left transition cursor-pointer"
-                    >
-                      <div className="font-mono font-bold text-xs text-blue-400">004829</div>
-                      <div className="text-[10px] text-slate-400 truncate">Lapins • Ceros</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleLoadSample('071295', 'CEREZAS', 'SANTINA', 160)}
-                      className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left transition cursor-pointer"
-                    >
-                      <div className="font-mono font-bold text-xs text-blue-400">071295</div>
-                      <div className="text-[10px] text-slate-400 truncate">Santina • 6 dígitos</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleLoadSample('1294801', 'CEREZAS', 'REGINA', 160)}
-                      className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left transition cursor-pointer"
-                    >
-                      <div className="font-mono font-bold text-xs text-blue-400">1294801</div>
-                      <div className="text-[10px] text-slate-400 truncate">Regina • Estándar</div>
-                    </button>
-                  </div>
-                </div>
-
               </div>
 
             </div>
@@ -1050,67 +1060,105 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Botón para volver a capturar si la imagen quedó borrosa */}
-                  <div className="pt-2">
+                  {/* Rotación / Re-procesamiento y Repetir Captura */}
+                  <div className="pt-2 flex flex-wrap gap-2">
+                    {capturedImage && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextAngle = (rotateAngle + 90) % 360;
+                          setRotateAngle(nextAngle);
+                          processImageWithOcr(capturedImage, undefined, nextAngle);
+                        }}
+                        className="flex-1 py-2.5 px-3 bg-blue-950/60 hover:bg-blue-900/70 text-blue-200 border border-blue-500/40 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        title="Corregir orientación de fotografía y volver a leer con PaddleOCR"
+                      >
+                        <RotateCw className="w-4 h-4 text-blue-300" />
+                        <span>Rotar 90° ({rotateAngle}°) y Releer</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
                         setStep('CAMERA');
                         startCamera('environment');
                       }}
-                      className="w-full py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+                      className="flex-1 py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <RefreshCw className="w-4 h-4 text-blue-400" />
-                      <span>Repetir Captura Fotográfica</span>
+                      <span>Repetir Foto</span>
                     </button>
                   </div>
                 </div>
 
               </div>
 
-              {/* Duplicate warning notification */}
-              {duplicateWarning && (
-                <div className="p-3.5 bg-rose-950/60 border border-rose-500/50 rounded-2xl flex items-start gap-3 text-xs text-rose-200">
-                  <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+              {/* FEEDBACK VISUAL INMEDIATO ALTO CONTRASTE (LUZ SOLAR): DUPLICADO VS FOLIO DETECTADO */}
+              {duplicateWarning ? (
+                <div className="p-4 bg-rose-600 text-white border-2 border-rose-900 rounded-2xl flex items-start gap-3 shadow-md">
+                  <AlertCircle className="w-6 h-6 text-white shrink-0 mt-0.5" />
                   <div>
-                    <strong className="font-bold block text-rose-300">Validación de Duplicidad:</strong>
-                    {duplicateWarning}
+                    <strong className="font-black text-base block uppercase tracking-wide">
+                      ¡FOLIO DUPLICADO DETECTADO!
+                    </strong>
+                    <p className="text-sm font-semibold mt-0.5">{duplicateWarning}</p>
                   </div>
                 </div>
-              )}
-
-              {/* SECCIÓN DE RESOLUCIÓN DE AMBIGÜEDADES: MÚLTIPLES NÚMEROS EN LA ETIQUETA */}
-              {candidateNumbers.length > 1 && (
-                <div className="bg-amber-950/40 border border-amber-500/40 rounded-2xl p-4 space-y-2.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-amber-300">
-                    <HelpCircle className="w-4 h-4 text-amber-400" />
-                    <span>Se detectaron varios números. Elige el número de FOLIO correcto:</span>
+              ) : reconocido && folioValue.trim() ? (
+                <div className="p-3.5 bg-emerald-100 text-emerald-950 border-2 border-emerald-600 rounded-2xl flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <CheckCircle2 className="w-6 h-6 text-emerald-700 shrink-0" />
+                    <div className="min-w-0">
+                      <span className="text-xs font-black uppercase tracking-wider block text-emerald-800">
+                        Folio Detectado (Ceros Preservados)
+                      </span>
+                      <span className="font-mono tabular-field text-2xl font-black text-slate-950 tracking-wider block truncate">
+                        {folioValue.trim()}
+                      </span>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <span className="px-2.5 py-1 rounded-xl bg-white border-2 border-emerald-600 text-xs font-mono tabular-field font-black text-emerald-950 shrink-0">
+                    {folioValue.trim().length} díg.
+                  </span>
+                </div>
+              ) : null}
+
+              {/* SECCIÓN DE RESOLUCIÓN DE AMBIGÜEDADES: MÚLTIPLES NÚMEROS EN LA ETIQUETA (>=52px, alto contraste) */}
+              {candidateNumbers.length > 1 && (
+                <div className="bg-amber-50 border-2 border-amber-500 rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center gap-2 text-sm font-black text-amber-950">
+                    <HelpCircle className="w-5 h-5 text-amber-800 shrink-0" />
+                    <span>Se detectaron varios números. Toca el FOLIO correcto:</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {candidateNumbers.map((c, idx) => {
                       const isSelected = folioValue === c.numero;
                       return (
                         <button
                           key={idx}
                           type="button"
-                          onClick={() => handleSelectCandidate(c.numero)}
-                          className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-center justify-between ${
+                          onClick={() => {
+                            setSelectedCandidate(c.numero);
+                            setFolioValue(c.numero);
+                            setReconocido(true);
+                          }}
+                          className={`min-h-[54px] p-3.5 rounded-xl border-2 text-left transition cursor-pointer flex items-center justify-between gap-2 ${
                             isSelected
-                              ? 'bg-blue-950/80 border-[#00A6FF] shadow-sm ring-2 ring-[#00A6FF]/40 text-white'
-                              : 'bg-slate-900 border-amber-500/30 hover:border-amber-400 text-slate-200'
+                              ? 'bg-[#004DB3] border-[#003d8f] text-white shadow-sm'
+                              : 'bg-white border-amber-400 hover:border-[#004DB3] text-slate-950'
                           }`}
                         >
-                          <div>
-                            <span className="font-mono font-bold text-sm block">
+                          <div className="min-w-0">
+                            <span className="font-mono tabular-field font-black text-base block">
                               {c.numero}
                             </span>
-                            <span className="text-[10px] text-slate-400 block truncate max-w-[180px]">
+                            <span className={`text-xs block truncate ${isSelected ? 'text-blue-100' : 'text-slate-600'}`}>
                               {c.descripcion}
                             </span>
                           </div>
                           {isSelected && (
-                            <span className="w-5 h-5 rounded-full bg-[#00A6FF] text-white flex items-center justify-center shrink-0">
-                              <Check className="w-3.5 h-3.5" />
+                            <span className="w-7 h-7 rounded-full bg-white text-[#004DB3] flex items-center justify-center shrink-0">
+                              <Check className="w-4 h-4" />
                             </span>
                           )}
                         </button>
@@ -1120,15 +1168,15 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
                 </div>
               )}
 
-              {/* CAMPO PRINCIPAL DE EDICIÓN: FOLIO */}
-              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="input-folio-ocr-result" className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                    <Hash className="w-4 h-4 text-[#00A6FF]" />
-                    <span>NÚMERO DE FOLIO (ID DE PALLET) *</span>
+              {/* CAMPO PRINCIPAL DE EDICIÓN: FOLIO (Alto Contraste Solar, >=52px) */}
+              <div className="bg-white border-2 border-slate-300 rounded-2xl p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="input-folio-ocr-result" className="text-sm font-black text-slate-950 flex items-center gap-1.5">
+                    <Hash className="w-5 h-5 text-[#004DB3]" />
+                    <span>N° DE FOLIO (ID DE PALLET) *</span>
                   </label>
-                  <span className="text-[10px] font-mono text-slate-400">
-                    TEXTO • PRESERVA CEROS INICIALES
+                  <span className="text-[11px] font-mono font-bold text-slate-600">
+                    CONSERVA CEROS
                   </span>
                 </div>
                 <input
@@ -1140,140 +1188,93 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
                     if (e.target.value.trim()) setReconocido(true);
                   }}
                   placeholder="Ej: 004829"
-                  className={`w-full px-4 py-3 text-lg font-mono font-black tracking-wider rounded-xl border-2 bg-slate-900 text-white transition focus:outline-hidden ${
+                  className={`w-full min-h-[56px] px-4 py-3 text-xl font-mono tabular-field font-black tracking-wider rounded-xl border-2 bg-white text-slate-950 transition focus:outline-none ${
                     !folioValue.trim()
-                      ? 'border-amber-400 focus:border-amber-500 ring-2 ring-amber-400/20'
+                      ? 'border-amber-500 ring-2 ring-amber-300'
                       : duplicateWarning
-                      ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-400/20'
-                      : 'border-[#00A6FF] focus:border-blue-400 ring-2 ring-[#00A6FF]/20'
+                      ? 'border-rose-600 ring-2 ring-rose-300'
+                      : 'border-[#004DB3] ring-2 ring-blue-200'
                   }`}
                 />
               </div>
 
-              {/* CAMPOS COMPLEMENTARIOS DEL PALLET */}
-              <div className="space-y-3 bg-slate-950 border border-slate-800 rounded-2xl p-4">
-                <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                  Datos Complementarios del Pallet
-                </h4>
+              {/* PANEL UNIFICADO DE VALIDACIÓN OCR (RECONOCIDO / REQUIERE REVISIÓN / NO RECONOCIDO) */}
+              <OcrFieldValidationPanel
+                fields={
+                  Object.keys(validatedFields).length > 0
+                    ? validatedFields
+                    : {
+                        folio: { label: 'Folio (conserva ceros)', value: folioValue || null, confidence: reconocido ? 0.9 : 0, status: folioValue ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+                        especie: { label: 'Especie', value: especie || null, confidence: 0, status: especie ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+                        variedad: { label: 'Variedad', value: variedad || null, confidence: 0, status: variedad ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+                        calibre: { label: 'Calibre', value: calibre || null, confidence: 0, status: calibre ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+                        color: { label: 'Color', value: color || null, confidence: 0, status: color ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+                        tipoEmbalaje: { label: 'Tipo Embalaje', value: tipoEmbalaje || null, confidence: 0, status: tipoEmbalaje ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+                        codigoEmbalaje: { label: 'Código Embalaje', value: codigoEmbalaje || null, confidence: 0, status: codigoEmbalaje ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+                        cajas: { label: 'Cantidad Cajas', value: cajas || null, confidence: 0, status: cajas > 0 ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+                        productor: { label: 'Productor', value: productor || null, confidence: 0, status: productor ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+                        csg: { label: 'CSG', value: csg || null, confidence: 0, status: csg ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' },
+                        lote: { label: 'Lote', value: lote || null, confidence: 0, status: lote ? 'REQUIERE_REVISION' : 'NO_RECONOCIDO' }
+                      }
+                }
+                values={{
+                  folio: folioValue,
+                  especie,
+                  variedad,
+                  calibre,
+                  color,
+                  tipoEmbalaje,
+                  codigoEmbalaje,
+                  cajas: cajas > 0 ? cajas : '',
+                  productor,
+                  csg,
+                  lote
+                }}
+                onChangeValue={(key, val) => {
+                  switch (key) {
+                    case 'folio': setFolioValue(val); break;
+                    case 'especie': setEspecie(val.toUpperCase()); break;
+                    case 'variedad': setVariedad(val.toUpperCase()); break;
+                    case 'calibre': setCalibre(val.toUpperCase()); break;
+                    case 'color': setColor(val.toUpperCase()); break;
+                    case 'tipoEmbalaje': setTipoEmbalaje(val); setNombreEtiqueta(val); break;
+                    case 'codigoEmbalaje': setCodigoEmbalaje(val.toUpperCase()); break;
+                    case 'cajas': setCajas(parseInt(val, 10) || 0); break;
+                    case 'productor': setProductor(val); break;
+                    case 'csg': setCsg(val.toUpperCase()); break;
+                    case 'lote': setLote(val.toUpperCase()); break;
+                  }
+                }}
+                originalImageUrl={capturedImage}
+                profileUsed={ocrResponse?.profileUsed}
+                operatorConfirmed={operatorConfirmed}
+                onToggleOperatorConfirmed={setOperatorConfirmed}
+                requiredKeys={['folio']}
+              />
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  
-                  {/* Slot en contenedor */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                      Ranura / Slot Contenedor *
-                    </label>
-                    <select
-                      value={slot}
-                      onChange={e => setSlot(Number(e.target.value))}
-                      className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-slate-700 bg-slate-900 text-white focus:outline-hidden"
-                    >
-                      {Array.from({ length: dispatch?.palletsCount || 20 }, (_, idx) => {
-                        const slotNum = idx + 1;
-                        const existingP = dispatch?.pallets?.find(p => p.slotNumber === slotNum);
-                        const isOccupied = Boolean(existingP?.folio && existingP.folio.trim() !== '');
-                        return (
-                          <option key={slotNum} value={slotNum}>
-                            Slot #{slotNum} {isOccupied ? `(Ocupado: ${existingP!.folio})` : '(Disponible)'}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-
-                  {/* Especie */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                      Especie
-                    </label>
-                    <input
-                      type="text"
-                      value={especie}
-                      onChange={e => setEspecie(e.target.value.toUpperCase())}
-                      className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-700 bg-slate-900 text-white"
-                    />
-                  </div>
-
-                  {/* Variedad */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                      Variedad
-                    </label>
-                    <input
-                      type="text"
-                      value={variedad}
-                      onChange={e => setVariedad(e.target.value.toUpperCase())}
-                      className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-700 bg-slate-900 text-white"
-                    />
-                  </div>
-
-                  {/* Calibre */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                      Calibre
-                    </label>
-                    <input
-                      type="text"
-                      value={calibre}
-                      onChange={e => setCalibre(e.target.value.toUpperCase())}
-                      className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-slate-700 bg-slate-900 text-white"
-                    />
-                  </div>
-
-                  {/* Total Cajas */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                      Cajas
-                    </label>
-                    <input
-                      type="number"
-                      value={cajas}
-                      onChange={e => setCajas(parseInt(e.target.value) || 0)}
-                      className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-slate-700 bg-slate-900 text-white"
-                    />
-                  </div>
-
-                  {/* Temperatura */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                      Temperatura (°C)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={temperatura}
-                      onChange={e => setTemperatura(parseFloat(e.target.value) || 0)}
-                      className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-slate-700 bg-slate-900 text-white"
-                    />
-                  </div>
-
-                </div>
-
-              </div>
-
-              {/* BOTONES DE CONFIRMACIÓN FINAL */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              {/* BARRA DE CONFIRMACIÓN FIJA AL PIE (ZONA DEL PULGAR, >=56px, >=8px GAP) */}
+              <div className="sticky bottom-0 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-3 pb-3 bg-white border-t-2 border-slate-300 shadow-[0_-6px_18px_rgba(15,23,42,0.14)] grid grid-cols-1 sm:grid-cols-2 gap-2.5 z-20">
                 <button
                   type="button"
                   onClick={() => {
                     setStep('CAMERA');
                     startCamera('environment');
                   }}
-                  className="py-3 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition"
+                  className="min-h-[56px] py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-950 border-2 border-slate-400 rounded-2xl text-sm font-black flex items-center justify-center gap-2 cursor-pointer transition"
                 >
-                  <RefreshCw className="w-4 h-4 text-blue-400" />
-                  <span>Repetir Fotografía</span>
+                  <RefreshCw className="w-5 h-5 text-[#004DB3]" />
+                  <span>Repetir Foto</span>
                 </button>
 
                 <button
                   id="btn-confirm-and-transfer-folio"
                   type="button"
-                  disabled={!folioValue.trim()}
+                  disabled={!folioValue.trim() || !operatorConfirmed}
                   onClick={handleConfirmAndSave}
-                  className="py-3 px-4 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 disabled:opacity-50 text-white font-black rounded-xl shadow-lg shadow-emerald-950/40 flex items-center justify-center gap-2 text-xs cursor-pointer transition"
+                  className="min-h-[56px] py-3 px-4 bg-[#6DB300] hover:bg-[#5ea000] disabled:bg-slate-300 disabled:text-slate-600 text-white font-black rounded-2xl shadow-lg flex items-center justify-center gap-2 text-sm cursor-pointer disabled:cursor-not-allowed transition"
                 >
-                  <Check className="w-4 h-4 text-emerald-100" />
-                  <span>CONFIRMAR Y TRASPASAR FOLIO</span>
+                  <Check className="w-5 h-5" />
+                  <span>CONFIRMAR Y GUARDAR OCR</span>
                 </button>
               </div>
 

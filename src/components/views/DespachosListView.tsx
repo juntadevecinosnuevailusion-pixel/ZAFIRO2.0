@@ -321,33 +321,33 @@ export const DespachosListView: React.FC<DespachosListViewProps> = ({
                             type="button"
                             onClick={() => onSelectDispatch(d.id)}
                             className="p-1.5 text-[#004DB3] hover:bg-blue-50 rounded-lg transition border border-transparent hover:border-blue-200 cursor-pointer"
-                            title="Abrir Flujo de 11 Etapas"
+                            title="Abrir Flujo de 8 Etapas"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
-                            onClick={() => onSelectDispatch(d.id, '03-carga')}
+                            onClick={() => onSelectDispatch(d.id, '04-recepcion-pallets')}
                             className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg transition border border-transparent hover:border-emerald-200 cursor-pointer"
-                            title="Registrar / Escanear Folios en Andén"
+                            title="Etapa 04: Recepción / Escaneo OCR en Andén"
                           >
                             <Camera className="w-4 h-4" />
                           </button>
                           {hasAlert && (
                             <button
                               type="button"
-                              onClick={() => onSelectDispatch(d.id, '09-validacion')}
+                              onClick={() => onSelectDispatch(d.id, '07-validacion-documental')}
                               className="p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition border border-rose-200 cursor-pointer"
-                              title="Ver Errores y Alertas"
+                              title="Etapa 07: Validación Documental y Alertas"
                             >
                               <AlertTriangle className="w-4 h-4" />
                             </button>
                           )}
                           <button
                             type="button"
-                            onClick={() => onSelectDispatch(d.id, '10-reporte')}
+                            onClick={() => onSelectDispatch(d.id, '08-reporte-final')}
                             className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition border border-transparent hover:border-slate-200 cursor-pointer hidden sm:inline-flex"
-                            title="Ver Reporte Oficial"
+                            title="Etapa 08: Reporte Final Pre-Salida"
                           >
                             <FileSpreadsheet className="w-4 h-4" />
                           </button>

@@ -1,5 +1,5 @@
 /**
- * ZAFIRO GESTIÓN DE FRÍO - OCR RESULTS COMPONENT
+ * ZAFIRO 2.0 CONSOLIDACIÓN - OCR RESULTS COMPONENT
  * Visualización de texto reconocido, puntuaciones de confianza y resolución de ambigüedades
  */
 

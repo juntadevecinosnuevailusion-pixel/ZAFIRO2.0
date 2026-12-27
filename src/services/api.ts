@@ -32,7 +32,7 @@ import {
 } from '../data/initialData';
 import { paddleOcrService } from './ocr/paddleOcrService';
 import { OcrTextExtractor } from './ocr/ocrTextExtractor';
-import { ImagePreprocessingOptions } from './ocr/ocrTypes';
+import { ImagePreprocessingOptions, ValidatedOcrField } from './ocr/ocrTypes';
 
 export interface AppDatabaseState {
   dispatches: Dispatch[];
@@ -124,6 +124,7 @@ export interface FolioOcrResponse {
     variedad?: string | null;
     calibre?: string | null;
     color?: string | null;
+    tipoEmbalaje?: string | null;
     codigoEmbalaje?: string | null;
     nombreEtiqueta?: string | null;
     cajas?: number | null;
@@ -133,6 +134,8 @@ export interface FolioOcrResponse {
     lote?: string | null;
     fechaEmbalaje?: string | null;
   };
+  profileUsed?: string;
+  validatedFields?: Record<string, ValidatedOcrField<any>>;
   camposReconocidos?: string[];
   camposNoReconocidos?: string[];
   textoDetectado?: string;
@@ -141,40 +144,37 @@ export interface FolioOcrResponse {
 }
 
 /**
- * OCR de Folios en Terreno (Fotografiar folio y reconocer número)
- * - Detecta número de folio impreso
- * - Reconoce números aunque tengan ceros iniciales como texto (string)
- * - No confunde el folio con fechas, cantidades ni otros números
- * - Si existen varios números posibles, retorna opciones para confirmación
- * - Si no reconoce, habilita ingreso manual sin inventar datos
+ * OCR Ventana Jumbo en Terreno (Fotografiar etiqueta y reconocer folio y atributos)
+ * - Detecta número de folio impreso preservando ceros iniciales como texto (string)
+ * - Diferencia letras y números similares generando alternativas
+ * - Nunca inventa datos no reconocidos
  */
 export async function ocrScanFolio(
   imageBase64: string,
   packagingCodes?: PackagingCodeMaster[],
-  preprocessOpts?: ImagePreprocessingOptions
+  preprocessOpts?: ImagePreprocessingOptions,
+  profileId?: string
 ): Promise<FolioOcrResponse> {
   try {
-    const extracted = await paddleOcrService.scanFolio(imageBase64, preprocessOpts);
-    if (extracted && extracted.folioPrincipal) {
-      const detectedFolioStr = String(extracted.folioPrincipal).trim();
+    const extracted = await paddleOcrService.scanFolio(imageBase64, preprocessOpts, profileId);
+    if (extracted && (extracted.folioPrincipal || extracted.camposDetectados.length > 0)) {
+      const detectedFolioStr = String(extracted.folioPrincipal || '').trim();
       const possibleCandidates: FolioCandidate[] = (extracted.candidatos || []).map(c => ({
         numero: String(c.folio).trim(),
         confianza: c.confidence,
         descripcion: c.sourceLine || 'Candidato detectado por PaddleOCR'
       }));
 
-      if (possibleCandidates.length === 0) {
-        possibleCandidates.push({
-          numero: detectedFolioStr,
-          confianza: extracted.confianza,
-          descripcion: 'Folio principal detectado por PaddleOCR'
-        });
-      }
+      // Enriquecer nombreEtiqueta desde tabla maestra SOLO si el código fue realmente detectado
+      const detectedCode = extracted.datosComplementarios?.codigoEmbalaje;
+      const masterMatch = detectedCode && packagingCodes
+        ? packagingCodes.find(pc => pc.codigo.toUpperCase() === detectedCode.toUpperCase())
+        : undefined;
 
       return {
-        success: true,
-        status: extracted.confianza === 'BAJA' ? 'OCR_REQUIERE_REVISION' : 'OCR_EXITOSO',
-        reconocido: true,
+        success: Boolean(detectedFolioStr),
+        status: !detectedFolioStr || extracted.confianza === 'BAJA' ? 'OCR_REQUIERE_REVISION' : 'OCR_EXITOSO',
+        reconocido: Boolean(detectedFolioStr),
         folio: detectedFolioStr,
         confianza: extracted.confianza,
         posiblesFolios: possibleCandidates,
@@ -183,15 +183,18 @@ export async function ocrScanFolio(
           variedad: extracted.datosComplementarios?.variedad || null,
           calibre: extracted.datosComplementarios?.calibre || null,
           color: extracted.datosComplementarios?.color || null,
-          codigoEmbalaje: extracted.datosComplementarios?.codigoEmbalaje || null,
-          nombreEtiqueta: extracted.datosComplementarios?.nombreEtiqueta || null,
-          cajas: extracted.datosComplementarios?.cajas || null,
+          tipoEmbalaje: extracted.datosComplementarios?.tipoEmbalaje || masterMatch?.nombreEtiqueta || null,
+          codigoEmbalaje: detectedCode || null,
+          nombreEtiqueta: extracted.datosComplementarios?.nombreEtiqueta || masterMatch?.nombreEtiqueta || null,
+          cajas: extracted.datosComplementarios?.cajas ?? null,
           temperatura: extracted.datosComplementarios?.temperatura ?? null,
           productor: extracted.datosComplementarios?.productor || null,
           csg: extracted.datosComplementarios?.csg || null,
           lote: extracted.datosComplementarios?.lote || null,
           fechaEmbalaje: extracted.datosComplementarios?.fechaEmbalaje || null
         },
+        profileUsed: extracted.profileUsed,
+        validatedFields: extracted.validatedFields,
         camposReconocidos: extracted.camposDetectados,
         camposNoReconocidos: extracted.camposPendientes,
         textoDetectado: extracted.lineasReconocidas?.map(l => l.text).join('\n') || ''
@@ -201,7 +204,6 @@ export async function ocrScanFolio(
     console.warn('[PaddleOCR] Error en escaneo local de folio:', e);
   }
 
-  // Fallback estricto sin inventar números ni duplicar datos
   return {
     success: false,
     status: 'OCR_REQUIERE_REVISION',
@@ -214,84 +216,83 @@ export async function ocrScanFolio(
       variedad: null,
       calibre: null,
       color: null,
+      tipoEmbalaje: null,
       codigoEmbalaje: null,
       nombreEtiqueta: null,
       cajas: null
     },
     camposReconocidos: [],
-    camposNoReconocidos: ['folio', 'especie', 'variedad', 'calibre', 'cajas'],
-    message: 'REVISIÓN MANUAL REQUERIDA - Ingrese el folio o reintente la captura'
+    camposNoReconocidos: ['folio', 'especie', 'variedad', 'calibre', 'color', 'tipoEmbalaje', 'codigoEmbalaje', 'cajas'],
+    message: 'REVISIÓN MANUAL REQUERIDA - No se detectaron campos legibles, corrija o reintente la captura'
   };
 }
 
 /**
- * OCR Pallet Scanning con PaddleOCR.js en el navegador.
- * Procesa localmente la imagen y nunca inventa datos no detectados.
+ * OCR Pallet Scanning con PaddleOCR.js en el navegador (cero invención).
  */
 export async function ocrScanPallet(
   imageBase64: string,
   packagingCodes: PackagingCodeMaster[]
 ): Promise<PalletOcrResponse> {
-  try {
-    const extracted = await paddleOcrService.scanFolio(imageBase64);
-    if (extracted && extracted.folioPrincipal) {
-      return {
-        success: true,
-        status: extracted.confianza === 'BAJA' ? 'OCR_REQUIERE_REVISION' : 'OCR_EXITOSO',
-        confidence: extracted.rawScore || 0.9,
-        data: {
-          folio: String(extracted.folioPrincipal).trim(),
-          especie: extracted.datosComplementarios?.especie || 'CEREZAS',
-          variedad: extracted.datosComplementarios?.variedad || '',
-          calibre: extracted.datosComplementarios?.calibre || '',
-          color: extracted.datosComplementarios?.color || '',
-          codigoEmbalaje: extracted.datosComplementarios?.codigoEmbalaje || '',
-          nombreEtiqueta: extracted.datosComplementarios?.nombreEtiqueta || '',
-          cajas: extracted.datosComplementarios?.cajas || 0
-        }
-      };
-    }
-  } catch (e) {
-    console.warn('[PaddleOCR] Error en escaneo local de pallet:', e);
+  const res = await ocrScanFolio(imageBase64, packagingCodes);
+  if (res.success && res.folio) {
+    return {
+      success: true,
+      status: res.status,
+      confidence: res.confianza === 'ALTA' ? 0.93 : res.confianza === 'MEDIA' ? 0.74 : 0.5,
+      data: {
+        folio: res.folio,
+        especie: res.datosComplementarios.especie || undefined,
+        variedad: res.datosComplementarios.variedad || undefined,
+        calibre: res.datosComplementarios.calibre || undefined,
+        color: res.datosComplementarios.color || undefined,
+        codigoEmbalaje: res.datosComplementarios.codigoEmbalaje || undefined,
+        nombreEtiqueta: res.datosComplementarios.nombreEtiqueta || undefined,
+        cajas: res.datosComplementarios.cajas ?? undefined
+      }
+    };
   }
 
-  // Fallback estricto
   return {
     success: false,
     status: 'OCR_REQUIERE_REVISION',
     confidence: 0.0,
     message: 'LECTURA NO CONFIRMADA',
     data: {
-      folio: '',
-      especie: 'CEREZAS',
-      variedad: '',
-      calibre: '',
-      color: '',
-      codigoEmbalaje: '',
-      nombreEtiqueta: '',
-      cajas: 0
+      folio: ''
     }
   };
 }
 
 /**
- * OCR Instructivo Scanning con PaddleOCR.js en el navegador.
- * Extrae de forma determinista metadatos logísticos sin LLM externo.
+ * OCR Instructivo Scanning con PaddleOCR.js y perfiles adaptables (PDF digital, PDF escaneado, fotos).
+ * Sin datos de cadena de frío y sin inventar campos no reconocidos.
  */
-export async function ocrScanInstructivo(fileBase64: string, mimeType: string, fileName: string) {
+export async function ocrScanInstructivo(
+  fileBase64: string,
+  mimeType: string,
+  fileName: string,
+  profileId?: string
+) {
   try {
-    const extracted = await paddleOcrService.scanInstructivo(fileBase64);
-    if (extracted && (extracted.numeroInstructivo || extracted.exportadora || extracted.nave || extracted.booking)) {
+    const extracted = await paddleOcrService.scanInstructivo(fileBase64, undefined, profileId);
+    if (extracted && extracted.totalLineas > 0) {
       return {
-        success: true,
-        status: extracted.confianzaGlobal === 'BAJA' ? 'OCR_REQUIERE_REVISION' : 'OCR_EXITOSO',
-        message: 'Instructivo procesado exitosamente mediante PaddleOCR local',
-        confidence: extracted.confianzaGlobal === 'ALTA' ? 0.95 : (extracted.confianzaGlobal === 'MEDIA' ? 0.75 : 0.5),
+        success: extracted.camposDetectados.length > 0,
+        status:
+          extracted.camposDetectados.length === 0 || extracted.confianzaGlobal === 'BAJA'
+            ? 'OCR_REQUIERE_REVISION'
+            : 'OCR_EXITOSO',
+        message: `Instructivo analizado con perfil "${extracted.profileUsed || 'Adaptable'}" (${extracted.camposDetectados.length} campos detectados)`,
+        confidence:
+          extracted.confianzaGlobal === 'ALTA' ? 0.94 : extracted.confianzaGlobal === 'MEDIA' ? 0.75 : 0.45,
+        profileUsed: extracted.profileUsed,
+        validatedFields: extracted.validatedFields,
         data: {
           numeroInstructivo: extracted.numeroInstructivo || '',
           booking: extracted.booking || '',
-          nombreRegistro: `D-${extracted.numeroInstructivo || '0001'}`,
-          tipoDespacho: extracted.tipoTransporte || 'MARÍTIMO',
+          numeroContenedor: extracted.numeroContenedor || '',
+          tipoDespacho: extracted.tipoTransporte || '',
           exportadora: extracted.exportadora || '',
           cliente: extracted.cliente || '',
           consignatario: extracted.consignatario || '',
@@ -300,19 +301,21 @@ export async function ocrScanInstructivo(fileBase64: string, mimeType: string, f
           naviera: extracted.naviera || '',
           puertoZarpe: extracted.puertoZarpe || '',
           puertoArribo: extracted.puertoArribo || '',
-          planta: '',
+          planta: extracted.planta || '',
           codigoPlanta: '',
           especie: extracted.especie || '',
           variedad: extracted.variedad || '',
-          fecha: extracted.fechaEmision || new Date().toISOString().substring(0, 10),
-          palletsSolicitados: extracted.cantidadPallets || 20,
-          cajasSolicitadas: extracted.cantidadCajas || 4160,
-          kilosNetos: (extracted.cantidadCajas || 4160) * 5,
-          kilosBrutos: (extracted.cantidadCajas || 4160) * 5.4,
-          temperaturaSetPoint: extracted.temperaturaSetPoint ? `${extracted.temperaturaSetPoint}°C` : '0.0°C',
-          ventilacion: 'CERRADA',
-          atmosferaControlada: '',
-          termografosRequeridos: 2,
+          calibre: extracted.calibre || '',
+          color: extracted.color || '',
+          tipoEmbalaje: extracted.tipoEmbalaje || '',
+          codigoEmbalaje: extracted.codigoEmbalaje || '',
+          fecha: extracted.fechaEmision || '',
+          palletsSolicitados: extracted.cantidadPallets ?? undefined,
+          cajasSolicitadas: extracted.cantidadCajas ?? undefined,
+          foliosList: extracted.foliosSolicitados.map(f => f.folio),
+          foliosDetalle: extracted.foliosSolicitados,
+          profileUsed: extracted.profileUsed,
+          validatedFields: extracted.validatedFields,
           observaciones: ''
         },
         camposReconocidos: extracted.camposDetectados,
@@ -327,42 +330,56 @@ export async function ocrScanInstructivo(fileBase64: string, mimeType: string, f
   return {
     success: false,
     status: 'OCR_REQUIERE_REVISION',
-    message: 'LECTURA NO CONFIRMADA - Ingrese los datos manualmente',
+    message: 'LECTURA NO CONFIRMADA - Complete o verifique manualmente los campos no reconocidos',
     data: {
       numeroInstructivo: '',
-      tipoDespacho: 'MARÍTIMO',
+      tipoDespacho: '',
       exportadora: '',
       consignatario: '',
       nave: '',
       naviera: '',
       puertoZarpe: '',
       puertoArribo: '',
-      palletsEstimados: 20
-    }
+      foliosDetalle: []
+    },
+    camposReconocidos: [],
+    camposNoReconocidos: [
+      'numeroInstructivo',
+      'exportadora',
+      'cliente',
+      'planta',
+      'consignatario',
+      'booking',
+      'especie',
+      'variedad',
+      'cantidadPallets',
+      'cantidadCajas'
+    ]
   };
 }
 
 /**
- * OCR Packing List Scanning con PaddleOCR.js.
+ * OCR Packing List Scanning con PaddleOCR.js (cero invención de cajas/variedad).
  */
 export async function ocrScanPackingList(fileBase64: string, mimeType: string, fileName: string) {
   try {
-    const rawResult = await paddleOcrService.predict(fileBase64);
-    const folios = OcrTextExtractor.extractAllFolios(rawResult.lines);
-    const items = folios.map(f => ({
-      folio: f,
-      cajas: 160,
-      variedad: 'LAPINS'
+    const extracted = await paddleOcrService.scanInstructivo(fileBase64);
+    const items = (extracted.foliosSolicitados || []).map(f => ({
+      folio: f.folio,
+      cajas: f.cajas ?? 0,
+      variedad: f.variedad || '',
+      calibre: f.calibre || '',
+      embalaje: f.embalaje || ''
     }));
     return {
-      success: folios.length > 0,
-      status: folios.length > 0 ? 'OCR_EXITOSO' : 'OCR_REQUIERE_REVISION',
+      success: items.length > 0,
+      status: items.length > 0 ? 'OCR_EXITOSO' : 'OCR_REQUIERE_REVISION',
       data: {
-        totalPallets: folios.length,
-        folios
+        totalPallets: items.length,
+        folios: items.map(i => i.folio)
       },
       items,
-      textoDetectado: rawResult.fullText
+      textoDetectado: extracted.textoCompleto
     };
   } catch (e) {
     console.warn('[PaddleOCR] Packing list parser local error:', e);

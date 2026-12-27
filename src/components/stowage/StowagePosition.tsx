@@ -1,18 +1,12 @@
 import React from 'react';
 import {
   StowagePosition as IStowagePosition,
-  PalletRecord,
-  StowageThermographType
+  PalletRecord
 } from '../../types';
 import {
   CheckCircle2,
   AlertTriangle,
-  Radio,
-  Thermometer,
-  ShieldAlert,
-  ArrowUpDown,
-  Layers,
-  Sparkles
+  Thermometer
 } from 'lucide-react';
 
 interface StowagePositionProps {
@@ -169,26 +163,11 @@ export const StowagePosition: React.FC<StowagePositionProps> = ({
         )}
       </div>
 
-      {/* Bottom Bar: Thermograph Badges or Status Badge */}
+      {/* Bottom Bar: Slot & Status Badge */}
       <div className="flex items-center justify-between gap-1 w-full pt-0.5 border-t border-black/5 text-[8px]">
-        {/* Thermograph Badge */}
-        {position.thermographCode && position.thermographCode !== 'NO REGISTRADO' ? (
-          <div
-            className={`flex items-center gap-0.5 px-1 py-0.2 rounded font-mono font-bold tracking-tight ${
-              position.thermographType === 'SENSITECH'
-                ? 'bg-cyan-600 text-white'
-                : 'bg-purple-600 text-white'
-            }`}
-            title={`Termógrafo ${position.thermographType}: ${position.thermographCode}`}
-          >
-            <Radio className="w-2.5 h-2.5 shrink-0" />
-            <span className="truncate max-w-[55px]">{position.thermographCode}</span>
-          </div>
-        ) : (
-          <span className="text-[8px] font-mono text-slate-500 truncate">
-            {hasPallet ? `#${pallet?.slotNumber || position.row}` : 'Sin pallet'}
-          </span>
-        )}
+        <span className="text-[8px] font-mono text-slate-500 truncate">
+          {hasPallet ? `#${pallet?.slotNumber || position.row}` : 'Disponible'}
+        </span>
 
         {/* Status mini badge */}
         <span

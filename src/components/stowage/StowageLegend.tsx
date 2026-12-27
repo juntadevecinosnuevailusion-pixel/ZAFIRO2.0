@@ -100,33 +100,24 @@ export const StowageLegend: React.FC = () => {
           </div>
         </div>
 
-        {/* 3. Equipamiento y Protección Reefer */}
+        {/* 3. Protección de Piso y Consolidación */}
         <div className="space-y-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
           <span className="text-[11px] font-bold text-slate-900 uppercase font-mono block">
-            3. Sensores & Cartón de Piso
+            3. Protección & Posicionamiento
           </span>
 
           <div className="space-y-1.5 text-[10px]">
             <div className="flex items-center gap-2">
-              <div className="px-1.5 py-0.5 rounded bg-cyan-600 text-white font-mono font-bold text-[8px] flex items-center gap-1">
-                <Radio className="w-2.5 h-2.5" />
-                <span>SENSITECH</span>
-              </div>
-              <span className="text-slate-700">Termógrafo digital punta (Motor)</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <div className="px-1.5 py-0.5 rounded bg-purple-600 text-white font-mono font-bold text-[8px] flex items-center gap-1">
-                <Thermometer className="w-2.5 h-2.5" />
-                <span>CONVENCIONAL</span>
-              </div>
-              <span className="text-slate-700">Termógrafo espejo (Centro / Puerta)</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-3 rounded bg-amber-300 border border-amber-500" />
+              <div className="w-4 h-3 rounded bg-amber-300 border border-amber-500 shrink-0" />
               <span className="text-slate-800 font-medium">
-                Cartón de piso (Aislante sobre rieles T-Floor)
+                Cartón de piso (Protección sobre piso del contenedor)
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Layers className="w-3.5 h-3.5 text-[#004DB3] shrink-0" />
+              <span className="text-slate-700">
+                Posicionamiento exclusivo del interior del contenedor (no corresponde al andén).
               </span>
             </div>
           </div>

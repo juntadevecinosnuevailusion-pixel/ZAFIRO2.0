@@ -302,9 +302,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 pt-1 text-[10px] text-slate-500">
+            <div className="flex items-center gap-1.5 pt-1 text-[10px] text-slate-400">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>ZAFIRO Online 2026</span>
+              <span>ZAFIRO 2.0 · Offline Ready</span>
             </div>
           </div>
         ) : (

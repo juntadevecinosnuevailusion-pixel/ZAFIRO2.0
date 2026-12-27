@@ -1,5 +1,5 @@
 /**
- * ZAFIRO GESTIÓN DE FRÍO - PADDLEOCR VALIDATORS
+ * ZAFIRO 2.0 CONSOLIDACIÓN - PADDLEOCR VALIDATORS
  * Validaciones operacionales, reglas de negocio y detección de anomalías
  */
 

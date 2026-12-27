@@ -9,13 +9,6 @@ export interface StowageTemplatePalletType {
   sequence?: number;
 }
 
-export interface ThermographPosition {
-  id: string;
-  positionCode: string; // e.g. "P01"
-  type: 'SENSITECH' | 'CONVENCIONAL';
-  description?: string;
-}
-
 export interface FloorBoardConfiguration {
   presente: boolean;
   verificado: boolean;
@@ -41,8 +34,6 @@ export interface StowageTemplate {
   palletTypes: StowageTemplatePalletType[];
 
   positions: StowagePosition[];
-
-  thermographPositions: ThermographPosition[];
 
   floorBoardConfiguration?: FloorBoardConfiguration;
   restrictedZones?: import('./ContainerType').ContainerRestrictedZone[];

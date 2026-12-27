@@ -67,32 +67,37 @@ export const DispatchDetailView: React.FC<DispatchDetailViewProps> = ({
                 Ficha Única del Despacho
               </h2>
               <span
-                className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold uppercase ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border-2 text-xs font-mono font-black uppercase ${
                   dispatch.status === 'Validado' || dispatch.status === 'Cerrado'
-                    ? 'bg-emerald-100 text-emerald-800'
+                    ? 'bg-emerald-100 text-emerald-950 border-emerald-600'
                     : dispatch.status === 'En proceso'
-                      ? 'bg-blue-100 text-blue-800'
-                      : 'bg-amber-100 text-amber-800'
+                      ? 'bg-amber-100 text-amber-950 border-amber-500'
+                      : 'bg-blue-100 text-blue-950 border-blue-500'
                 }`}
               >
-                {dispatch.status}
+                {dispatch.status === 'Validado' || dispatch.status === 'Cerrado' ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                ) : (
+                  <Clock className="w-3.5 h-3.5 text-amber-800" />
+                )}
+                <span>{dispatch.status}</span>
               </span>
             </div>
-            <p className="text-xs text-slate-500 font-mono mt-0.5">
-              {dispatch.registrationName} • Exportadora: <strong>{dispatch.exportadora}</strong> • Planta:{' '}
-              <strong>{dispatch.plantName || 'Principal'}</strong>
+            <p className="text-xs text-slate-700 font-mono tabular-field mt-0.5">
+              {dispatch.registrationName} • Exportadora: <strong className="text-slate-950">{dispatch.exportadora}</strong> • Planta:{' '}
+              <strong className="text-slate-950">{dispatch.plantName || 'Principal'}</strong>
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E2E8F0]">
+        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E2E8F0]">
           {onOpenFlowStep && (
             <button
               type="button"
-              onClick={() => onOpenFlowStep('07-ubicacion')}
-              className="flex-1 sm:flex-initial h-10 px-4 bg-[#004DB3] hover:bg-[#003d8f] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
+              onClick={() => onOpenFlowStep('05-carga-estiba')}
+              className="flex-1 sm:flex-initial min-h-[52px] sm:min-h-[44px] px-4 bg-[#004DB3] hover:bg-[#003d8f] text-white text-sm sm:text-xs font-black rounded-xl flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
             >
-              <span>Ir a Flujo Operativo</span>
+              <span>Continuar en andén</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           )}
@@ -101,7 +106,8 @@ export const DispatchDetailView: React.FC<DispatchDetailViewProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="h-10 w-10 flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition cursor-pointer shrink-0"
+              className="min-h-[52px] min-w-[52px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl transition cursor-pointer shrink-0"
+              aria-label="Cerrar expediente"
             >
               <X className="w-5 h-5" />
             </button>
@@ -161,43 +167,28 @@ export const DispatchDetailView: React.FC<DispatchDetailViewProps> = ({
             </div>
           </div>
 
-          {/* Termógrafos & Cierre */}
+          {/* Sellos y Cierre del Contenedor */}
           <div className="bg-white border border-[#A8B5C4] rounded-2xl p-5 shadow-xs space-y-3">
             <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-              <Thermometer className="w-4 h-4 text-cyan-600" />
+              <DoorClosed className="w-4 h-4 text-[#004DB3]" />
               <h3 className="text-sm font-bold text-slate-900 uppercase font-mono">
-                Termógrafos & Sellos
+                Cierre, Sellos & Guía de Despacho
               </h3>
             </div>
 
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <div className="flex items-center gap-2">
-                  <Radio className="w-4 h-4 text-cyan-700" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-700" />
                   <div>
-                    <span className="text-[10px] font-mono text-slate-500 block">Termógrafo Sensitech (Punta)</span>
+                    <span className="text-[10px] font-mono text-slate-500 block">Sello Tapón (Recepción Patio)</span>
                     <strong className="text-slate-900 font-mono">
-                      {dispatch.termografo1?.numero || plan.thermographs.find(t => t.type === 'SENSITECH')?.code || 'NO REGISTRADO'}
+                      {dispatch.revisionContenedor?.numeroSelloTapon || 'PENDIENTE'}
                     </strong>
                   </div>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-cyan-100 text-cyan-900 text-[10px] font-bold font-mono">
-                  MOTOR
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                <div className="flex items-center gap-2">
-                  <Radio className="w-4 h-4 text-purple-700" />
-                  <div>
-                    <span className="text-[10px] font-mono text-slate-500 block">Termógrafo Convencional (Espejo)</span>
-                    <strong className="text-slate-900 font-mono">
-                      {dispatch.termografo2?.numero || plan.thermographs.find(t => t.type === 'CONVENCIONAL')?.code || 'NO REGISTRADO'}
-                    </strong>
-                  </div>
-                </div>
-                <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-900 text-[10px] font-bold font-mono">
-                  ESPEJO
+                <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-900 text-[10px] font-bold font-mono">
+                  PATIO
                 </span>
               </div>
 
@@ -208,6 +199,18 @@ export const DispatchDetailView: React.FC<DispatchDetailViewProps> = ({
                     <span className="text-[10px] font-mono text-slate-500 block">Sello SAG / Sello Naviera</span>
                     <strong className="text-slate-900 font-mono">
                       SAG: {dispatch.cierrePuertas?.selloSAG || 'S/S'} • NAV: {dispatch.cierrePuertas?.selloNaviera || 'S/S'}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-slate-700" />
+                  <div>
+                    <span className="text-[10px] font-mono text-slate-500 block">Guía de Despacho SII</span>
+                    <strong className="text-slate-900 font-mono">
+                      {dispatch.cierrePuertas?.guiaDespacho || dispatch.guiaSII || dispatch.guiaDespacho || 'PENDIENTE'}
                     </strong>
                   </div>
                 </div>

@@ -33,12 +33,12 @@ export const BRANDING_PRESETS: BrandingPreset[] = [
     previewBadge: 'OFICIAL'
   },
   {
-    id: 'preset-cherry-cold',
-    name: 'Frigorífico & Cerezas Export',
-    description: 'Estilo packing de alta tecnología enfocado en control térmico y cadena de frío.',
+    id: 'preset-cherry-export',
+    name: 'Consolidación & Exportación',
+    description: 'Estilo operativo de terreno enfocado en consolidación de carga y trazabilidad en andén.',
     imageUrl: 'https://images.unsplash.com/photo-1528825871115-3581a5387919?auto=format&fit=crop&w=900&q=80',
     mode: 'cover',
-    previewBadge: 'CEREZAS'
+    previewBadge: 'CONSOLIDACIÓN'
   },
   {
     id: 'preset-port-logistics',

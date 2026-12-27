@@ -288,8 +288,8 @@ export const DocumentosView: React.FC<DocumentosViewProps> = ({
           </div>
         </div>
 
-        {/* Global Actions */}
-        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+        {/* Global Actions (Maestro-Detalle Expediente Digital Único — táctil >=52px en móvil) */}
+        <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
           <button
             id="btn-nueva-carpeta"
             type="button"
@@ -297,7 +297,7 @@ export const DocumentosView: React.FC<DocumentosViewProps> = ({
               setNewFolderExportadora(selectedExportadora);
               setIsNewFolderModalOpen(true);
             }}
-            className="flex-1 sm:flex-initial h-10 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl border border-[#E2E8F0] flex items-center justify-center gap-2 transition shadow-xs cursor-pointer"
+            className="flex-1 sm:flex-initial min-h-[52px] sm:min-h-[44px] px-4 bg-slate-100 hover:bg-slate-200 text-slate-950 text-xs font-black rounded-xl border-2 border-slate-300 flex items-center justify-center gap-2 transition shadow-xs cursor-pointer"
           >
             <FolderPlus className="w-4 h-4 text-[#004DB3]" />
             <span>Nueva Carpeta</span>
@@ -307,7 +307,7 @@ export const DocumentosView: React.FC<DocumentosViewProps> = ({
             id="btn-subir-archivo"
             type="button"
             onClick={() => setIsUploadModalOpen(true)}
-            className="flex-1 sm:flex-initial h-10 px-3.5 bg-[#004DB3] hover:bg-[#003d8f] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition shadow-xs cursor-pointer"
+            className="flex-1 sm:flex-initial min-h-[52px] sm:min-h-[44px] px-4 bg-[#004DB3] hover:bg-[#003d8f] text-white text-xs font-black rounded-xl flex items-center justify-center gap-2 transition shadow-xs cursor-pointer"
           >
             <Upload className="w-4 h-4" />
             <span>Subir Archivo</span>

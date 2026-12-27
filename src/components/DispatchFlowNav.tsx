@@ -1,441 +1,271 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  FileText,
+  FilePlus2,
   Truck,
-  Box,
-  Thermometer,
-  ShieldCheck,
-  PlayCircle,
+  FileText,
+  ScanLine,
   Grid,
   Lock,
   CheckCircle2,
-  FileCheck,
-  Send,
-  FolderArchive,
-  Eye,
-  ClipboardList,
-  Wrench,
-  CheckCheck,
+  FileCheck2,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  AlertTriangle,
+  ShieldAlert,
+  Clock,
+  User,
+  X
 } from 'lucide-react';
-import { Dispatch } from '../types';
+import { Dispatch, OperationStageId, UserRole } from '../types';
+import {
+  OPERATION_STAGES,
+  evaluateAllStages,
+  canAccessStage,
+  createAuthorizedStageException,
+  buildStageMetadataUpdate
+} from '../services/workflowStageService';
 
-export type DispatchStepId =
-  | '01-instructivo'
-  | '02-transporte'
-  | '03-carga'
-  | '04-termografos'
-  | '05-contenedor'
-  | '06-inicio'
-  | '07-ubicacion'
-  | '08-cierre'
-  | '09-validacion'
-  | '10-reporte'
-  | '11-envio'
-  | '12-archivo';
+export type DispatchStepId = OperationStageId;
 
 interface DispatchFlowNavProps {
-  currentStep: DispatchStepId;
-  onSelectStep: (step: DispatchStepId) => void;
+  currentStep: OperationStageId;
+  onSelectStep: (step: OperationStageId) => void;
   dispatch: Dispatch;
-  userRole?: string;
+  userRole?: UserRole | string;
+  currentUserName?: string;
+  onAuthorizeException?: (
+    updates: Partial<Dispatch>,
+    auditAction: string,
+    auditValue: string
+  ) => void;
 }
+
+const STAGE_ICONS: Record<OperationStageId, any> = {
+  '01-crear-operacion': FilePlus2,
+  '02-recepcion-contenedor': Truck,
+  '03-instructivo': FileText,
+  '04-recepcion-pallets': ScanLine,
+  '05-carga-estiba': Grid,
+  '06-cierre-contenedor': Lock,
+  '07-validacion-documental': CheckCircle2,
+  '08-reporte-final': FileCheck2
+};
 
 export const DispatchFlowNav: React.FC<DispatchFlowNavProps> = ({
   currentStep,
   onSelectStep,
   dispatch,
-  userRole = 'ADMIN'
+  userRole = 'PRESTADOR',
+  currentUserName = 'Operador Terreno',
+  onAuthorizeException
 }) => {
-  const [isMobileStepsExpanded, setIsMobileStepsExpanded] = React.useState(false);
+  const [isMobileStepsExpanded, setIsMobileStepsExpanded] = useState(false);
+  const [blockedTarget, setBlockedTarget] = useState<{
+    targetStageId: OperationStageId;
+    blockingStageId: OperationStageId;
+    blockingStageTitle: string;
+    missingRequirements: string[];
+  } | null>(null);
+  const [exceptionReason, setExceptionReason] = useState('');
 
-  // Compute step statuses dynamically based on the dispatch state
-  const isStep01Done = Boolean(dispatch.numeroInstructivo && dispatch.exportadora);
-  const isStep02Done = Boolean(dispatch.numeroContenedor && dispatch.empresaTransporte && dispatch.nombreConductor);
-  const targetPallets = dispatch.palletsCount || dispatch.pallets?.length || 20;
-  const isStep03Done = Boolean(
-    (dispatch.requestedPallets && dispatch.requestedPallets.length > 0) ||
-    (dispatch.pallets && dispatch.pallets.filter(p => p.folio && p.folio.trim() !== '').length >= targetPallets)
-  );
-  const isStep04Done = Boolean(dispatch.termografo1?.numero && dispatch.termografo2?.numero);
-  const isStep05Done = Boolean(dispatch.revisionContenedor?.numeroSelloTapon);
-  const isStep06Done = Boolean(dispatch.inicioDespacho?.horaInicio);
-  const isStep07Done = Boolean(
-    dispatch.stowageTemplateId ||
-    (dispatch.pallets && dispatch.pallets.filter(p => p.posicion).length >= targetPallets)
-  );
-  const isStep08Done = Boolean(dispatch.cierrePuertas?.selloSAG && dispatch.cierrePuertas?.horaTermino);
-  const isStep09Done = Boolean(dispatch.finalValidationCompleted);
-  const isStep10Done = Boolean(dispatch.reportGeneratedAt || dispatch.status === 'Cerrado');
-  const isStep11Done = Boolean(dispatch.notificationsSent && dispatch.notificationsSent.length > 0);
+  const evaluations = evaluateAllStages(dispatch);
+  const currentStageIndex = OPERATION_STAGES.findIndex(s => s.id === currentStep);
+  const currentStageDef = OPERATION_STAGES[currentStageIndex] || OPERATION_STAGES[0];
+  const currentEval = evaluations[currentStep];
+  const currentMeta = dispatch.stageMetadata?.[currentStep];
 
-  // Definition of the 12 steps
-  const stepsConfig: Record<DispatchStepId, {
-    id: DispatchStepId;
-    stepNumber: string;
-    label: string;
-    icon: any;
-    status: 'completed' | 'in_progress' | 'pending';
-  }> = {
-    '01-instructivo': {
-      id: '01-instructivo',
-      stepNumber: '01',
-      label: 'Instructivo',
-      icon: FileText,
-      status: isStep01Done ? 'completed' : currentStep === '01-instructivo' ? 'in_progress' : 'pending'
-    },
-    '02-transporte': {
-      id: '02-transporte',
-      stepNumber: '02',
-      label: 'Transporte',
-      icon: Truck,
-      status: isStep02Done ? 'completed' : currentStep === '02-transporte' ? 'in_progress' : 'pending'
-    },
-    '03-carga': {
-      id: '03-carga',
-      stepNumber: '03',
-      label: 'Carga Solicitada',
-      icon: Box,
-      status: isStep03Done ? 'completed' : currentStep === '03-carga' ? 'in_progress' : 'pending'
-    },
-    '04-termografos': {
-      id: '04-termografos',
-      stepNumber: '04',
-      label: 'Termógrafos',
-      icon: Thermometer,
-      status: isStep04Done ? 'completed' : currentStep === '04-termografos' ? 'in_progress' : 'pending'
-    },
-    '05-contenedor': {
-      id: '05-contenedor',
-      stepNumber: '05',
-      label: 'Revisión Contenedor',
-      icon: ShieldCheck,
-      status: isStep05Done ? 'completed' : currentStep === '05-contenedor' ? 'in_progress' : 'pending'
-    },
-    '06-inicio': {
-      id: '06-inicio',
-      stepNumber: '06',
-      label: 'Inicio Andén',
-      icon: PlayCircle,
-      status: isStep06Done ? 'completed' : currentStep === '06-inicio' ? 'in_progress' : 'pending'
-    },
-    '07-ubicacion': {
-      id: '07-ubicacion',
-      stepNumber: '07',
-      label: 'Estiba en Terreno',
-      icon: Grid,
-      status: isStep07Done ? 'completed' : currentStep === '07-ubicacion' ? 'in_progress' : 'pending'
-    },
-    '08-cierre': {
-      id: '08-cierre',
-      stepNumber: '08',
-      label: 'Cierre de Puertas',
-      icon: Lock,
-      status: isStep08Done ? 'completed' : currentStep === '08-cierre' ? 'in_progress' : 'pending'
-    },
-    '09-validacion': {
-      id: '09-validacion',
-      stepNumber: '09',
-      label: 'Validación',
-      icon: CheckCircle2,
-      status: isStep09Done ? 'completed' : currentStep === '09-validacion' ? 'in_progress' : 'pending'
-    },
-    '10-reporte': {
-      id: '10-reporte',
-      stepNumber: '10',
-      label: 'Reporte PDF',
-      icon: FileCheck,
-      status: isStep10Done ? 'completed' : currentStep === '10-reporte' ? 'in_progress' : 'pending'
-    },
-    '11-envio': {
-      id: '11-envio',
-      stepNumber: '11',
-      label: 'Envío Notificación',
-      icon: Send,
-      status: isStep11Done ? 'completed' : currentStep === '11-envio' ? 'in_progress' : 'pending'
-    },
-    '12-archivo': {
-      id: '12-archivo',
-      stepNumber: '12',
-      label: 'Archivo Documental',
-      icon: FolderArchive,
-      status: 'completed'
+  const completedCount = OPERATION_STAGES.filter(
+    s => evaluations[s.id].status === 'COMPLETADA' || evaluations[s.id].status === 'EXCEPCION_AUTORIZADA'
+  ).length;
+  const globalPercent = Math.round((completedCount / OPERATION_STAGES.length) * 100);
+
+  const handleStageClick = (targetId: OperationStageId) => {
+    const targetIdx = OPERATION_STAGES.findIndex(s => s.id === targetId);
+    // Always allow going back or staying on current step
+    if (targetIdx <= currentStageIndex) {
+      onSelectStep(targetId);
+      setIsMobileStepsExpanded(false);
+      return;
+    }
+
+    const access = canAccessStage(dispatch, targetId);
+    if (access.allowed) {
+      onSelectStep(targetId);
+      setIsMobileStepsExpanded(false);
+    } else if (access.blockingStage) {
+      setBlockedTarget({
+        targetStageId: targetId,
+        blockingStageId: access.blockingStage.id,
+        blockingStageTitle: `${access.blockingStage.code}. ${access.blockingStage.title}`,
+        missingRequirements: access.blockingRequirements
+      });
+      setExceptionReason('');
     }
   };
 
-  // 12-Step Operational Groups for Terreno & Andén
-  const groups = [
-    {
-      title: '1. PREPARACIÓN Y ASIGNACIÓN EN ANDÉN',
-      icon: ClipboardList,
-      color: 'text-blue-700',
-      stepIds: ['01-instructivo', '02-transporte', '03-carga'] as DispatchStepId[]
-    },
-    {
-      title: '2. CONTROL TÉRMICO Y CONTENEDOR',
-      icon: Wrench,
-      color: 'text-indigo-700',
-      stepIds: ['04-termografos', '05-contenedor'] as DispatchStepId[]
-    },
-    {
-      title: '3. CARGA FÍSICA Y ESTIBA EN ANDÉN',
-      icon: PlayCircle,
-      color: 'text-emerald-700',
-      stepIds: ['06-inicio', '07-ubicacion', '08-cierre'] as DispatchStepId[]
-    },
-    {
-      title: '4. VALIDACIÓN, REPORTE Y ARCHIVO',
-      icon: CheckCheck,
-      color: 'text-purple-700',
-      stepIds: ['09-validacion', '10-reporte', '11-envio', '12-archivo'] as DispatchStepId[]
+  const handleConfirmException = () => {
+    if (!blockedTarget || !onAuthorizeException) return;
+    if (exceptionReason.trim().length < 8) {
+      alert('Ingrese una justificación clara (mínimo 8 caracteres) para auditar la excepción.');
+      return;
     }
-  ];
 
-  const renderStepButton = (id: DispatchStepId) => {
-    const s = stepsConfig[id];
-    if (!s) return null;
-    const Icon = s.icon;
-    const isSelected = currentStep === s.id;
-
-    return (
-      <button
-        key={s.id}
-        id={`flow-step-${s.id}`}
-        type="button"
-        onClick={() => onSelectStep(s.id)}
-        className={`p-2 rounded-xl text-left transition flex flex-col justify-between relative group border cursor-pointer ${
-          isSelected
-            ? 'bg-[#004DB3] border-[#004DB3] text-white shadow-sm ring-2 ring-[#004DB3]/20'
-            : s.status === 'completed'
-            ? 'bg-emerald-50/60 border-emerald-300/80 hover:bg-emerald-100/70 text-slate-800'
-            : s.status === 'in_progress'
-            ? 'bg-amber-50/80 border-amber-300 hover:bg-amber-100 text-slate-800'
-            : 'bg-white border-slate-200 hover:bg-slate-100 hover:border-[#A8B5C4] text-slate-700'
-        }`}
-      >
-        <div className="flex items-center justify-between mb-1">
-          <span
-            className={`text-[10px] font-mono font-bold ${
-              isSelected ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-800'
-            }`}
-          >
-            {s.stepNumber}
-          </span>
-          <div
-            className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] border ${
-              isSelected
-                ? 'bg-white/20 border-white/40 text-white'
-                : s.status === 'completed'
-                ? 'bg-[#6DB300]/20 text-[#3d6600] border-[#6DB300]/40'
-                : s.status === 'in_progress'
-                ? 'bg-amber-500/20 text-amber-700 border-amber-400'
-                : 'bg-slate-100 text-slate-400 border-slate-300'
-            }`}
-          >
-            {s.status === 'completed' ? (
-              <CheckCircle2 className={`w-3 h-3 ${isSelected ? 'text-white' : 'text-[#6DB300]'}`} />
-            ) : s.status === 'in_progress' ? (
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-            ) : (
-              <span className="w-1 h-1 rounded-full bg-slate-400" />
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <Icon
-            className={`w-3.5 h-3.5 shrink-0 ${
-              isSelected
-                ? 'text-[#00A6FF]'
-                : s.status === 'completed'
-                ? 'text-[#6DB300]'
-                : 'text-slate-500'
-            }`}
-          />
-          <span
-            className={`text-[11px] font-semibold leading-tight truncate ${
-              isSelected ? 'text-white font-bold' : 'text-slate-800'
-            }`}
-            title={s.label}
-          >
-            {s.label}
-          </span>
-        </div>
-      </button>
+    const roleCast: UserRole = userRole === 'ADMIN' ? 'ADMIN' : userRole === 'CLIENTE' ? 'CLIENTE' : 'PRESTADOR';
+    const exception = createAuthorizedStageException(
+      blockedTarget.blockingStageId,
+      exceptionReason.trim(),
+      currentUserName,
+      roleCast,
+      blockedTarget.missingRequirements
     );
+
+    const metaUpdate = buildStageMetadataUpdate(
+      dispatch,
+      blockedTarget.blockingStageId,
+      currentUserName,
+      exception
+    );
+
+    onAuthorizeException(
+      metaUpdate,
+      'EXCEPCION_ETAPA_AUTORIZADA',
+      `Excepción autorizada en ${blockedTarget.blockingStageTitle} por ${currentUserName}: ${exceptionReason.trim()} (Requisitos omitidos: ${blockedTarget.missingRequirements.join(', ')})`
+    );
+
+    const nextStage = blockedTarget.targetStageId;
+    setBlockedTarget(null);
+    setExceptionReason('');
+    onSelectStep(nextStage);
+    setIsMobileStepsExpanded(false);
   };
-
-  const allStepsList: DispatchStepId[] = [
-    '01-instructivo',
-    '02-transporte',
-    '03-carga',
-    '04-termografos',
-    '05-contenedor',
-    '06-inicio',
-    '07-ubicacion',
-    '08-cierre',
-    '09-validacion',
-    '10-reporte',
-    '11-envio',
-    '12-archivo'
-  ];
-
-  const currentStepIndex = allStepsList.indexOf(currentStep);
-  const currentStepConfig = stepsConfig[currentStep];
 
   return (
     <div className="bg-white border border-[#E2E8F0] rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-xs print:hidden dispatch-flow-nav space-y-3 sm:space-y-4">
-      {/* 1. MOBILE FICHA ÚNICA & PROGRESS (< md) */}
+      {/* 1. MOBILE COMPACT HEADER & 8-STAGE ACCORDION (< md) */}
       <div className="md:hidden space-y-3">
-        {/* HEADER: Correlativo + Estado */}
         <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[#E2E8F0]">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xl font-mono font-black text-[#004DB3] tracking-tight">
-                {dispatch.correlativo || 'D.0000'}
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-lg font-mono font-black text-[#004DB3] tracking-tight">
+                {dispatch.correlativo || 'OPERACIÓN'}
               </span>
-              <span className="text-xs font-bold text-[#1F2937]">
-                {dispatch.speciesName || 'Cereza'}
+              <span className="text-xs font-bold text-[#1F2937] truncate">
+                {dispatch.speciesName || 'Consolidación'}
               </span>
             </div>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              {dispatch.exportadora || 'Exportadora X'} · {dispatch.plantName || 'Planta Curicó'} · {dispatch.fechaDespacho || '2026-03-30'}
+            <p className="text-xs text-[#64748B] mt-0.5 truncate">
+              {dispatch.exportadora || 'Sin exportadora'} · {dispatch.plantName || 'Sin planta'}
             </p>
           </div>
 
-          <div>
-            {dispatch.status === 'Cerrado' || dispatch.status === 'Validado' ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                <span>CERRADO</span>
-              </span>
-            ) : dispatch.status === 'En proceso' ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
-                <span>EN PROCESO</span>
-              </span>
-            ) : dispatch.status === 'Con alerta' ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse" />
-                <span>CON ALERTA</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                <span>PROGRAMADO</span>
-              </span>
-            )}
-          </div>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-blue-50 text-[#004DB3] border border-blue-200 shrink-0">
+            {completedCount}/8 ({globalPercent}%)
+          </span>
         </div>
 
-        {/* RESUMEN */}
-        <div className="grid grid-cols-2 gap-2 text-xs bg-[#F5F7FA] p-2.5 rounded-xl border border-[#E2E8F0]">
+        {/* Summary strip (High contrast sunlight + tabular numerals) */}
+        <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border-2 border-slate-300">
           <div>
-            <span className="text-[10px] font-mono text-[#64748B] block">Pallets</span>
-            <span className="font-bold text-[#1F2937]">
-              {dispatch.palletsCount || 20} pallets
+            <span className="text-[11px] font-mono font-bold text-slate-600 block">Contenedor</span>
+            <span className="font-mono tabular-field text-sm font-black text-slate-950 truncate block">
+              {dispatch.numeroContenedor || 'Pendiente patio'}
             </span>
           </div>
           <div>
-            <span className="text-[10px] font-mono text-[#64748B] block">Cajas</span>
-            <span className="font-bold text-[#1F2937]">
-              {dispatch.totalBoxes || 480} cajas
-            </span>
-          </div>
-          <div>
-            <span className="text-[10px] font-mono text-[#64748B] block">Contenedor</span>
-            <span className="font-mono font-bold text-[#1F2937] truncate block">
-              {dispatch.numeroContenedor || 'Pendiente'}
-            </span>
-          </div>
-          <div>
-            <span className="text-[10px] font-mono text-[#64748B] block">Transporte</span>
-            <span className="text-[#1F2937] font-medium truncate block">
-              {dispatch.empresaTransporte || dispatch.patenteCamion || '-'}
+            <span className="text-[11px] font-mono font-bold text-slate-600 block">Instructivo</span>
+            <span className="font-mono tabular-field text-sm font-black text-slate-950 truncate block">
+              {dispatch.numeroInstructivo || 'Sin asignar'}
             </span>
           </div>
         </div>
 
-        {/* PROGRESO: Active Step Bar & 12 Pasos Compact Vertical List */}
+        {/* Progress Bar */}
+        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-[#004DB3] transition-all duration-300"
+            style={{ width: `${globalPercent}%` }}
+          />
+        </div>
+
+        {/* Active Stage Trigger */}
         <div className="border border-[#E2E8F0] rounded-xl overflow-hidden bg-white">
           <button
             type="button"
             onClick={() => setIsMobileStepsExpanded(prev => !prev)}
-            className="w-full p-2.5 bg-blue-50/70 border-b border-[#E2E8F0] flex items-center justify-between cursor-pointer active:bg-blue-100/70 transition"
+            className="w-full p-3 bg-blue-50/70 flex items-center justify-between cursor-pointer active:bg-blue-100/70 transition min-h-[52px]"
           >
-            <div className="flex items-center gap-2 text-left">
-              <span className="w-6 h-6 rounded-lg bg-[#004DB3] text-white flex items-center justify-center text-[10px] font-mono font-black shrink-0">
-                {currentStepConfig?.stepNumber || '01'}
+            <div className="flex items-center gap-2.5 text-left min-w-0">
+              <span className="w-8 h-8 rounded-xl bg-[#004DB3] text-white flex items-center justify-center text-xs font-mono font-black shrink-0">
+                {currentStageDef.code}
               </span>
-              <div>
+              <div className="min-w-0">
                 <span className="text-[10px] font-mono font-bold text-[#64748B] uppercase block leading-none">
-                  Paso {currentStepIndex + 1} de {allStepsList.length}
+                  Etapa {currentStageDef.order} de 8
                 </span>
-                <span className="text-xs font-bold text-[#004DB3] leading-tight block mt-0.5">
-                  {currentStepConfig?.label}
+                <span className="text-xs font-bold text-[#004DB3] leading-tight block mt-0.5 truncate">
+                  {currentStageDef.title}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-1 text-[11px] font-semibold text-[#004DB3]">
-              <span>{isMobileStepsExpanded ? 'Ocultar' : '12 pasos'}</span>
+            <div className="flex items-center gap-1 text-xs font-bold text-[#004DB3] shrink-0 ml-2">
+              <span>{isMobileStepsExpanded ? 'Cerrar' : '8 etapas'}</span>
               {isMobileStepsExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </div>
           </button>
 
-          {/* Collapsible 12-Step Compact Vertical List */}
           {isMobileStepsExpanded && (
-            <div className="p-1.5 space-y-0.5 divide-y divide-[#E2E8F0]/60 max-h-[280px] overflow-y-auto">
-              {allStepsList.map((stepId) => {
-                const s = stepsConfig[stepId];
-                if (!s) return null;
-                const isSelected = currentStep === s.id;
-                const isDone = s.status === 'completed';
-                const inProgress = s.status === 'in_progress';
+            <div className="p-2.5 space-y-2 max-h-[380px] overflow-y-auto border-t-2 border-slate-200">
+              {OPERATION_STAGES.map(stage => {
+                const ev = evaluations[stage.id];
+                const access = canAccessStage(dispatch, stage.id);
+                const isSelected = currentStep === stage.id;
+                const isLocked = !access.allowed && stage.order > currentStageDef.order;
 
                 return (
                   <button
-                    key={s.id}
+                    key={stage.id}
                     type="button"
-                    onClick={() => {
-                      onSelectStep(s.id);
-                      setIsMobileStepsExpanded(false);
-                    }}
-                    className={`w-full flex items-center justify-between py-2 px-2.5 rounded-lg text-left transition ${
+                    onClick={() => handleStageClick(stage.id)}
+                    className={`w-full flex items-center justify-between py-2.5 px-3.5 rounded-xl text-left transition min-h-[52px] border-2 ${
                       isSelected
-                        ? 'bg-[#004DB3] text-white font-bold shadow-xs'
-                        : isDone
-                        ? 'text-[#1F2937] hover:bg-slate-50'
-                        : inProgress
-                        ? 'bg-amber-50 text-amber-900 font-semibold'
-                        : 'text-[#64748B] hover:bg-slate-50'
+                        ? 'bg-[#004DB3] text-white border-[#003d8f] font-black shadow-xs'
+                        : ev.status === 'COMPLETADA'
+                        ? 'bg-emerald-50 text-emerald-950 border-emerald-400 font-bold'
+                        : ev.status === 'EXCEPCION_AUTORIZADA'
+                        ? 'bg-amber-50 text-amber-950 border-amber-500 font-bold'
+                        : isLocked
+                        ? 'bg-slate-100 text-slate-500 border-slate-300'
+                        : 'bg-white text-slate-950 border-slate-300 font-bold'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      {isDone ? (
-                        <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold shrink-0">
-                          ✓
-                        </span>
-                      ) : isSelected || inProgress ? (
-                        <span className="w-4 h-4 text-amber-500 flex items-center justify-center font-bold text-sm shrink-0">
-                          ●
-                        </span>
-                      ) : (
-                        <span className="w-4 h-4 text-slate-300 flex items-center justify-center font-bold shrink-0">
-                          ○
-                        </span>
-                      )}
-                      <span className="text-xs truncate">
-                        {s.stepNumber} {s.label}
-                      </span>
+                      <span className="text-sm font-mono tabular-field font-black shrink-0">{stage.code}</span>
+                      <span className="text-sm truncate">{stage.title}</span>
                     </div>
 
-                    {isSelected && (
-                      <span className="text-[10px] font-mono uppercase bg-white/20 px-1.5 py-0.5 rounded">
-                        ACTUAL
-                      </span>
-                    )}
+                    <div className="shrink-0 ml-2 flex items-center gap-1">
+                      {ev.status === 'COMPLETADA' ? (
+                        <>
+                          <CheckCircle2 className={`w-4 h-4 ${isSelected ? 'text-white' : 'text-emerald-700'}`} />
+                          <span className={`text-[10px] font-mono font-black ${isSelected ? 'text-white' : 'text-emerald-800'}`}>OK</span>
+                        </>
+                      ) : ev.status === 'EXCEPCION_AUTORIZADA' ? (
+                        <>
+                          <AlertTriangle className={`w-4 h-4 ${isSelected ? 'text-amber-200' : 'text-amber-700'}`} />
+                          <span className={`text-[10px] font-mono font-black ${isSelected ? 'text-amber-200' : 'text-amber-900'}`}>EXC</span>
+                        </>
+                      ) : isLocked ? (
+                        <>
+                          <Lock className="w-4 h-4 text-slate-500" />
+                          <span className="text-[10px] font-mono font-bold text-slate-600">BLOQ</span>
+                        </>
+                      ) : (
+                        <span className={`text-xs font-mono tabular-field font-black ${isSelected ? 'text-blue-100' : 'text-slate-700'}`}>
+                          {ev.progressPercent}%
+                        </span>
+                      )}
+                    </div>
                   </button>
                 );
               })}
@@ -444,32 +274,42 @@ export const DispatchFlowNav: React.FC<DispatchFlowNavProps> = ({
         </div>
       </div>
 
-      {/* 2. DESKTOP FICHA & GROUPED NAVIGATION (>= md) */}
-      <div className="hidden md:block space-y-4">
-        {/* Top Registration info */}
+      {/* 2. TABLET & DESKTOP 8-STAGE HEADER + STEPPER (>= md) */}
+      <div className="hidden md:block space-y-3.5">
+        {/* Top Operation Summary */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
           <div className="flex items-center gap-3">
-            <span className="px-2.5 py-1 rounded-xl bg-[#004DB3]/10 text-[#004DB3] border border-[#004DB3]/30 font-mono text-xs font-black">
-              {dispatch.correlativo}
+            <span className="px-3 py-1.5 rounded-xl bg-[#004DB3]/10 text-[#004DB3] border border-[#004DB3]/30 font-mono text-xs font-black">
+              {dispatch.correlativo || 'PENDIENTE'}
             </span>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-slate-900 font-bold text-sm sm:text-base tracking-tight font-mono">
-                  {dispatch.registrationName}
+                  {dispatch.registrationName || `OP-${dispatch.numeroInstructivo || 'NUEVA'}`}
                 </h2>
+                <span className="text-[11px] font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                  {completedCount} / 8 Etapas ({globalPercent}%)
+                </span>
               </div>
               <p className="text-xs text-slate-600">
-                {dispatch.exportadora} • Contenedor:{' '}
+                {dispatch.exportadora || 'Sin Exportadora'} • Planta: <strong>{dispatch.plantName || 'Pendiente'}</strong> • Contenedor:{' '}
                 <span className="text-slate-900 font-mono font-bold">
-                  {dispatch.numeroContenedor || 'Pendiente'}
-                </span>{' '}
-                • {dispatch.palletsCount} Pallets ({dispatch.pallets?.length || dispatch.requestedPallets?.length || 0} informados)
+                  {dispatch.numeroContenedor || 'Pendiente en patio'}
+                </span>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-600">Estado:</span>
+          <div className="flex items-center gap-3 text-xs">
+            {currentMeta && (
+              <div className="hidden xl:flex items-center gap-2 text-[11px] text-slate-500 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                <User className="w-3.5 h-3.5 text-[#004DB3]" />
+                <span>{currentMeta.updatedBy}</span>
+                <span>·</span>
+                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                <span className="font-mono">{currentMeta.updatedAt.replace('T', ' ').substring(0, 16)}</span>
+              </div>
+            )}
             <span
               className={`px-3 py-1 rounded-full text-xs font-bold font-mono ${
                 dispatch.status === 'Cerrado' || dispatch.status === 'Validado'
@@ -484,26 +324,187 @@ export const DispatchFlowNav: React.FC<DispatchFlowNavProps> = ({
           </div>
         </div>
 
-        {/* Visually Grouped Navigation (Section 17) */}
-        <div className="space-y-3">
-          {groups.map((grp, idx) => {
-            const GroupIcon = grp.icon;
+        {/* 8 Consecutive Stages Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2">
+          {OPERATION_STAGES.map(stage => {
+            const Icon = STAGE_ICONS[stage.id];
+            const ev = evaluations[stage.id];
+            const access = canAccessStage(dispatch, stage.id);
+            const isSelected = currentStep === stage.id;
+            const isLocked = !access.allowed && stage.order > currentStageDef.order;
+
             return (
-              <div key={idx} className="bg-slate-50/70 p-2.5 rounded-2xl border border-[#E2E8F0] space-y-2">
-                <div className="flex items-center gap-1.5 px-1">
-                  <GroupIcon className={`w-3.5 h-3.5 ${grp.color}`} />
-                  <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${grp.color}`}>
-                    {grp.title}
+              <button
+                key={stage.id}
+                id={`flow-step-${stage.id}`}
+                type="button"
+                onClick={() => handleStageClick(stage.id)}
+                title={
+                  isLocked
+                    ? `Bloqueado: complete requisitos previos (${access.blockingStage?.code}. ${access.blockingStage?.shortTitle})`
+                    : stage.description
+                }
+                className={`p-2.5 rounded-xl text-left transition flex flex-col justify-between relative group border min-h-[76px] cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#004DB3] border-[#004DB3] text-white shadow-md ring-2 ring-[#004DB3]/25'
+                    : ev.status === 'COMPLETADA'
+                    ? 'bg-emerald-50/70 border-emerald-300 hover:bg-emerald-100/70 text-slate-900'
+                    : ev.status === 'EXCEPCION_AUTORIZADA'
+                    ? 'bg-amber-50/80 border-amber-400 hover:bg-amber-100 text-slate-900'
+                    : isLocked
+                    ? 'bg-slate-50 border-slate-200 text-slate-400 hover:border-amber-300'
+                    : 'bg-white border-slate-200 hover:bg-slate-50 hover:border-[#004DB3]/50 text-slate-800'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <span
+                    className={`text-[11px] font-mono font-black ${
+                      isSelected ? 'text-blue-100' : isLocked ? 'text-slate-400' : 'text-[#004DB3]'
+                    }`}
+                  >
+                    {stage.code}
+                  </span>
+
+                  <div className="flex items-center gap-1">
+                    {ev.status === 'COMPLETADA' ? (
+                      <CheckCircle2 className={`w-4 h-4 ${isSelected ? 'text-white' : 'text-emerald-600'}`} />
+                    ) : ev.status === 'EXCEPCION_AUTORIZADA' ? (
+                      <AlertTriangle className={`w-4 h-4 ${isSelected ? 'text-amber-200' : 'text-amber-600'}`} />
+                    ) : isLocked ? (
+                      <Lock className="w-3.5 h-3.5 text-slate-400" />
+                    ) : (
+                      <span
+                        className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                          isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {ev.progressPercent}%
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <Icon
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isSelected
+                        ? 'text-[#00A6FF]'
+                        : ev.status === 'COMPLETADA'
+                        ? 'text-emerald-600'
+                        : isLocked
+                        ? 'text-slate-400'
+                        : 'text-slate-600'
+                    }`}
+                  />
+                  <span
+                    className={`text-[11px] font-bold leading-tight line-clamp-2 ${
+                      isSelected ? 'text-white' : isLocked ? 'text-slate-500' : 'text-slate-800'
+                    }`}
+                  >
+                    {stage.shortTitle}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4 gap-1.5">
-                  {grp.stepIds.map(stepId => renderStepButton(stepId))}
-                </div>
-              </div>
+              </button>
             );
           })}
         </div>
+
+        {/* Active Stage Mandatory Requirements Bar (if incomplete) */}
+        {currentEval && !currentEval.isComplete && (
+          <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+            <div className="flex items-center gap-2 flex-wrap">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <strong className="font-bold">Requisitos pendientes en Etapa {currentStageDef.code}:</strong>
+              <span className="text-amber-800">{currentEval.missingRequirements.join(' · ')}</span>
+            </div>
+            {currentEval.hasAuthorizedException && (
+              <span className="px-2 py-0.5 bg-amber-200 text-amber-950 rounded-full text-[10px] font-mono font-bold">
+                EXCEPCIÓN AUTORIZADA Y AUDITADA
+              </span>
+            )}
+          </div>
+        )}
       </div>
+
+      {/* MODAL: BLOQUEO DE AVANCE Y EXCEPCIÓN AUTORIZADA AUDITADA */}
+      {blockedTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 bg-amber-600 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <ShieldAlert className="w-5 h-5" />
+                <div>
+                  <h3 className="text-sm font-black uppercase">Avance Bloqueado — Requisitos Pendientes</h3>
+                  <p className="text-[11px] text-amber-100">Control estricto de flujo operacional ZAFIRO 2.0</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBlockedTarget(null)}
+                className="p-1.5 rounded-lg hover:bg-white/20 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs text-slate-700">
+              <p>
+                No es posible avanzar mientras la etapa{' '}
+                <strong className="text-slate-900">{blockedTarget.blockingStageTitle}</strong> mantenga requisitos
+                obligatorios pendientes:
+              </p>
+
+              <ul className="space-y-1.5 bg-rose-50 border border-rose-200 rounded-xl p-3 text-rose-900">
+                {blockedTarget.missingRequirements.map((req, idx) => (
+                  <li key={idx} className="flex items-center gap-2 font-semibold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0" />
+                    <span>{req}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const goStage = blockedTarget.blockingStageId;
+                    setBlockedTarget(null);
+                    onSelectStep(goStage);
+                  }}
+                  className="flex-1 py-2.5 px-4 bg-[#004DB3] hover:bg-[#003d8f] text-white font-bold rounded-xl transition cursor-pointer"
+                >
+                  Ir a completar {blockedTarget.blockingStageTitle}
+                </button>
+              </div>
+
+              {/* Excepción autorizada y auditada (solo ADMIN o Supervisor autorizado) */}
+              {onAuthorizeException && (userRole === 'ADMIN' || userRole === 'PRESTADOR') && (
+                <div className="pt-3 border-t border-slate-200 space-y-2.5">
+                  <div className="flex items-center gap-2 text-amber-800 font-bold">
+                    <AlertTriangle className="w-4 h-4 text-amber-600" />
+                    <span>Excepción Autorizada y Auditada (Supervisor / Admin)</span>
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={exceptionReason}
+                    onChange={e => setExceptionReason(e.target.value)}
+                    placeholder="Indique el motivo operacional que justifica avanzar con requisitos pendientes (quedará registrado en la bitácora de auditoría)..."
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-amber-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={exceptionReason.trim().length < 8}
+                    onClick={handleConfirmException}
+                    className="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-700 disabled:bg-slate-200 text-white disabled:text-slate-400 font-bold rounded-xl transition cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    Autorizar Excepción Auditada y Continuar
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -32,7 +32,7 @@ export interface ContainerRestrictedZone {
   y: number; // longitudinal position along container length in meters
   width: number; // width in meters
   length: number; // length in meters
-  reason: string; // e.g. 'zona técnica', 'equipo de frío', 'espacio no utilizable', 'zona de seguridad'
+  reason: string; // e.g. 'zona técnica', 'deflector estructural', 'espacio no utilizable', 'zona de seguridad'
   active: boolean;
   createdAt?: string;
   updatedAt?: string;

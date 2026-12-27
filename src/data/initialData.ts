@@ -3,7 +3,7 @@ import { Dispatch, PackagingCodeMaster, WhatsAppContact, AlertItem, UserAccount 
 export const INITIAL_PACKAGING_CODES: PackagingCodeMaster[] = [
   { id: 'pkg-123', codigo: '123', nombreEtiqueta: 'Caja 5 kg', kilosNeto: 5.0, especieRecomendada: 'CEREZAS', descripcion: 'Formato estándar exportación Asia' },
   { id: 'pkg-204', codigo: '204', nombreEtiqueta: 'Caja 2.5 kg Cerezos', kilosNeto: 2.5, especieRecomendada: 'CEREZAS', descripcion: 'Embalaje premium retail' },
-  { id: 'pkg-301', codigo: '301', nombreEtiqueta: 'Master 8.2 kg', kilosNeto: 8.2, especieRecomendada: 'ARÁNDANOS', descripcion: 'Caja granel atmósfera controlada' },
+  { id: 'pkg-301', codigo: '301', nombreEtiqueta: 'Master 8.2 kg', kilosNeto: 8.2, especieRecomendada: 'ARÁNDANOS', descripcion: 'Caja granel exportación' },
   { id: 'pkg-410', codigo: '410', nombreEtiqueta: 'Clamshell 10x500g', kilosNeto: 5.0, especieRecomendada: 'ARÁNDANOS', descripcion: 'Pre-empaque directo supermercado' },
   { id: 'pkg-502', codigo: '502', nombreEtiqueta: 'Caja 9 kg Uva de Mesa', kilosNeto: 9.0, especieRecomendada: 'UVAS', descripcion: 'Estándar palletizado marítimo' },
   { id: 'pkg-615', codigo: '615', nombreEtiqueta: 'Caja 4 kg Nectarines', kilosNeto: 4.0, especieRecomendada: 'CAROZOS', descripcion: 'Embalaje especial con alveolo' }
@@ -13,7 +13,7 @@ export const INITIAL_WHATSAPP_CONTACTS: WhatsAppContact[] = [
   {
     id: 'ct-1',
     nombre: 'Gonzalo Morales',
-    cargo: 'Jefe de Operaciones y Frigorífico',
+    cargo: 'Jefe de Operaciones y Despacho',
     empresa: 'Exportadora San Francisco S.A.',
     numeroWhatsApp: '+56987654321',
     tipoAlerta: 'TODAS',
@@ -79,6 +79,12 @@ const samplePalletsD0007 = Array.from({ length: 20 }, (_, idx) => {
     cajas: 160,
     temperatura: temps[idx],
     fotoTemperaturaUrl: 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=400&auto=format&fit=crop&q=80',
+    temperaturaPulpaOperador: 'Cristian Araya (HE Servicios)',
+    temperaturaPulpaFechaHora: '2025-11-13 15:15:20',
+    estadoFisicoPallet: 'OPTIMO' as const,
+    recibidoEnAnden: true,
+    recibidoEnAndenAt: '2025-11-13 15:15:20',
+    recibidoPor: 'Cristian Araya (HE Servicios)',
     fotoPalletUrl: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=400&auto=format&fit=crop&q=80',
     posicion: (idx < 14 ? (idx % 2 === 0 ? 'PUNTA' : 'ESPEJO') : undefined) as 'PUNTA' | 'ESPEJO' | undefined,
     clientAssigned: true,
@@ -139,19 +145,17 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
     observacionesTransporte: 'Camión verificado en portería, contenedor operativo.',
     transporteConfirmadoTerreno: true,
 
-    // 03 Carga (En proceso: 8 de 20 pallets escaneados)
+    // Etapa 04: Recepción de pallets en andén (8 de 20 pallets escaneados)
     pallets: samplePalletsD0007.slice(0, 20).map((p, idx) => ({
       ...p,
       cajas: 24, // 20 * 24 = 480 cajas
       especie: 'CEREZAS',
       folio: idx < 8 ? p.folio : '',
-      temperatura: idx < 8 ? p.temperatura : 0,
+      temperatura: idx < 8 ? p.temperatura : undefined,
+      recibidoEnAnden: idx < 8,
       posicion: idx < 8 ? (idx % 2 === 0 ? 'PUNTA' : 'ESPEJO') : undefined,
       physicallyScanned: idx < 8
     })),
-
-    // 04 Termógrafos (Pendiente)
-    // 05 Contenedor (Pendiente)
 
     // Estiba
     stowageTemplateId: 'template-20p-v3',
@@ -198,9 +202,9 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
       {
         id: 'aud-0025-1',
         timestamp: '2026-09-20 10:15:00',
-        user: 'Sensor Andén',
-        action: 'ALERTA: Temperatura pallet #03 supera umbral recomendado (+2.4°C)',
-        newValue: 'Pendiente estabilización térmica'
+        user: 'Operador Andén',
+        action: 'ALERTA: Temperatura de pulpa pallet #03 supera rango objetivo (+2.4°C)',
+        newValue: 'Medición registrada con evidencia en recepción de andén'
       },
       {
         id: 'aud-0025-2',
@@ -261,40 +265,29 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
     // 03 Carga
     pallets: samplePalletsD0007,
 
-    // 04 Termógrafos
-    termografo1: {
-      numero: 'CDAP7058',
-      folioAsociado: '8000000236',
-      fotoUrl: 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=600&auto=format&fit=crop&q=80',
-      fechaHora: '13-11-2025 15:10:00'
-    },
-    termografo2: {
-      numero: 'CDAP7059',
-      folioAsociado: '8000000236',
-      fotoUrl: 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=600&auto=format&fit=crop&q=80',
-      fechaHora: '13-11-2025 15:12:00'
-    },
+    // Evidencias operacionales
     fotoEtiquetaUrl: 'https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=600&auto=format&fit=crop&q=80',
     fotoEstibaUrl: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=600&auto=format&fit=crop&q=80',
 
-    // 05 Revisión Contenedor
+    // Revisión Contenedor en Patio
     revisionContenedor: {
       horaIngreso: '14:40:00',
       fotoFrenteCamionUrl: 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?w=600&auto=format&fit=crop&q=80',
       numeroSelloTapon: 'HLBU-991',
       fotoSelloTaponUrl: 'https://images.unsplash.com/photo-1587293852726-70cdb56c2866?w=600&auto=format&fit=crop&q=80',
-      fotoSeteoUrl: 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=600&auto=format&fit=crop&q=80',
       fotoPlacaAnoUrl: 'https://images.unsplash.com/photo-1587293852726-70cdb56c2866?w=600&auto=format&fit=crop&q=80',
       fotoTraseraCtnUrl: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=600&auto=format&fit=crop&q=80',
+      fotoContenedorAbiertoUrl: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=600&auto=format&fit=crop&q=80',
       unidadPresentaDanos: false,
+      ctnPresentaMalOlor: false,
+      unidadSeEncuentraLimpia: true,
       tara: '4.480 kg',
       fecha: '13-11-2025'
     },
 
-    // 06 Inicio Despacho
+    // Inicio de Consolidación
     inicioDespacho: {
       horaInicio: '13-11-2025 14:55:00',
-      preEnfriado: true,
       ctnPresentaMalOlor: false,
       unidadSeEncuentraLimpia: true,
       fotoContenedorAbiertoUrl: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=600&auto=format&fit=crop&q=80'
@@ -333,8 +326,7 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
       cargaAsignada: true,
       palletsRegistrados: true,
       foliosValidados: true,
-      temperaturasRegistradas: true,
-      termografosRegistrados: true,
+      temperaturasPulpaRegistradas: true,
       revisionContenedorRealizada: true,
       inicioRegistrado: true,
       ubicacionPalletsRegistrada: false,
@@ -367,8 +359,8 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
         id: 'aud-3',
         timestamp: '2026-09-12 11:15:30',
         user: 'Cristian Araya (HE Servicios)',
-        action: 'Inicio de Despacho',
-        newValue: 'Pre-enfriado OK, Unidad limpia'
+        action: 'Inicio de Operación en Andén',
+        newValue: 'Contenedor verificado, unidad limpia y sin malos olores'
       }
     ]
   },
@@ -412,30 +404,19 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
       folio: `80000000${10 + i}`,
       posicion: (i % 2 === 0 ? 'PUNTA' : 'ESPEJO') as 'PUNTA' | 'ESPEJO'
     })),
-    termografo1: {
-      numero: 'TG-981044',
-      folioAsociado: '8000000010',
-      fotoUrl: 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=400&auto=format&fit=crop&q=80',
-      fechaHora: '2026-09-11 16:10'
-    },
-    termografo2: {
-      numero: 'TG-981045',
-      folioAsociado: '8000000029',
-      fotoUrl: 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=400&auto=format&fit=crop&q=80',
-      fechaHora: '2026-09-11 16:15'
-    },
     revisionContenedor: {
       horaIngreso: '15:10',
       fotoFrenteCamionUrl: 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?w=400&auto=format&fit=crop&q=80',
       numeroSelloTapon: 'CMA-884102',
       fotoSelloTaponUrl: 'https://images.unsplash.com/photo-1587293852726-70cdb56c2866?w=400&auto=format&fit=crop&q=80',
       unidadPresentaDanos: false,
+      ctnPresentaMalOlor: false,
+      unidadSeEncuentraLimpia: true,
       tara: '4,520 kg',
       fecha: '2026-09-11'
     },
     inicioDespacho: {
       horaInicio: '15:40',
-      preEnfriado: true,
       ctnPresentaMalOlor: false,
       unidadSeEncuentraLimpia: true
     },
@@ -513,18 +494,17 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
     patenteCamion: 'LP-3390',
     patenteCarro: 'KP-8812',
     pallets: [],
-    termografo1: { numero: '', folioAsociado: '' },
-    termografo2: { numero: '', folioAsociado: '' },
     revisionContenedor: {
       horaIngreso: '',
       numeroSelloTapon: '',
       unidadPresentaDanos: false,
+      ctnPresentaMalOlor: false,
+      unidadSeEncuentraLimpia: true,
       tara: '',
       fecha: '2026-09-13'
     },
     inicioDespacho: {
       horaInicio: '',
-      preEnfriado: false,
       ctnPresentaMalOlor: false,
       unidadSeEncuentraLimpia: true
     },
@@ -681,8 +661,8 @@ export const INITIAL_ALERTS: AlertItem[] = [
     fecha: '2026-09-12',
     hora: '11:45',
     user: 'Sistema ZAFIRO',
-    description: 'Temperatura en límite superior (2.0°C) registrada en pallet 8000000191. Requiere confirmación de pre-enfriado.',
-    responsible: 'Gonzalo Morales / Supervisor Frío',
+    description: 'Temperatura de pulpa en límite superior (2.0°C) registrada en recepción del pallet 8000000191. Verificar con supervisor de andén.',
+    responsible: 'Gonzalo Morales / Supervisor de Consolidación',
     status: 'Pendiente'
   },
   {
@@ -741,7 +721,7 @@ export const INITIAL_USERS: UserAccount[] = [
     email: 'terreno.curico@zafiro.cl',
     rut: '17.823.109-4',
     telefono: '+56 9 9123 4567',
-    empresa: 'ZAFIRO Control Frigorífico Curicó',
+    empresa: 'ZAFIRO Operaciones Terreno Curicó',
     role: 'PRESTADOR',
     cargo: 'Operadora de Andén & Trazabilidad',
     plantId: 'plt-curico',

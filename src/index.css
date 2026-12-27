@@ -725,3 +725,64 @@ nav button.bg-slate-800 {
   animation: laser-scan 2.2s ease-in-out infinite;
 }
 
+/* =========================================================
+   MOBILE-FIRST & TABLET FIELD ERGONOMICS (ZAFIRO 2.0)
+   Operación con una mano, guantes y alto contraste solar
+   ========================================================= */
+:root {
+  --touch-min: 52px;
+  --touch-critical: 56px;
+  --touch-gap: 8px;
+  --sunlight-bg: #ffffff;
+  --sunlight-surface: #f8fafc;
+  --sunlight-text: #0f172a;
+  --sunlight-border: #64748b;
+}
+
+.safe-area-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.touch-target {
+  min-height: 52px;
+}
+
+.touch-critical {
+  min-height: 56px;
+}
+
+.tabular-field {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.thumb-sticky-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  background-color: #ffffff;
+  border-top: 2px solid #cbd5e1;
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.12);
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 1024px) {
+  button,
+  [role="button"],
+  select,
+  input[type="text"],
+  input[type="number"],
+  input[type="time"],
+  input[type="date"] {
+    touch-action: manipulation;
+  }
+
+  /* Garantizar altura táctil mínima 52px para inputs/selects en terreno con guantes */
+  main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  main select {
+    min-height: 52px;
+    font-size: 16px;
+  }
+}
+
+

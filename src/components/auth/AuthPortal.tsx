@@ -149,7 +149,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
       return;
     }
     if (!empresa.trim()) {
-      setRegisterError('Ingrese el frigorífico, planta o empresa operativa.');
+      setRegisterError('Ingrese la exportadora, planta de embalaje o empresa operativa.');
       return;
     }
     if (!cargo.trim()) {
@@ -476,7 +476,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-600 mt-1 leading-snug">
-                        Subida de instructivos, escaneo de pallets, asignación de carga, termógrafos y estiba en contenedor.
+                        Subida de instructivos, recepción en patio y andén, escaneo OCR de pallets y estiba en contenedor.
                       </p>
                     </button>
 
@@ -607,7 +607,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
                         type="text"
                         value={cargo}
                         onChange={e => setCargo(e.target.value)}
-                        placeholder="Ej. Encargado de Frío"
+                        placeholder="Ej. Supervisor de Consolidación"
                         required
                         className="w-full bg-white border border-[#A8B5C4] rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#004DB3] font-semibold"
                       />
@@ -725,7 +725,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
 
       {/* Security & Protocol Footer */}
       <footer className="py-4 text-center text-xs text-slate-600">
-        <p>Sistema de trazabilidad con registro inmutable de faenas e integridad de cadena de frío.</p>
+        <p>Sistema de consolidación de carga en terreno con trazabilidad inmutable de faenas.</p>
       </footer>
 
       {/* Registration Pending Notice Modal */}

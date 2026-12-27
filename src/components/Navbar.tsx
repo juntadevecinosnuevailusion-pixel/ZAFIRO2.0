@@ -23,6 +23,7 @@ import {
 import { Dispatch, AlertItem, UserAccount, BrandingSettings } from '../types';
 import { getBrandingSettings } from '../utils/brandingConfig';
 import { ZAFIRO_LOGO } from '../assets/logo';
+import { SyncStatusIndicator } from './common/SyncStatusIndicator';
 
 interface NavbarProps {
   currentTab: string;
@@ -125,7 +126,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-blue-100 font-medium leading-tight hidden md:block">
-              Logistic & Cargo · Trazabilidad en terreno
+              Consolidación de Carga · Operaciones en Terreno
             </p>
           </div>
         </div>
@@ -150,18 +151,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         </div>
 
-        {/* Right: Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {/* Mobile search trigger */}
-          <button
-            type="button"
-            onClick={onOpenSpotlight}
-            className="md:hidden p-2 rounded-lg bg-[#003882] hover:bg-[#002f6c] text-blue-100 border border-blue-400/30 transition cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
-            title="Búsqueda Universal"
-            aria-label="Buscar"
-          >
-            <Search className="w-4 h-4 text-[#00A6FF]" />
-          </button>
+        {/* Right: Clean status on mobile (critical actions live in thumb-zone bottom bar); full office toolbar on desktop (>= lg) */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Connection & Offline Sync Indicator (Phone / Tablet / Desktop) */}
+          <SyncStatusIndicator />
 
           {/* Quick Active Dispatch Selector - Desktop */}
           <div className="hidden lg:flex items-center gap-1.5 bg-[#003882] px-2.5 py-1.5 rounded-xl border border-[#A8B5C4]/40 text-xs text-white">
@@ -170,7 +163,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               id="select-active-dispatch"
               value={selectedDispatchId}
               onChange={e => onSelectDispatch(e.target.value)}
-              className="bg-transparent text-white font-bold font-mono focus:outline-none cursor-pointer max-w-[180px] truncate"
+              className="bg-transparent text-white font-bold font-mono tabular-field focus:outline-none cursor-pointer max-w-[180px] truncate"
             >
               {dispatches.map(d => (
                 <option key={d.id} value={d.id} className="bg-slate-900 text-white font-sans">
@@ -180,19 +173,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             </select>
           </div>
 
-          {/* Quick OCR Actions Hub: 1. Escanear Folio & 2. Escanear Instructivo */}
-          <div className="flex items-center gap-1.5">
+          {/* Quick OCR Actions Hub - Desktop only (Mobile uses center thumb-zone button) */}
+          <div className="hidden lg:flex items-center gap-1.5">
             {onOpenOcrFolio && (
               <button
                 id="btn-navbar-scan-folio"
                 type="button"
                 onClick={onOpenOcrFolio}
-                className="px-2.5 sm:px-3 py-1.5 bg-[#002f6c] hover:bg-[#002454] text-white border border-[#00A6FF]/50 text-xs font-bold rounded-lg sm:rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="px-3 py-1.5 bg-[#002f6c] hover:bg-[#002454] text-white border border-[#00A6FF]/50 text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                 title="Escanear Folio con Cámara / OCR"
               >
                 <Camera className="w-3.5 h-3.5 text-[#00A6FF]" />
-                <span className="hidden sm:inline">Escanear Folio</span>
-                <span className="sm:hidden">Folio</span>
+                <span>Escanear Folio</span>
               </button>
             )}
 
@@ -201,31 +193,30 @@ export const Navbar: React.FC<NavbarProps> = ({
                 id="btn-navbar-scan-instructivo"
                 type="button"
                 onClick={onOpenOcrInstructivo}
-                className="px-2.5 sm:px-3 py-1.5 bg-emerald-950 hover:bg-emerald-900 text-emerald-200 border border-emerald-500/50 text-xs font-bold rounded-lg sm:rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="px-3 py-1.5 bg-emerald-950 hover:bg-emerald-900 text-emerald-200 border border-emerald-500/50 text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                 title="Escanear Instructivo con Cámara / OCR"
               >
                 <FileText className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden sm:inline">Escanear Instructivo</span>
-                <span className="sm:hidden">Instructivo</span>
+                <span>Escanear Instructivo</span>
               </button>
             )}
           </div>
 
-          {/* "+ Nuevo Despacho" button (ergonomic 40-44px touch target on mobile) */}
+          {/* "+ Nuevo Despacho" button - Desktop only (Mobile uses bottom drawer thumb zone) */}
           <button
             id="btn-create-new-dispatch"
             onClick={onNewDispatch}
-            className="px-3 py-2 sm:py-1.5 bg-[#6DB300] hover:bg-[#5ea000] text-white text-xs font-bold rounded-lg sm:rounded-xl transition flex items-center gap-1 shadow-xs cursor-pointer min-h-[40px] sm:min-h-0"
+            className="hidden lg:flex px-3 py-1.5 bg-[#6DB300] hover:bg-[#5ea000] text-white text-xs font-bold rounded-xl transition items-center gap-1 shadow-xs cursor-pointer"
           >
             <span>+ Nuevo</span>
           </button>
 
-          {/* Quick "Modo Terreno" Direct Toggle Button - Hidden on mobile because it is on bottom bar */}
+          {/* Quick "Modo Terreno" Direct Toggle Button - Desktop only */}
           <button
             id="btn-navbar-terreno-toggle"
             type="button"
             onClick={onToggleTerrenoMode || (() => setCurrentTab('terreno'))}
-            className={`hidden sm:flex px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition items-center gap-1.5 border cursor-pointer shadow-xs ${
+            className={`hidden lg:flex px-3 py-1.5 rounded-xl text-xs font-bold transition items-center gap-1.5 border cursor-pointer shadow-xs ${
               currentTab === 'terreno'
                 ? 'bg-emerald-400 text-slate-950 border-emerald-300 font-black'
                 : 'bg-emerald-950/70 text-emerald-300 border-emerald-500/50 hover:bg-emerald-900'
@@ -266,18 +257,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </div>
 
-          {/* Botón de Diagnóstico Técnico PaddleOCR - Exclusivo para Administrador */}
+          {/* Botón de Diagnóstico Técnico PaddleOCR - Exclusivo para Administrador (Desktop) */}
           {userRole === 'ADMIN' && onOpenAdminOcrDiagnostic && (
             <button
               id="btn-navbar-admin-ocr-diag"
               type="button"
               onClick={onOpenAdminOcrDiagnostic}
-              className="px-2.5 py-1.5 bg-purple-900/90 hover:bg-purple-800 text-purple-200 border border-purple-400/50 text-xs font-bold rounded-lg sm:rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="hidden lg:flex px-2.5 py-1.5 bg-purple-900/90 hover:bg-purple-800 text-purple-200 border border-purple-400/50 text-xs font-bold rounded-xl transition items-center gap-1.5 cursor-pointer shadow-xs"
               title="Pantalla de Diagnóstico Funcional PaddleOCR.js (Exclusivo Administrador)"
             >
               <Cpu className="w-3.5 h-3.5 text-purple-300" />
-              <span className="hidden lg:inline">Diagnóstico OCR</span>
-              <span className="lg:hidden">OCR Diag</span>
+              <span>Diagnóstico OCR</span>
             </button>
           )}
 
@@ -285,19 +275,19 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             id="btn-open-settings"
             onClick={onOpenSettings}
-            className="hidden md:flex p-2 rounded-xl text-blue-100 hover:text-white bg-white/10 hover:bg-white/20 border border-[#A8B5C4]/40 transition cursor-pointer"
+            className="hidden lg:flex p-2 rounded-xl text-blue-100 hover:text-white bg-white/10 hover:bg-white/20 border border-[#A8B5C4]/40 transition cursor-pointer"
             title="Tablas Maestras (Códigos Embalaje, Contactos)"
           >
             <Settings className="w-4 h-4" />
           </button>
 
-          {/* Logged in User Profile & Logout */}
+          {/* Logged in User Profile & Logout - Desktop only (Mobile uses thumb-zone bottom sheet) */}
           {currentUser && (
-            <div className="flex items-center gap-1 pl-1 sm:pl-2 border-l border-[#A8B5C4]/40">
+            <div className="hidden lg:flex items-center gap-1 pl-2 border-l border-[#A8B5C4]/40">
               <button
                 id="btn-navbar-profile"
                 onClick={onOpenProfile}
-                className="flex items-center gap-1.5 p-1 rounded-lg sm:rounded-xl bg-white/10 hover:bg-white/20 border border-[#A8B5C4]/40 transition text-left cursor-pointer min-h-[40px] min-w-[40px] justify-center"
+                className="flex items-center gap-1.5 p-1 rounded-xl bg-white/10 hover:bg-white/20 border border-[#A8B5C4]/40 transition text-left cursor-pointer"
                 title={`Perfil de ${currentUser.nombreCompleto}`}
               >
                 <div className="w-7 h-7 rounded-lg bg-[#00A6FF] text-white flex items-center justify-center font-bold text-xs shadow-2xs">
@@ -308,7 +298,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 id="btn-navbar-logout"
                 onClick={onLogout}
-                className="hidden sm:flex p-1.5 rounded-xl text-blue-200 hover:text-white hover:bg-[#C80D26] border border-[#A8B5C4]/40 hover:border-[#C80D26] transition cursor-pointer"
+                className="flex p-1.5 rounded-xl text-blue-200 hover:text-white hover:bg-[#C80D26] border border-[#A8B5C4]/40 hover:border-[#C80D26] transition cursor-pointer"
                 title="Cerrar Sesión"
               >
                 <LogOut className="w-4 h-4" />

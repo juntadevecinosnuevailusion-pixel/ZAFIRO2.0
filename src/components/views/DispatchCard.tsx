@@ -1,14 +1,18 @@
 import React from 'react';
 import {
-  Check,
-  Circle,
+  CheckCircle2,
+  Clock,
   AlertTriangle,
   FileText,
   Grid,
   ChevronRight,
-  ExternalLink
+  CalendarClock,
+  Truck,
+  Box,
+  ArrowRight
 } from 'lucide-react';
 import { Dispatch } from '../../types';
+import { OPERATION_STAGES, evaluateAllStages } from '../../services/workflowStageService';
 
 interface DispatchCardProps {
   dispatch: Dispatch;
@@ -21,287 +25,281 @@ export const DispatchCard: React.FC<DispatchCardProps> = ({
 }) => {
   if (!dispatch) return null;
 
-  // Step completion calculation
-  const isStep01Done = Boolean(dispatch.numeroInstructivo && dispatch.exportadora);
-  const isStep02Done = Boolean(dispatch.numeroContenedor && dispatch.empresaTransporte);
-  const targetPallets = dispatch.palletsCount || 20;
-  const filledPallets = dispatch.pallets?.filter(p => p.folio && p.folio.trim() !== '').length || 0;
-  const isStep03Done = filledPallets >= targetPallets;
-  const isStep03InProgress = !isStep03Done && (filledPallets > 0 || (dispatch.requestedPallets && dispatch.requestedPallets.length > 0));
-  const isStep04Done = Boolean(dispatch.termografo1?.numero && dispatch.termografo2?.numero);
-  const isStep05Done = Boolean(dispatch.revisionContenedor?.numeroSelloTapon);
+  const evaluations = evaluateAllStages(dispatch);
+  const completedStages = OPERATION_STAGES.filter(
+    s => evaluations[s.id].status === 'COMPLETADA' || evaluations[s.id].status === 'EXCEPCION_AUTORIZADA'
+  ).length;
 
-  // Status styling & badge
   const isEnProceso = dispatch.status === 'En proceso';
   const isCerrado = dispatch.status === 'Cerrado' || dispatch.status === 'Validado';
   const isAlerta = dispatch.status === 'Con alerta';
 
-  // Species & Exporter display
-  const species = dispatch.speciesName || 'Cereza';
-  const exporter = dispatch.exportadora || dispatch.exporterName || 'Exportadora X';
+  const species = dispatch.speciesName || 'Consolidación';
+  const exporter = dispatch.exportadora || dispatch.exporterName || 'Exportadora';
+  const plant = dispatch.plantName || 'Planta Principal';
+  const container = dispatch.numeroContenedor || 'Sin contenedor';
 
-  // Stowage info
-  const stowageName = dispatch.stowagePlan?.name || (dispatch.palletsCount === 21 ? 'Estiba Cereza 21P' : 'Estiba Cereza 20P');
+  const loadedPalletsCount =
+    dispatch.pallets?.filter(p => p && p.folio && p.folio.trim() !== '').length || 0;
+  const targetPallets = dispatch.palletsCount || 20;
+  const totalBoxes = dispatch.totalBoxes || 0;
+
+  const stowageName =
+    dispatch.stowagePlan?.name || (targetPallets === 21 ? 'Estiba 21P' : 'Estiba 20P');
   const stowageVersion = 'V3';
 
-  // Alerts calculation
-  const alertsCount = dispatch.correlativo === 'D.0025' 
-    ? 2 
-    : (isAlerta ? 2 : (dispatch.auditLogs?.filter(l => l.action.toLowerCase().includes('alerta')).length || 0));
+  const alertsCount = isAlerta
+    ? Math.max(1, dispatch.auditLogs?.filter(l => l.action.toLowerCase().includes('alerta')).length || 1)
+    : dispatch.auditLogs?.filter(l => l.action.toLowerCase().includes('alerta')).length || 0;
 
-  // Documents calculation
-  const docsCount = dispatch.correlativo === 'D.0025'
-    ? 3
-    : ((dispatch.documentoInstructivo ? 1 : 0) + (dispatch.archivosCarpeta?.length || 1) + (dispatch.reportGeneratedAt ? 1 : 1));
+  const docsCount =
+    (dispatch.documentoInstructivo ? 1 : 0) +
+    (dispatch.archivosCarpeta?.length || 1) +
+    (dispatch.reportGeneratedAt ? 1 : 0);
+
+  // Badge de estado legible SIEMPRE por Texto + Ícono (alto contraste solar)
+  const renderStatusBadge = () => {
+    if (isAlerta) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-rose-100 text-rose-950 border-2 border-rose-500 shrink-0">
+          <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0" />
+          <span>CON ALERTA</span>
+        </span>
+      );
+    }
+    if (isCerrado) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-100 text-emerald-950 border-2 border-emerald-600 shrink-0">
+          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+          <span>CERRADO</span>
+        </span>
+      );
+    }
+    if (isEnProceso) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-amber-100 text-amber-950 border-2 border-amber-500 shrink-0">
+          <Clock className="w-4 h-4 text-amber-800 shrink-0" />
+          <span>EN PROCESO</span>
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-blue-100 text-blue-950 border-2 border-blue-500 shrink-0">
+        <CalendarClock className="w-4 h-4 text-[#004DB3] shrink-0" />
+        <span>PROGRAMADO</span>
+      </span>
+    );
+  };
+
+  // Acción primaria móvil simplificada ("Continuar en andén" / "Ver expediente")
+  const primaryMobileLabel = isCerrado ? 'Ver expediente' : 'Continuar en andén';
+  const primaryMobileTarget = isCerrado
+    ? '08-reporte-final'
+    : dispatch.currentStage || '04-recepcion-pallets';
 
   return (
-    <div className="bg-white border border-[#E2E8F0] rounded-xl sm:rounded-2xl shadow-xs hover:shadow-md transition duration-200 overflow-hidden flex flex-col font-sans">
-      {/* 1. Header Section */}
-      <div className="p-3.5 sm:p-5 pb-3 sm:pb-4">
+    <div className="bg-white border-2 border-slate-300 rounded-2xl shadow-xs hover:shadow-md transition duration-200 overflow-hidden flex flex-col font-sans">
+      {/* ====================================================================
+          VISTA MÓVIL SIMPLIFICADA DE TERRENO (< md)
+          Solo esencial: Expediente/ID, Cliente-Planta, Contenedor, Pallets/Cajas, Estado
+          + UN ÚNICO BOTÓN PRIMARIO GRANDE (>=56px)
+         ==================================================================== */}
+      <div className="md:hidden p-4 space-y-3.5">
+        {/* Fila 1: Expediente / ID + Estado (Ícono + Texto) */}
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <h3
-              onClick={() => onSelectDispatch(dispatch.id)}
-              className="text-xl sm:text-2xl font-black font-mono text-[#004DB3] tracking-tight hover:underline cursor-pointer"
-            >
+          <div className="min-w-0">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-600 block">
+              Expediente
+            </span>
+            <h3 className="text-2xl font-black font-mono tabular-field text-[#004DB3] tracking-tight leading-none mt-0.5">
               {dispatch.correlativo || 'D.0000'}
             </h3>
-            <p className="text-xs sm:text-sm font-semibold text-[#1F2937] mt-0.5">
-              {species} · {exporter}
-            </p>
+          </div>
+          {renderStatusBadge()}
+        </div>
+
+        {/* Fila 2: Cliente / Exportadora — Planta */}
+        <div className="text-sm font-bold text-slate-950 leading-snug">
+          <span className="block truncate">{exporter}</span>
+          <span className="text-xs font-semibold text-slate-700 block truncate">
+            {plant} · {species}
+          </span>
+        </div>
+
+        {/* Fila 3: Contenedor + Pallets / Cajas (Alto Contraste + Tabular Nums) */}
+        <div className="grid grid-cols-2 gap-2.5 bg-slate-50 border-2 border-slate-200 rounded-xl p-3">
+          <div className="min-w-0">
+            <span className="text-[11px] font-mono font-bold text-slate-600 uppercase flex items-center gap-1">
+              <Truck className="w-3.5 h-3.5 text-[#004DB3] shrink-0" />
+              <span>Contenedor</span>
+            </span>
+            <strong className="text-base font-mono tabular-field font-black text-slate-950 block truncate mt-0.5">
+              {container}
+            </strong>
           </div>
 
+          <div className="min-w-0 border-l-2 border-slate-200 pl-2.5">
+            <span className="text-[11px] font-mono font-bold text-slate-600 uppercase flex items-center gap-1">
+              <Box className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+              <span>Pallets / Cajas</span>
+            </span>
+            <strong className="text-base font-mono tabular-field font-black text-slate-950 block mt-0.5">
+              {loadedPalletsCount}/{targetPallets}P · {totalBoxes} cj
+            </strong>
+          </div>
+        </div>
+
+        {/* Único Botón Grande de Acción Primaria (>=56px, apto para guantes) */}
+        <button
+          type="button"
+          onClick={() => onSelectDispatch(dispatch.id, primaryMobileTarget)}
+          className={`w-full min-h-[56px] px-4 py-3 rounded-2xl text-base font-black flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition cursor-pointer ${
+            isCerrado
+              ? 'bg-slate-900 hover:bg-slate-800 text-white'
+              : 'bg-[#004DB3] hover:bg-[#003d8f] text-white'
+          }`}
+        >
+          <span>{primaryMobileLabel}</span>
+          <ArrowRight className="w-5 h-5 shrink-0" />
+        </button>
+      </div>
+
+      {/* ====================================================================
+          VISTA TABLET Y ESCRITORIO (>= md) — Escalado limpio reutilizando datos
+         ==================================================================== */}
+      <div className="hidden md:flex flex-col flex-1">
+        {/* 1. Header Section */}
+        <div className="p-5 pb-4">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3
+                onClick={() => onSelectDispatch(dispatch.id)}
+                className="text-2xl font-black font-mono tabular-field text-[#004DB3] tracking-tight hover:underline cursor-pointer"
+              >
+                {dispatch.correlativo || 'D.0000'}
+              </h3>
+              <p className="text-sm font-bold text-slate-900 mt-0.5 truncate">
+                {species} · {exporter}
+              </p>
+              <p className="text-xs font-mono tabular-field text-slate-600 mt-0.5 truncate">
+                {plant} · CTN: <strong className="text-slate-950">{container}</strong>
+              </p>
+            </div>
+            {renderStatusBadge()}
+          </div>
+        </div>
+
+        <div className="border-t border-slate-200" />
+
+        {/* 2. PROGRESO 8 ETAPAS */}
+        <div className="p-5 py-3.5 bg-slate-50">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-mono font-bold tracking-wider text-slate-600 uppercase">
+              Progreso Operacional
+            </span>
+            <span className="text-xs font-mono tabular-field font-black text-[#004DB3]">
+              {completedStages} / 8 etapas
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 text-xs font-semibold text-slate-800">
+            {OPERATION_STAGES.map(stage => {
+              const ev = evaluations[stage.id];
+              const isDone = ev.status === 'COMPLETADA';
+              const isExc = ev.status === 'EXCEPCION_AUTORIZADA';
+              const isProg = ev.status === 'EN_PROGRESO';
+              return (
+                <button
+                  key={stage.id}
+                  type="button"
+                  onClick={() => onSelectDispatch(dispatch.id, stage.id)}
+                  className="flex items-center gap-1.5 cursor-pointer hover:text-[#004DB3] text-left truncate py-0.5"
+                >
+                  {isDone ? (
+                    <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-[10px] font-black shrink-0">
+                      ✓
+                    </span>
+                  ) : isExc ? (
+                    <span className="w-4 h-4 rounded-full bg-amber-100 text-amber-900 flex items-center justify-center text-[10px] font-black shrink-0">
+                      !
+                    </span>
+                  ) : isProg ? (
+                    <span className="w-4 h-4 text-amber-600 flex items-center justify-center font-black text-xs shrink-0">
+                      ●
+                    </span>
+                  ) : (
+                    <span className="w-4 h-4 text-slate-400 flex items-center justify-center font-bold shrink-0">
+                      ○
+                    </span>
+                  )}
+                  <span className={`truncate ${isDone ? 'text-slate-900' : isProg ? 'font-black text-slate-950' : 'text-slate-500'}`}>
+                    {stage.code} {stage.shortTitle}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="border-t border-slate-200" />
+
+        {/* 3. CARGA & ESTIBA */}
+        <div className="p-4 py-3 flex items-center justify-between gap-2">
           <div>
-            {isEnProceso && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
-                <span>EN PROCESO</span>
-              </span>
-            )}
-            {isCerrado && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-bold bg-emerald-50 text-emerald-900 border border-emerald-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                <span>CERRADO</span>
-              </span>
-            )}
-            {isAlerta && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-bold bg-rose-50 text-rose-900 border border-rose-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse" />
-                <span>CON ALERTA</span>
-              </span>
-            )}
-            {!isEnProceso && !isCerrado && !isAlerta && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-bold bg-blue-50 text-blue-900 border border-blue-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                <span>PROGRAMADO</span>
-              </span>
-            )}
+            <span className="text-[11px] font-mono font-bold tracking-wider text-slate-600 uppercase block">
+              Carga · {stowageName} ({stowageVersion})
+            </span>
+            <div className="text-sm font-mono tabular-field font-black text-slate-950 mt-0.5">
+              {loadedPalletsCount}/{targetPallets} pallets · {totalBoxes} cajas
+            </div>
           </div>
-        </div>
-      </div>
-
-      {/* Divider */}
-      <div className="border-t border-[#E2E8F0]" />
-
-      {/* 2. PROGRESO Section */}
-      <div className="p-3 sm:p-5 py-2.5 sm:py-3.5 bg-[#F5F7FA]">
-        <span className="text-[10px] font-mono font-bold tracking-widest text-[#64748B] uppercase block mb-1.5 sm:mb-2">
-          PROGRESO
-        </span>
-        <div className="space-y-2 text-xs font-medium text-slate-800">
-          {/* 01 Instructivo */}
-          <div
-            onClick={() => onSelectDispatch(dispatch.id, '01-instructivo')}
-            className="flex items-center gap-2.5 cursor-pointer group hover:text-[#004DB3]"
+          <button
+            type="button"
+            onClick={() => onSelectDispatch(dispatch.id, '05-carga-estiba')}
+            className="min-h-[44px] px-3.5 py-2 bg-white hover:bg-blue-50 text-[#004DB3] border-2 border-slate-300 hover:border-[#004DB3] rounded-xl text-xs font-black transition flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            {isStep01Done ? (
-              <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">
-                ✓
-              </span>
-            ) : (
-              <span className="w-4 h-4 text-slate-300 flex items-center justify-center font-bold">○</span>
-            )}
-            <span className={isStep01Done ? 'text-slate-800 group-hover:text-[#004DB3]' : 'text-slate-400'}>
-              01 Instructivo
-            </span>
-          </div>
+            <Grid className="w-4 h-4" />
+            <span>Plano</span>
+          </button>
+        </div>
 
-          {/* 02 Transporte */}
-          <div
-            onClick={() => onSelectDispatch(dispatch.id, '02-transporte')}
-            className="flex items-center gap-2.5 cursor-pointer group hover:text-[#004DB3]"
+        <div className="border-t border-slate-200" />
+
+        {/* 4. ALERTAS & DOCUMENTOS */}
+        <div className="p-4 py-3 bg-slate-50 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => onSelectDispatch(dispatch.id, '07-validacion-documental')}
+            className={`min-h-[44px] px-3 py-1.5 rounded-xl border-2 text-xs font-black flex items-center gap-1.5 cursor-pointer ${
+              alertsCount > 0
+                ? 'bg-amber-50 border-amber-400 text-amber-950'
+                : 'bg-white border-slate-300 text-slate-700'
+            }`}
           >
-            {isStep02Done ? (
-              <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">
-                ✓
-              </span>
-            ) : (
-              <span className="w-4 h-4 text-slate-300 flex items-center justify-center font-bold">○</span>
-            )}
-            <span className={isStep02Done ? 'text-slate-800 group-hover:text-[#004DB3]' : 'text-slate-400'}>
-              02 Transporte
-            </span>
-          </div>
+            <AlertTriangle className={`w-4 h-4 ${alertsCount > 0 ? 'text-amber-700' : 'text-slate-500'}`} />
+            <span className="tabular-field">{alertsCount} alertas</span>
+          </button>
 
-          {/* 03 Carga */}
-          <div
-            onClick={() => onSelectDispatch(dispatch.id, '03-carga')}
-            className="flex items-center gap-2.5 cursor-pointer group hover:text-[#004DB3]"
+          <button
+            type="button"
+            onClick={() => onSelectDispatch(dispatch.id, '08-reporte-final')}
+            className="min-h-[44px] px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-900 border-2 border-slate-300 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer"
           >
-            {isStep03Done ? (
-              <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">
-                ✓
-              </span>
-            ) : isStep03InProgress || (dispatch.correlativo === 'D.0025') ? (
-              <span className="w-4 h-4 text-amber-500 flex items-center justify-center font-bold text-sm">
-                ●
-              </span>
-            ) : (
-              <span className="w-4 h-4 text-slate-300 flex items-center justify-center font-bold">○</span>
-            )}
-            <span className="font-semibold text-slate-900 group-hover:text-[#004DB3]">
-              03 Carga
-            </span>
-          </div>
+            <FileText className="w-4 h-4 text-[#004DB3]" />
+            <span className="tabular-field">{docsCount} docs</span>
+          </button>
+        </div>
 
-          {/* 04 Termógrafos */}
-          <div
-            onClick={() => onSelectDispatch(dispatch.id, '04-termografos')}
-            className="flex items-center gap-2.5 cursor-pointer group hover:text-[#004DB3]"
+        {/* Bottom Footer CTA */}
+        <div className="p-3 bg-white border-t border-slate-200 mt-auto">
+          <button
+            type="button"
+            onClick={() => onSelectDispatch(dispatch.id, primaryMobileTarget)}
+            className="w-full min-h-[52px] px-4 py-2.5 bg-[#004DB3] hover:bg-[#003d8f] text-white text-sm font-black rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
           >
-            {isStep04Done ? (
-              <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">
-                ✓
-              </span>
-            ) : (
-              <span className="w-4 h-4 text-slate-300 flex items-center justify-center font-bold">○</span>
-            )}
-            <span className={isStep04Done ? 'text-slate-800' : 'text-slate-400 group-hover:text-[#004DB3]'}>
-              04 Termógrafos
-            </span>
-          </div>
-
-          {/* 05 Contenedor */}
-          <div
-            onClick={() => onSelectDispatch(dispatch.id, '05-contenedor')}
-            className="flex items-center gap-2.5 cursor-pointer group hover:text-[#004DB3]"
-          >
-            {isStep05Done ? (
-              <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">
-                ✓
-              </span>
-            ) : (
-              <span className="w-4 h-4 text-slate-300 flex items-center justify-center font-bold">○</span>
-            )}
-            <span className={isStep05Done ? 'text-slate-800' : 'text-slate-400 group-hover:text-[#004DB3]'}>
-              05 Contenedor
-            </span>
-          </div>
+            <span>{primaryMobileLabel}</span>
+            <ChevronRight className="w-5 h-5" />
+          </button>
         </div>
-      </div>
-
-      {/* Divider */}
-      <div className="border-t border-slate-200" />
-
-      {/* 3. CARGA Section */}
-      <div className="p-3 sm:p-4 py-2.5 sm:py-3">
-        <span className="text-[10px] font-mono font-bold tracking-widest text-[#64748B] uppercase block mb-0.5">
-          CARGA
-        </span>
-        <div className="text-xs sm:text-sm font-bold text-[#1F2937] leading-snug">
-          <div>{dispatch.palletsCount || 20} pallets</div>
-          <div className="text-[#64748B] font-medium text-xs">{dispatch.totalBoxes || 480} cajas</div>
-        </div>
-      </div>
-
-      {/* Divider */}
-      <div className="border-t border-[#E2E8F0]" />
-
-      {/* 4. ESTIBA Section */}
-      <div className="p-3 sm:p-4 py-2.5 sm:py-3 bg-[#F5F7FA] flex items-center justify-between">
-        <div>
-          <span className="text-[10px] font-mono font-bold tracking-widest text-[#64748B] uppercase block mb-0.5">
-            ESTIBA
-          </span>
-          <div className="text-xs font-bold text-[#1F2937] leading-tight">
-            {stowageName}
-          </div>
-          <div className="text-[11px] font-mono font-semibold text-[#64748B]">
-            {stowageVersion}
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => onSelectDispatch(dispatch.id, '07-ubicacion')}
-          className="min-h-[40px] px-3 py-1.5 bg-white hover:bg-slate-50 text-[#004DB3] border border-[#E2E8F0] hover:border-[#004DB3] rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
-        >
-          <Grid className="w-3.5 h-3.5" />
-          <span>Ver plano</span>
-        </button>
-      </div>
-
-      {/* Divider */}
-      <div className="border-t border-[#E2E8F0]" />
-
-      {/* 5. ALERTAS Section */}
-      <div className="p-3 sm:p-4 py-2.5 sm:py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          {alertsCount > 0 ? (
-            <>
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span className="text-xs font-black text-amber-700 tracking-wide">
-                ⚠ {alertsCount} {alertsCount === 1 ? 'ALERTA' : 'ALERTAS'}
-              </span>
-            </>
-          ) : (
-            <span className="text-xs font-bold text-[#64748B]">
-              0 ALERTAS
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => onSelectDispatch(dispatch.id, '09-validacion')}
-          className="min-h-[40px] px-3 py-1.5 bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-2xs"
-        >
-          <span>Ver</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* Divider */}
-      <div className="border-t border-[#E2E8F0]" />
-
-      {/* 6. DOCUMENTOS Section */}
-      <div className="p-3 sm:p-4 py-2.5 sm:py-3 bg-[#F5F7FA] flex items-center justify-between">
-        <div>
-          <span className="text-[10px] font-mono font-bold tracking-widest text-[#64748B] uppercase block mb-0.5">
-            DOCUMENTOS
-          </span>
-          <span className="text-xs font-bold text-[#1F2937]">
-            {docsCount} {docsCount === 1 ? 'documento' : 'documentos'}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={() => onSelectDispatch(dispatch.id, '12-archivo')}
-          className="min-h-[40px] px-3 py-1.5 bg-white hover:bg-slate-50 text-[#1F2937] border border-[#E2E8F0] rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-2xs"
-        >
-          <FileText className="w-3.5 h-3.5 text-[#64748B]" />
-          <span>Ver</span>
-        </button>
-      </div>
-
-      {/* Bottom Footer CTA (42px height, ergonomic touch target) */}
-      <div className="p-2.5 sm:p-3 bg-slate-50 border-t border-[#E2E8F0] mt-auto">
-        <button
-          type="button"
-          onClick={() => onSelectDispatch(dispatch.id)}
-          className="w-full min-h-[42px] px-4 py-2.5 bg-[#004DB3] hover:bg-[#003d8f] text-white text-xs sm:text-sm font-bold rounded-lg sm:rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-        >
-          <span>Gestionar Despacho</span>
-          <ChevronRight className="w-4 h-4" />
-        </button>
       </div>
     </div>
   );

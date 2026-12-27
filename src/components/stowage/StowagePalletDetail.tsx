@@ -31,7 +31,6 @@ interface StowagePalletDetailProps {
   onAssignPallet: (positionCode: string, pallet: PalletRecord, reason?: string) => void;
   onRemovePallet: (positionCode: string, reason?: string) => void;
   onUpdateOrientation: (positionCode: string, orientation: StowageOrientation) => void;
-  onAttachThermograph: (positionCode: string, type: 'SENSITECH' | 'CONVENCIONAL', code: string) => void;
   canEdit?: boolean;
 }
 
@@ -44,14 +43,12 @@ export const StowagePalletDetail: React.FC<StowagePalletDetailProps> = ({
   onAssignPallet,
   onRemovePallet,
   onUpdateOrientation,
-  onAttachThermograph,
   canEdit = true
 }) => {
-  const [activeTab, setActiveTab] = useState<'info' | 'reubicar' | 'termografo'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'reubicar'>('info');
   const [targetPosCode, setTargetPosCode] = useState<string>('');
   const [reassignReason, setReassignReason] = useState<string>('');
-  const [thermographType, setThermographType] = useState<'SENSITECH' | 'CONVENCIONAL'>('SENSITECH');
-  const [thermographCode, setThermographCode] = useState<string>('');
+  const [authorizationCode, setAuthorizationCode] = useState<string>('');
   const [selectedPalletId, setSelectedPalletId] = useState<string>('');
 
   const pallets = dispatch.pallets || [];
@@ -72,7 +69,12 @@ export const StowagePalletDetail: React.FC<StowagePalletDetailProps> = ({
 
   const handleExecuteMove = () => {
     if (!canEdit || !targetPosCode || !pallet) return;
-    onAssignPallet(targetPosCode, pallet, reassignReason || 'Reubicación en faena');
+    if (!reassignReason.trim()) {
+      alert('Debe indicar el motivo autorizado de la reubicación para registrar trazabilidad.');
+      return;
+    }
+    const authSuffix = authorizationCode.trim() ? ` [Autorización: ${authorizationCode.trim()}]` : '';
+    onAssignPallet(targetPosCode, pallet, `${reassignReason.trim()}${authSuffix}`);
     onClose();
   };
 
@@ -80,15 +82,9 @@ export const StowagePalletDetail: React.FC<StowagePalletDetailProps> = ({
     if (!canEdit || !selectedPalletId) return;
     const chosen = pallets.find(p => p.id === selectedPalletId);
     if (chosen) {
-      onAssignPallet(position.positionCode, chosen, 'Asignación a posición');
+      onAssignPallet(position.positionCode, chosen, 'Asignación a posición interior de contenedor');
       onClose();
     }
-  };
-
-  const handleSaveThermograph = () => {
-    if (!canEdit || !thermographCode.trim()) return;
-    onAttachThermograph(position.positionCode, thermographType, thermographCode.trim().toUpperCase());
-    onClose();
   };
 
   return (
@@ -153,21 +149,6 @@ export const StowagePalletDetail: React.FC<StowagePalletDetailProps> = ({
             >
               <ArrowRightLeft className="w-3.5 h-3.5" />
               <span>Mover / Reubicar</span>
-            </button>
-          )}
-
-          {canEdit && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('termografo')}
-              className={`px-3 py-2 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'termografo'
-                  ? 'border-[#004DB3] text-[#004DB3] font-bold bg-white rounded-t-lg'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Radio className="w-3.5 h-3.5" />
-              <span>Termógrafo</span>
             </button>
           )}
         </div>
@@ -252,9 +233,9 @@ export const StowagePalletDetail: React.FC<StowagePalletDetailProps> = ({
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-slate-500 font-semibold block">Temperatura</span>
+                      <span className="text-[10px] text-slate-500 font-semibold block">Temp. Pulpa (Andén)</span>
                       <strong className="text-blue-700 font-mono font-bold">
-                        {pallet.temperatura !== undefined ? `${pallet.temperatura.toFixed(1)}°C` : 'S/R'}
+                        {pallet.temperatura !== undefined ? `${pallet.temperatura.toFixed(1)}°C` : 'No registrada'}
                       </strong>
                     </div>
 
@@ -330,55 +311,35 @@ export const StowagePalletDetail: React.FC<StowagePalletDetailProps> = ({
                   ) : null}
                 </div>
               )}
-
-              {/* Thermograph info on position */}
-              {position.thermographCode && position.thermographCode !== 'NO REGISTRADO' && (
-                <div className="p-3 bg-cyan-50/70 rounded-xl border border-cyan-200 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Radio className="w-4 h-4 text-cyan-700 shrink-0" />
-                    <div>
-                      <span className="text-[10px] font-bold uppercase font-mono text-cyan-900 block">
-                        Termógrafo {position.thermographType}
-                      </span>
-                      <strong className="text-xs font-mono text-cyan-950 font-bold">
-                        N° {position.thermographCode}
-                      </strong>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-mono text-cyan-800 bg-cyan-100 px-2 py-0.5 rounded font-bold">
-                    VINCULADO
-                  </span>
-                </div>
-              )}
             </div>
           )}
 
           {activeTab === 'reubicar' && pallet && canEdit && (
             <div className="space-y-4">
               <div className="p-3.5 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1">
-                <strong>Reubicación de Pallet en Contenedor</strong>
+                <strong>Reubicación Autorizada dentro del Contenedor</strong>
                 <p className="text-[11px] text-amber-800">
                   Esta acción moverá el pallet Folio <strong>{pallet.folio}</strong> desde la posición{' '}
-                  <strong>{position.positionCode}</strong> hacia la nueva posición seleccionada. Se generará un registro
-                  de auditoría inmutable.
+                  <strong>{position.positionCode}</strong> hacia la nueva posición seleccionada dentro del contenedor. Se generará un registro
+                  de auditoría inmutable con motivo y autorización.
                 </p>
               </div>
 
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-800 uppercase block">
-                  Nueva Posición de Destino
+                  Nueva Posición de Destino (Interior Contenedor)
                 </label>
                 <select
                   value={targetPosCode}
                   onChange={e => setTargetPosCode(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#A8B5C4] rounded-xl text-xs font-mono font-bold text-slate-900 focus:border-[#004DB3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 bg-white border border-[#A8B5C4] rounded-xl text-xs font-mono font-bold text-slate-900 focus:border-[#004DB3] focus:outline-none min-h-[44px]"
                 >
                   <option value="">-- Seleccionar posición destino --</option>
                   {plan.positions
                     .filter(p => p.positionCode !== position.positionCode)
                     .map(p => (
                       <option key={p.id} value={p.positionCode}>
-                        Posición {p.positionCode} ({p.orientation}) - {p.palletFolio ? `Ocupada (Folio ${p.palletFolio})` : 'Vacía'}
+                        Posición {p.positionCode} ({p.orientation}) - {p.palletFolio ? `Ocupada (Folio ${p.palletFolio})` : 'Disponible'}
                       </option>
                     ))}
                 </select>
@@ -386,85 +347,38 @@ export const StowagePalletDetail: React.FC<StowagePalletDetailProps> = ({
 
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-800 uppercase block">
-                  Motivo de Reubicación (Auditoría)
+                  Motivo de Reubicación (Obligatorio para Auditoría) <span className="text-rose-600">*</span>
                 </label>
                 <input
                   type="text"
                   value={reassignReason}
                   onChange={e => setReassignReason(e.target.value)}
-                  placeholder="Ej: Distribución de peso por tara, ajuste de orden de estiba..."
-                  className="w-full px-3.5 py-2 bg-white border border-[#A8B5C4] rounded-xl text-xs text-slate-900 focus:border-[#004DB3] focus:outline-none"
+                  placeholder="Ej: Balanceo de peso en contenedor, corrección de orden de estiba..."
+                  className="w-full px-3.5 py-2.5 bg-white border border-[#A8B5C4] rounded-xl text-xs text-slate-900 focus:border-[#004DB3] focus:outline-none min-h-[44px]"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-800 uppercase block">
+                  Autorizado por (Nombre Supervisor / Operador)
+                </label>
+                <input
+                  type="text"
+                  value={authorizationCode}
+                  onChange={e => setAuthorizationCode(e.target.value)}
+                  placeholder="Ej: Supervisor de Andén"
+                  className="w-full px-3.5 py-2.5 bg-white border border-[#A8B5C4] rounded-xl text-xs text-slate-900 focus:border-[#004DB3] focus:outline-none min-h-[44px]"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={handleExecuteMove}
-                disabled={!targetPosCode}
-                className="w-full py-2.5 bg-[#004DB3] hover:bg-[#003d8f] disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                disabled={!targetPosCode || !reassignReason.trim()}
+                className="w-full py-3 bg-[#004DB3] hover:bg-[#003d8f] disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-xs min-h-[48px]"
               >
                 <ArrowRightLeft className="w-4 h-4" />
-                <span>Confirmar Reubicación a {targetPosCode || '...'}</span>
-              </button>
-            </div>
-          )}
-
-          {activeTab === 'termografo' && canEdit && (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-800 uppercase block">
-                  Tipo de Termógrafo
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setThermographType('SENSITECH')}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                      thermographType === 'SENSITECH'
-                        ? 'bg-cyan-600 text-white border-cyan-600 shadow-xs'
-                        : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Radio className="w-3.5 h-3.5" />
-                    <span>Sensitech (Digital)</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setThermographType('CONVENCIONAL')}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                      thermographType === 'CONVENCIONAL'
-                        ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
-                        : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Thermometer className="w-3.5 h-3.5" />
-                    <span>Convencional</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-800 uppercase block">
-                  N° de Serie / Código de Termógrafo
-                </label>
-                <input
-                  type="text"
-                  value={thermographCode}
-                  onChange={e => setThermographCode(e.target.value)}
-                  placeholder={thermographType === 'SENSITECH' ? 'Ej: ST-440912' : 'Ej: TG-882310'}
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#A8B5C4] rounded-xl text-xs font-mono font-bold text-slate-900 focus:border-[#004DB3] focus:outline-none"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSaveThermograph}
-                disabled={!thermographCode.trim()}
-                className="w-full py-2.5 bg-[#004DB3] hover:bg-[#003d8f] disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-              >
-                <Radio className="w-4 h-4" />
-                <span>Asociar a Posición {position.positionCode}</span>
+                <span>Confirmar Reubicación Autorizada a {targetPosCode || '...'}</span>
               </button>
             </div>
           )}

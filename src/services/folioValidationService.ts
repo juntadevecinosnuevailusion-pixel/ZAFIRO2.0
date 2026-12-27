@@ -382,7 +382,7 @@ export class FolioValidationService {
    * 2. En qué solicitud
    * 3. Cuándo fue escaneado (fecha/hora)
    * 4. En qué despacho
-   * 5. Si fue cargado (posición, temperatura, termógrafo)
+   * 5. Si fue cargado (posición en contenedor, temperatura de pulpa)
    * 6. Si fue validado
    * 7. Si fue despachado (fecha, sellos, hora término)
    */
@@ -489,12 +489,7 @@ export class FolioValidationService {
           fila: Math.ceil(slot / 2),
           orientacion: phy.posicion === 'ESPEJO' ? 'ESPEJO' : 'PUNTA',
           temperatura: phy.temperatura,
-          termografo:
-            d.termografo1?.folioAsociado === phy.folio
-              ? d.termografo1.numero
-              : d.termografo2?.folioAsociado === phy.folio
-                ? d.termografo2.numero
-                : undefined
+          stowagePositionCode: phy.stowagePositionCode
         };
       }
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { StowageTemplate, StowageTemplatePalletType, ThermographPosition, FloorBoardConfiguration } from '../../types/StowageTemplate';
+import { StowageTemplate, StowageTemplatePalletType, FloorBoardConfiguration } from '../../types/StowageTemplate';
 import { PalletType } from '../../types/PalletType';
 import { StowagePosition, StowagePlan } from '../../types';
 import { stowageConfigService, StowageValidationIssue } from '../../services/stowageConfigService';
@@ -62,7 +62,6 @@ export const StowageTemplateManager: React.FC<StowageTemplateManagerProps> = ({
   // Composition & Positions
   const [selectedPalletTypeId, setSelectedPalletTypeId] = useState<string>('');
   const [positions, setPositions] = useState<StowagePosition[]>([]);
-  const [thermographPositions, setThermographPositions] = useState<ThermographPosition[]>([]);
   const [floorBoardConfig, setFloorBoardConfig] = useState<FloorBoardConfiguration>({
     presente: true,
     verificado: true,
@@ -159,10 +158,6 @@ export const StowageTemplateManager: React.FC<StowageTemplateManagerProps> = ({
     }
 
     setPositions(initialPositions);
-    setThermographPositions([
-      { id: 'tg-1', positionCode: 'P01', type: 'SENSITECH', description: 'Termógrafo Sensitech Frente Motor' },
-      { id: 'tg-2', positionCode: 'P20', type: 'CONVENCIONAL', description: 'Termógrafo Convencional Puerta' }
-    ]);
     setFloorBoardConfig({
       presente: true,
       verificado: true,
@@ -185,7 +180,6 @@ export const StowageTemplateManager: React.FC<StowageTemplateManagerProps> = ({
     setFormOrientationMode(tmpl.orientationMode || 'MIXTO');
     setFormStatus(tmpl.status || 'ACTIVA');
     setPositions(JSON.parse(JSON.stringify(tmpl.positions || [])));
-    setThermographPositions(JSON.parse(JSON.stringify(tmpl.thermographPositions || [])));
     setFloorBoardConfig(tmpl.floorBoardConfiguration ? JSON.parse(JSON.stringify(tmpl.floorBoardConfiguration)) : {
       presente: true,
       verificado: true,
@@ -421,7 +415,6 @@ export const StowageTemplateManager: React.FC<StowageTemplateManagerProps> = ({
           status: formStatus,
           palletTypes: palletTypesComposition,
           positions,
-          thermographPositions,
           floorBoardConfiguration: floorBoardConfig
         },
         incrementVersionOnSave,
@@ -440,7 +433,6 @@ export const StowageTemplateManager: React.FC<StowageTemplateManagerProps> = ({
           status: formStatus,
           palletTypes: palletTypesComposition,
           positions,
-          thermographPositions,
           floorBoardConfiguration: floorBoardConfig,
           createdBy: currentUser,
           updatedBy: currentUser
@@ -468,19 +460,13 @@ export const StowageTemplateManager: React.FC<StowageTemplateManagerProps> = ({
       orientationMode: formOrientationMode,
       status: 'CONFIGURADO',
       positions,
-      thermographs: thermographPositions.map(tg => ({
-        id: tg.id,
-        type: tg.type,
-        code: 'CONFIGURADO',
-        positionCode: tg.positionCode
-      })),
       cartonPisoPresente: floorBoardConfig.presente,
       cartonPisoVerificado: floorBoardConfig.verificado,
       cartonPisoObservacion: floorBoardConfig.observacion,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-  }, [formName, formContainerType, formContainerLength, formContainerWidth, formOrientationMode, positions, thermographPositions, floorBoardConfig]);
+  }, [formName, formContainerType, formContainerLength, formContainerWidth, formOrientationMode, positions, floorBoardConfig]);
 
   const filteredTemplates = templates.filter(t => {
     const matchesSearch =
@@ -799,7 +785,7 @@ export const StowageTemplateManager: React.FC<StowageTemplateManagerProps> = ({
                   </div>
                 </div>
 
-                {/* 3. Carton de Piso & Termografos */}
+                {/* 3. Carton de Piso */}
                 <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-200 space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">

@@ -1,11 +1,23 @@
 /**
- * ZAFIRO GESTIÓN DE FRÍO - PADDLEOCR TYPE DEFINITIONS & OPERATIONAL CONTRACTS
- * Definición completa de tipos para el motor PaddleOCR.js y la compatibilidad con módulos existentes.
+ * ZAFIRO 2.0 CONSOLIDACIÓN - PADDLEOCR TYPE DEFINITIONS & OPERATIONAL CONTRACTS
+ * Definición completa de tipos para el motor PaddleOCR.js, validación en 3 estados y perfiles configurables.
  */
 
 // ============================================================================
 // TIPOS DEL MOTOR PADDLEOCR.JS
 // ============================================================================
+
+export type OcrFieldValidationStatus = 'RECONOCIDO' | 'REQUIERE_REVISION' | 'NO_RECONOCIDO';
+
+export interface ValidatedOcrField<T = string | number> {
+  label: string;
+  value: T | null;
+  confidence: number; // 0 to 1
+  status: OcrFieldValidationStatus;
+  sourceLine?: string;
+  alternatives?: string[];
+  verified?: boolean;
+}
 
 export type OcrEngineStatus = 
   | 'NOT_INITIALIZED'
@@ -67,6 +79,7 @@ export interface FolioCandidateItem {
 }
 
 export interface ExtractedFolioData {
+  profileUsed?: string;
   folioPrincipal: string;
   confianza: OcrConfidenceLevel;
   rawScore: number;
@@ -77,6 +90,7 @@ export interface ExtractedFolioData {
     calibre?: string;
     color?: string;
     cajas?: number;
+    tipoEmbalaje?: string;
     codigoEmbalaje?: string;
     nombreEtiqueta?: string;
     temperatura?: number;
@@ -85,12 +99,14 @@ export interface ExtractedFolioData {
     lote?: string;
     fechaEmbalaje?: string;
   };
+  validatedFields?: Record<string, ValidatedOcrField<any>>;
   camposDetectados: string[];
   camposPendientes: string[];
   lineasReconocidas: OcrRecognizedLine[];
 }
 
 export interface ExtractedInstructivoData {
+  profileUsed?: string;
   numeroInstructivo?: string;
   fechaEmision?: string;
   fechaTentativaDespacho?: string;
@@ -98,6 +114,7 @@ export interface ExtractedInstructivoData {
   exportadora?: string;
   consignatario?: string;
   cliente?: string;
+  planta?: string;
   destino?: string;
 
   tipoTransporte?: 'MARÍTIMO' | 'AÉREO' | 'TERRESTRE';
@@ -114,11 +131,12 @@ export interface ExtractedInstructivoData {
 
   especie?: string;
   variedad?: string;
+  calibre?: string;
+  color?: string;
   tipoEmbalaje?: string;
   codigoEmbalaje?: string;
   cantidadPallets?: number;
   cantidadCajas?: number;
-  temperaturaSetPoint?: number;
 
   foliosSolicitados: Array<{
     folio: string;
@@ -127,8 +145,11 @@ export interface ExtractedInstructivoData {
     cajas?: number;
     variedad?: string;
     calibre?: string;
+    color?: string;
+    embalaje?: string;
   }>;
 
+  validatedFields?: Record<string, ValidatedOcrField<any>>;
   confianzaGlobal: OcrConfidenceLevel;
   camposDetectados: string[];
   camposNoDetectados: string[];
@@ -153,9 +174,12 @@ export interface ImagePreprocessingOptions {
   grayscale?: boolean;
   contrast?: number;
   brightness?: number;
+  adaptiveContrast?: boolean;
   sharpen?: boolean;
   threshold?: number;
   rotateAngle?: number;
+  autoOrient?: boolean;
+  autoDetectLabelRegion?: boolean;
   cropBox?: BoundingBox;
 }
 
@@ -249,18 +273,28 @@ export interface InstructivoOcrData {
   codigoPlanta?: string;
   especie?: string;
   variedad?: string;
+  calibre?: string;
+  color?: string;
+  tipoEmbalaje?: string;
+  codigoEmbalaje?: string;
   fecha?: string;
   cantidadSolicitada?: number;
   palletsSolicitados?: number;
   cajasSolicitadas?: number;
   kilosNetos?: number;
   kilosBrutos?: number;
-  temperaturaSetPoint?: string | number;
-  ventilacion?: string;
-  atmosferaControlada?: string;
-  termografosRequeridos?: number;
   observaciones?: string;
   foliosList?: string[];
+  foliosDetalle?: Array<{
+    folio: string;
+    cajas?: number;
+    variedad?: string;
+    calibre?: string;
+    color?: string;
+    embalaje?: string;
+  }>;
+  profileUsed?: string;
+  validatedFields?: Record<string, ValidatedOcrField<any>>;
   [key: string]: any;
 }
 

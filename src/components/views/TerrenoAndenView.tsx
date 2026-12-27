@@ -105,6 +105,7 @@ export const TerrenoAndenView: React.FC<TerrenoAndenViewProps> = ({
     });
 
     if (validation.status === 'DESPACHADO') {
+      try { navigator.vibrate?.([120, 60, 120, 60, 160]); } catch { /* ignore */ }
       setSemaphoreResult({
         folio: target,
         type: 'ERROR',
@@ -116,6 +117,7 @@ export const TerrenoAndenView: React.FC<TerrenoAndenViewProps> = ({
     }
 
     if (validation.status === 'EN_PROCESO') {
+      try { navigator.vibrate?.([120, 60, 120, 60, 160]); } catch { /* ignore */ }
       setSemaphoreResult({
         folio: target,
         type: 'ERROR',
@@ -132,6 +134,7 @@ export const TerrenoAndenView: React.FC<TerrenoAndenViewProps> = ({
     );
 
     if (isDuplicate) {
+      try { navigator.vibrate?.([120, 60, 120, 60, 160]); } catch { /* ignore */ }
       setSemaphoreResult({
         folio: target,
         type: 'ERROR',
@@ -240,6 +243,7 @@ export const TerrenoAndenView: React.FC<TerrenoAndenViewProps> = ({
       `Folio ${target} cargado en posición Slot #${assignedSlotNum}`
     );
 
+    try { navigator.vibrate?.([45, 30, 65]); } catch { /* ignore */ }
     setSemaphoreResult({
       folio: target,
       type: 'SUCCESS',
@@ -391,7 +395,7 @@ export const TerrenoAndenView: React.FC<TerrenoAndenViewProps> = ({
 
             <button
               type="button"
-              onClick={() => onOpenFlow(activeDispatch.id, '03-carga')}
+              onClick={() => onOpenFlow(activeDispatch.id, '04-recepcion-pallets')}
               className="min-h-[40px] px-3 py-1.5 bg-[#004DB3] hover:bg-[#003d8f] text-white rounded-lg text-xs font-bold font-mono transition flex items-center shadow-xs"
             >
               Detalle
@@ -498,7 +502,7 @@ export const TerrenoAndenView: React.FC<TerrenoAndenViewProps> = ({
             if (onOpenOcrInstructivo) {
               onOpenOcrInstructivo();
             } else if (activeDispatch) {
-              onOpenFlow(activeDispatch.id, '01-instructivo');
+              onOpenFlow(activeDispatch.id, '03-instructivo');
             }
           }}
           className="min-h-[44px] bg-[#004DB3] hover:bg-[#003d8f] text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 shadow-xs transition active:scale-98 cursor-pointer"
