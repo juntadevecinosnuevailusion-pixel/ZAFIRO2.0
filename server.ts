@@ -2,7 +2,6 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import dotenv from 'dotenv';
-import { GoogleGenAI } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
 
 dotenv.config();
@@ -12,22 +11,6 @@ const DB_PATH = path.join(process.cwd(), 'data', 'zafiro-db.json');
 
 // Ensure data directory
 fs.mkdirSync(path.join(process.cwd(), 'data'), { recursive: true });
-
-// Lazy Gemini client with telemetry header
-let aiClient: GoogleGenAI | null = null;
-function getGeminiClient(): GoogleGenAI | null {
-  if (!aiClient && process.env.GEMINI_API_KEY) {
-    aiClient = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        }
-      }
-    });
-  }
-  return aiClient;
-}
 
 // Initialize or read local DB
 function readDb() {
@@ -58,22 +41,36 @@ async function startServer() {
   app.get('/api/health', (req, res) => {
     res.json({
       status: 'ok',
-      service: 'ZAFIRO DESPACHO API',
-      timestamp: new Date().toISOString(),
-      geminiConfigured: !!process.env.GEMINI_API_KEY
+      service: 'ZAFIRO 2.0 CONSOLIDACIÓN API',
+      ocrEngine: 'PaddleOCR.js (Local Client-Side)',
+      timestamp: new Date().toISOString()
     });
   });
 
-  // DB State Sync
+  // DB State Sync with timestamp tracking for offline conflict control
   app.get('/api/db', (req, res) => {
     const data = readDb();
-    res.json({ success: true, data });
+    res.json({
+      success: true,
+      updatedAt: data?.updatedAt || null,
+      data
+    });
   });
 
   app.post('/api/db', (req, res) => {
-    const data = req.body;
-    writeDb(data);
-    res.json({ success: true, message: 'Base de datos ZAFIRO sincronizada' });
+    const incoming = req.body || {};
+    const existing = readDb() || {};
+    const merged = {
+      ...existing,
+      ...incoming,
+      updatedAt: new Date().toISOString()
+    };
+    writeDb(merged);
+    res.json({
+      success: true,
+      updatedAt: merged.updatedAt,
+      message: 'Base de datos ZAFIRO 2.0 sincronizada'
+    });
   });
 
   // Branding & Login Image Persistence
