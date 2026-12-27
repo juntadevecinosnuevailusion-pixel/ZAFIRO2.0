@@ -498,7 +498,7 @@ export const TerrenoAndenView: React.FC<TerrenoAndenViewProps> = ({
             if (onOpenOcrInstructivo) {
               onOpenOcrInstructivo();
             } else if (activeDispatch) {
-              onOpenFlow(activeDispatch.id, '03-asignacion-instructivo');
+              onOpenFlow(activeDispatch.id, '01-instructivo');
             }
           }}
           className="min-h-[44px] bg-[#004DB3] hover:bg-[#003d8f] text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 shadow-xs transition active:scale-98 cursor-pointer"

@@ -101,7 +101,7 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
   ) => {
     const numInst = (data.numeroInstructivo || numeroInstructivo || 'HE-329').trim().toUpperCase();
     if (numInst) setNumeroInstructivo(numInst);
-    if (data.tipoDespacho) setTipoDespacho(data.tipoDespacho as DispatchType);
+    if (data.tipoDespacho) setTipoDespacho(data.tipoDespacho);
     if (data.exportadora) setExportadora(data.exportadora);
     if (data.consignatario) setConsignatario(data.consignatario);
     if (data.nave) setNave(data.nave);
@@ -155,7 +155,7 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
       plantName: plantObj?.name || data.planta || dispatch.plantName,
       plantCode: plantObj?.code || data.codigoPlanta || dispatch.plantCode,
       numeroInstructivo: numInst,
-      tipoDespacho: (data.tipoDespacho as DispatchType) || tipoDespacho,
+      tipoDespacho: data.tipoDespacho || tipoDespacho,
       exportadora: exporterObj?.name || data.exportadora || exportadora,
       consignatario: (data.consignatario || consignatario).trim(),
       nave: (data.nave || nave).trim(),
@@ -245,7 +245,7 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
       exporterName: exporterObj?.name || exportadora.trim(),
       plantId: selectedPlantId,
       plantName: plantObj?.name || dispatch.plantName || 'PLANTA PACKING',
-      plantCode: plantObj?.code || dispatch.plantCode || 'PLT-1102',
+      plantCode: plantObj?.code || dispatch.plantCode || 'CSG-1102',
       serviceConfigurationId: plantObj?.serviceConfigurationId || dispatch.serviceConfigurationId,
       numeroInstructivo: numeroInstructivo.trim(),
       tipoDespacho,
@@ -422,14 +422,14 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
         )}
       </div>
 
-      {/* SECCIÓN 2: SELECCIÓN DE PLANTILLA DE ESTIBA */}
+      {/* SECCIÓN 2: SELECCIÓN DE PLANTILLA DE ESTIBA OFICIAL */}
       <EstibaSolicitadaSelector
         dispatch={dispatch}
         onUpdateDispatch={onUpdateDispatch}
         userRole={userRole}
-        title="Plantillas de estiba"
+        title="PLANTILLA DE ESTIBA OFICIAL DEL DESPACHO"
         subtitle="Seleccione la configuración de estiba solicitada por el instructivo o cree un nuevo tipo de estiba autorizado con cálculo físico automático."
-        badgeText="Estiba configurada"
+        badgeText="ESTIBA OFICIAL REGISTRADA"
         showCreationButton={true}
       />
 
@@ -441,7 +441,7 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
             <div className="flex items-center gap-2">
               <Building2 className="w-4 h-4 text-[#00A6FF]" />
               <h4 className="text-xs font-bold uppercase tracking-wider text-blue-300">
-                Estructura Organizacional (Cliente · Exportadora · Planta Frigorífica)
+                Estructura Organizacional (Cliente · Exportadora · Planta CSG)
               </h4>
             </div>
             <span className="text-[10px] text-slate-400 font-mono">
@@ -521,7 +521,7 @@ export const Step01Instructivo: React.FC<Step01InstructivoProps> = ({
               </select>
             </div>
 
-            {/* PLANTA PACKING (with plant code) */}
+            {/* PLANTA PACKING (with CSG code) */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center justify-between">
                 <span>PLANTA PACKING <span className="text-emerald-400">*</span></span>

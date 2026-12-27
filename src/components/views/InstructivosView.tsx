@@ -1,23 +1,17 @@
-/**
- * ZAFIRO 2.0 — MÓDULO DE INSTRUCTIVOS DE CARGA CON OCR INTEGRADO
- */
-
-import React from 'react';
-import { FileText, Plus, Camera, ArrowRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { FileText, Plus, Upload, Ship, Anchor, CheckCircle2, ArrowRight } from 'lucide-react';
 import { Dispatch } from '../../types';
 
 interface InstructivosViewProps {
   dispatches: Dispatch[];
   onSelectDispatch: (id: string) => void;
   onNewDispatch: () => void;
-  onScanInstructivo?: () => void;
 }
 
 export const InstructivosView: React.FC<InstructivosViewProps> = ({
   dispatches,
   onSelectDispatch,
-  onNewDispatch,
-  onScanInstructivo
+  onNewDispatch
 }) => {
   return (
     <div className="space-y-6">
@@ -33,26 +27,14 @@ export const InstructivosView: React.FC<InstructivosViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          {onScanInstructivo && (
-            <button
-              id="btn-scan-instructivo-ocr"
-              onClick={onScanInstructivo}
-              className="flex-1 sm:flex-initial h-10 px-4 bg-[#16B8B0] hover:bg-[#129c95] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
-            >
-              <Camera className="w-4 h-4" />
-              <span>Escanear Instructivo (OCR)</span>
-            </button>
-          )}
-          <button
-            id="btn-new-instructivo"
-            onClick={onNewDispatch}
-            className="flex-1 sm:flex-initial h-10 px-4 bg-[#004DB3] hover:bg-[#003d8f] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Crear / Cargar Instructivo</span>
-          </button>
-        </div>
+        <button
+          id="btn-new-instructivo"
+          onClick={onNewDispatch}
+          className="w-full sm:w-auto h-10 px-4 bg-[#004DB3] hover:bg-[#003d8f] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Crear / Cargar Instructivo</span>
+        </button>
       </div>
 
       {/* Grid of Instructivos */}

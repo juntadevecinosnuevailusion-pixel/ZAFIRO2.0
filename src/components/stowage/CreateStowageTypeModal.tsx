@@ -303,11 +303,11 @@ export const CreateStowageTypeModal: React.FC<CreateStowageTypeModalProps> = ({
       id: 'preview-new-template',
       dispatchId: currentDispatch?.id || 'disp-new',
       templateId: 'preview',
-      templateName: name,
-      name: name || 'Plantilla Estiba',
-      containerType: activeContainer.name,
+      name: name || 'Plano Plantilla',
       length: containerLength,
       width: containerWidth,
+      templateName: name,
+      containerType: activeContainer.name,
       containerLength,
       containerWidth,
       positions: customPositions,
@@ -403,25 +403,25 @@ export const CreateStowageTypeModal: React.FC<CreateStowageTypeModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#172B3A]/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-fade-in">
-      <div className="bg-white border border-[#DCE4ED] w-full max-w-6xl rounded-3xl shadow-xl overflow-hidden flex flex-col max-h-[94vh] my-auto text-[#172B3A]">
+    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-fade-in">
+      <div className="bg-slate-900 border border-slate-700 w-full max-w-6xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94vh] my-auto">
         
         {/* Modal Header */}
-        <div className="px-6 py-4 bg-[#F8FAFC] border-b border-[#DCE4ED] flex items-center justify-between gap-4">
+        <div className="px-6 py-4 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#E6F8F7] border border-[#16B8B0]/30 text-[#16B8B0] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
               <Plus className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-bold text-[#172B3A] tracking-wide">
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-bold text-white uppercase tracking-wide">
                   Configurar Estiba con Pallets Mixtos y Desplazamiento
                 </h3>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#E6F8F7] text-[#16B8B0] border border-[#16B8B0]/30">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   ESTIBA MULTI-FORMATO
                 </span>
               </div>
-              <p className="text-xs text-[#526577] mt-0.5">
+              <p className="text-xs text-slate-400">
                 Permite combinar diferentes tipos de pallets (ej. 20 de 1.0×1.2m + 1 de 0.9×1.0m), girar entre punta y espejo y desplazar izquierda o derecha.
               </p>
             </div>
@@ -430,7 +430,7 @@ export const CreateStowageTypeModal: React.FC<CreateStowageTypeModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-xl bg-white hover:bg-[#F3F6FA] text-[#526577] hover:text-[#172B3A] border border-[#DCE4ED] flex items-center justify-center transition cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -439,7 +439,7 @@ export const CreateStowageTypeModal: React.FC<CreateStowageTypeModalProps> = ({
         {/* Modal Content */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
           {errorMsg && (
-            <div className="p-3.5 bg-[#FDF2F2] border border-[#C94343]/30 rounded-2xl flex items-center gap-3 text-[#C94343] text-xs font-semibold">
+            <div className="p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-2xl flex items-center gap-3 text-rose-300 text-xs">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -935,11 +935,11 @@ export const CreateStowageTypeModal: React.FC<CreateStowageTypeModalProps> = ({
           </div>
 
           {/* Modal Footer */}
-          <div className="pt-4 border-t border-[#DCE4ED] flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl bg-[#F3F6FA] hover:bg-[#EBF3FC] text-[#526577] border border-[#DCE4ED] text-xs font-semibold transition cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
             >
               Cancelar
             </button>
@@ -947,7 +947,7 @@ export const CreateStowageTypeModal: React.FC<CreateStowageTypeModalProps> = ({
             <button
               type="submit"
               disabled={isLengthExceeded}
-              className="px-6 py-2.5 rounded-xl bg-[#218653] hover:bg-[#1a6b42] disabled:bg-[#DCE4ED] disabled:text-[#526577] text-white text-xs font-bold uppercase tracking-wider shadow-xs transition cursor-pointer flex items-center gap-2"
+              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 disabled:from-slate-700 disabled:to-slate-800 text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-emerald-950/50 transition cursor-pointer flex items-center gap-2"
             >
               <Check className="w-4 h-4" />
               <span>Guardar y Aplicar a este Despacho</span>

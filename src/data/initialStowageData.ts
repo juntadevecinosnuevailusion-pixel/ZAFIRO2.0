@@ -450,7 +450,7 @@ export const INITIAL_STOWAGE_TEMPLATES: StowageTemplate[] = [
     floorBoardConfiguration: {
       presente: true,
       verificado: true,
-      tipoCarton: 'Cartón Piso Aislante Térmico'
+      tipoCarton: 'Cartón Piso Fitosanitario SAG'
     },
     orientationMode: 'SOLO_PUNTA',
     status: 'ACTIVA',

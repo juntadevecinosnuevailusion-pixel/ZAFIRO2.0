@@ -18,13 +18,7 @@ import {
   Variety,
   SeasonSpecies,
   RequestedPallet,
-  FolioHistoryEntry,
-  ProductivePallet,
-  PalletValidation,
-  RepalletizationRecord,
-  PrecoolTunnelSession,
-  PalletColdEvent,
-  GestionFrioSummary
+  FolioHistoryEntry
 } from '../../types';
 
 export interface IDispatchRepository {
@@ -196,61 +190,4 @@ export interface IFolioHistoryRepository {
   create(entry: FolioHistoryEntry): Promise<FolioHistoryEntry>;
   saveAll(entries: FolioHistoryEntry[]): Promise<void>;
 }
-
-// ============================================================================
-// ZAFIRO GESTIÓN DE FRÍO — REPOSITORIOS DEL CICLO PRODUCTIVO Y FRIGORÍFICO
-// Preparados para implementación local en Fase 1 y futura migración a SQL Server
-// ============================================================================
-
-export interface IProductivePalletRepository {
-  getAll(filter?: { clientId?: string; plantId?: string; status?: string; seasonId?: string }): Promise<ProductivePallet[]>;
-  getById(id: string): Promise<ProductivePallet | null>;
-  getByFolio(folio: string, clientId?: string, plantId?: string): Promise<ProductivePallet | null>;
-  getByPlant(plantId: string): Promise<ProductivePallet[]>;
-  getByCamara(camaraId: string, plantId?: string): Promise<ProductivePallet[]>;
-  getBySesionPrefrio(sesionId: string): Promise<ProductivePallet[]>;
-  create(pallet: ProductivePallet): Promise<ProductivePallet>;
-  update(id: string, updates: Partial<ProductivePallet>): Promise<ProductivePallet>;
-  updateByFolio(folio: string, updates: Partial<ProductivePallet>): Promise<ProductivePallet | null>;
-  delete(id: string): Promise<boolean>;
-  saveAll(pallets: ProductivePallet[]): Promise<void>;
-  getSummary(plantId?: string, clientId?: string): Promise<GestionFrioSummary>;
-}
-
-export interface IPalletValidationRepository {
-  getAll(filter?: { clientId?: string; plantId?: string; resultado?: string }): Promise<PalletValidation[]>;
-  getById(id: string): Promise<PalletValidation | null>;
-  getByFolio(folio: string): Promise<PalletValidation[]>;
-  getLatestByFolio(folio: string): Promise<PalletValidation | null>;
-  create(validation: PalletValidation): Promise<PalletValidation>;
-  update(id: string, updates: Partial<PalletValidation>): Promise<PalletValidation>;
-  delete(id: string): Promise<boolean>;
-  saveAll(validations: PalletValidation[]): Promise<void>;
-}
-
-export interface IRepalletizationRepository {
-  getAll(filter?: { clientId?: string; plantId?: string }): Promise<RepalletizationRecord[]>;
-  getById(id: string): Promise<RepalletizationRecord | null>;
-  getByFolio(folio: string): Promise<RepalletizationRecord[]>;
-  create(record: RepalletizationRecord): Promise<RepalletizationRecord>;
-  saveAll(records: RepalletizationRecord[]): Promise<void>;
-}
-
-export interface IPrecoolRepository {
-  getAll(filter?: { clientId?: string; plantId?: string; estado?: string }): Promise<PrecoolTunnelSession[]>;
-  getById(id: string): Promise<PrecoolTunnelSession | null>;
-  getActiveSessions(plantId?: string): Promise<PrecoolTunnelSession[]>;
-  create(session: PrecoolTunnelSession): Promise<PrecoolTunnelSession>;
-  update(id: string, updates: Partial<PrecoolTunnelSession>): Promise<PrecoolTunnelSession>;
-  delete(id: string): Promise<boolean>;
-  saveAll(sessions: PrecoolTunnelSession[]): Promise<void>;
-}
-
-export interface IPalletEventRepository {
-  getAll(filter?: { clientId?: string; plantId?: string; folio?: string }): Promise<PalletColdEvent[]>;
-  getByFolio(folio: string): Promise<PalletColdEvent[]>;
-  create(event: PalletColdEvent): Promise<PalletColdEvent>;
-  saveAll(events: PalletColdEvent[]): Promise<void>;
-}
-
 

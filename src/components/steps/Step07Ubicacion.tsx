@@ -18,7 +18,7 @@ import {
   Columns,
   Link2
 } from 'lucide-react';
-import { Dispatch, PalletRecord, PackagingCodeMaster, StowagePlan, StowagePosition as IStowagePosition } from '../../types';
+import { Dispatch, PalletRecord, PackagingCodeMaster, StowagePlan } from '../../types';
 import { CameraScannerModal } from '../CameraScannerModal';
 import { stowageService } from '../../services/stowageService';
 import { StowagePlanRenderer } from '../stowage/StowagePlanRenderer';
@@ -26,7 +26,6 @@ import { StowageEditor } from '../stowage/StowageEditor';
 import { stowageConfigService } from '../../services/stowageConfigService';
 import { StowageTemplate } from '../../types/StowageTemplate';
 import { EstibaSolicitadaSelector } from '../stowage/EstibaSolicitadaSelector';
-import { StowagePositionHelper } from '../../services/stowagePositionHelper';
 
 interface Step07UbicacionProps {
   dispatch: Dispatch;
@@ -152,8 +151,9 @@ export const Step07Ubicacion: React.FC<Step07UbicacionProps> = ({
   };
 
   // Direct physical position assignment
-  const handleSelectStowagePosition = (posOrCode: IStowagePosition | string) => {
-    const posCode = typeof posOrCode === 'string' ? posOrCode : posOrCode.positionCode;
+  const handleSelectStowagePosition = (posOrCode: string | { positionCode: string }) => {
+    const posCode = typeof posOrCode === 'string' ? posOrCode : posOrCode?.positionCode;
+    if (!posCode) return;
     if (!dispatch.stowagePlan) return;
     const currentPlan = { ...dispatch.stowagePlan };
     const targetPos = currentPlan.positions.find(p => p.positionCode === posCode);
@@ -292,33 +292,6 @@ export const Step07Ubicacion: React.FC<Step07UbicacionProps> = ({
     );
 
     setScanMessage(`Posición ${posCode} desplazada a X: ${clampedX}m, Y: ${clampedY}m`);
-    setTimeout(() => setScanMessage(null), 2500);
-  };
-
-  const handleChangePositionDimensions = (posCode: string, newW: number, newL: number) => {
-    if (!canEdit || !dispatch.stowagePlan) return;
-    const plan = dispatch.stowagePlan;
-    const usableW = plan.usableWidth || 2.35;
-    const usableL = plan.usableLength || 12.03;
-    const targetPos = plan.positions.find(p => p.positionCode === posCode);
-    if (!targetPos) return;
-
-    const updatedPos = StowagePositionHelper.changeDimensions(targetPos, newW, newL, undefined, usableW, usableL);
-    const updatedPositions = plan.positions.map(p => p.positionCode === posCode ? updatedPos : p);
-    const resolved = stowageConfigService.resolveOverlaps(updatedPositions, usableW, usableL);
-
-    onUpdateDispatch(
-      {
-        stowagePlan: {
-          ...plan,
-          positions: resolved,
-          updatedAt: new Date().toISOString()
-        }
-      },
-      'CAMBIO_MEDIDAS_PALLET',
-      `Posición ${posCode} cambiada a formato ${newW}m × ${newL}m`
-    );
-    setScanMessage(`Posición ${posCode} cambiada a formato ${newW}m × ${newL}m`);
     setTimeout(() => setScanMessage(null), 2500);
   };
 
@@ -528,15 +501,6 @@ export const Step07Ubicacion: React.FC<Step07UbicacionProps> = ({
           selectedPositionCode={activePallet?.stowagePositionCode}
           onSelectPosition={handleSelectStowagePosition}
           onOrientationToggle={handleTogglePositionOrientation}
-          onMovePosition={handleMoveStowagePosition}
-          onChangeDimensions={handleChangePositionDimensions}
-          onUpdatePlan={(updatedPlan, auditMsg) => {
-            onUpdateDispatch(
-              { stowagePlan: updatedPlan },
-              'PREPARACION_CONTENEDOR',
-              auditMsg || 'Elementos de preparación del contenedor actualizados'
-            );
-          }}
         />
       ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -720,7 +684,7 @@ export const Step07Ubicacion: React.FC<Step07UbicacionProps> = ({
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-amber-600" />
                 <h3 className="text-sm font-bold text-amber-900">
-                  Seleccionar Plantilla de Estiba
+                  Seleccionar Plantilla de Estiba Oficial
                 </h3>
               </div>
               <p className="text-xs text-amber-800 leading-relaxed">

@@ -111,7 +111,7 @@ export const DispatchCard: React.FC<DispatchCardProps> = ({
         <div className="space-y-2 text-xs font-medium text-slate-800">
           {/* 01 Instructivo */}
           <div
-            onClick={() => onSelectDispatch(dispatch.id, '01-crear-operacion')}
+            onClick={() => onSelectDispatch(dispatch.id, '01-instructivo')}
             className="flex items-center gap-2.5 cursor-pointer group hover:text-[#004DB3]"
           >
             {isStep01Done ? (
@@ -284,7 +284,7 @@ export const DispatchCard: React.FC<DispatchCardProps> = ({
         </div>
         <button
           type="button"
-          onClick={() => onSelectDispatch(dispatch.id, '08-reporte-final')}
+          onClick={() => onSelectDispatch(dispatch.id, '12-archivo')}
           className="min-h-[40px] px-3 py-1.5 bg-white hover:bg-slate-50 text-[#1F2937] border border-[#E2E8F0] rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-2xs"
         >
           <FileText className="w-3.5 h-3.5 text-[#64748B]" />

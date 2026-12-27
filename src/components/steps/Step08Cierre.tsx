@@ -29,15 +29,10 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
     dispatch.cierrePuertas?.horaTermino
       ? {
           ...dispatch.cierrePuertas,
-          selloSeguridad: dispatch.cierrePuertas.selloSeguridad || dispatch.cierrePuertas.selloSAG || '',
-          selloSAG: dispatch.cierrePuertas.selloSeguridad || dispatch.cierrePuertas.selloSAG || '',
-          fotoSelloSeguridadUrl: dispatch.cierrePuertas.fotoSelloSeguridadUrl || dispatch.cierrePuertas.fotoSelloSAGUrl,
-          fotoSelloSAGUrl: dispatch.cierrePuertas.fotoSelloSeguridadUrl || dispatch.cierrePuertas.fotoSelloSAGUrl,
           guiaDespacho: initialGuia
         }
       : {
           horaTermino: currentNowTime,
-          selloSeguridad: '',
           selloSAG: '',
           selloNaviera: '',
           selloAdicional: '',
@@ -46,13 +41,13 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
         }
   );
 
-  const fileInputSeguridad = useRef<HTMLInputElement | null>(null);
+  const fileInputSAG = useRef<HTMLInputElement | null>(null);
   const fileInputNaviera = useRef<HTMLInputElement | null>(null);
   const fileInputAdicional = useRef<HTMLInputElement | null>(null);
   const fileInputGuia = useRef<HTMLInputElement | null>(null);
 
   const handlePhoto = async (
-    field: 'fotoSelloSeguridadUrl' | 'fotoSelloSAGUrl' | 'fotoSelloNavieraUrl' | 'fotoSelloAdicionalUrl' | 'fotoGuiaDespachoUrl',
+    field: 'fotoSelloSAGUrl' | 'fotoSelloNavieraUrl' | 'fotoSelloAdicionalUrl' | 'fotoGuiaDespachoUrl',
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     if (!canEdit) return;
@@ -62,11 +57,7 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
     try {
       const dataUrl = await optimizeImageFile(file, 1600, 1600, 0.82);
       if (dataUrl) {
-        if (field === 'fotoSelloSeguridadUrl' || field === 'fotoSelloSAGUrl') {
-          setData(prev => ({ ...prev, fotoSelloSeguridadUrl: dataUrl, fotoSelloSAGUrl: dataUrl }));
-        } else {
-          setData(prev => ({ ...prev, [field]: dataUrl }));
-        }
+        setData(prev => ({ ...prev, [field]: dataUrl }));
       }
     } catch (err) {
       console.error('Error procesando imagen:', err);
@@ -79,12 +70,11 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
       return;
     }
 
-    const selloValue = (data.selloSeguridad || data.selloSAG || '').trim();
-    if (!selloValue) {
-      alert('Por favor ingrese el N° de Sello de Seguridad.');
+    if (!data.selloSAG.trim()) {
+      alert('Por favor ingrese el N° de Sello SAG.');
       return;
     }
-    if (!data.selloNaviera?.trim()) {
+    if (!data.selloNaviera.trim()) {
       alert('Por favor ingrese el N° de Sello Naviera.');
       return;
     }
@@ -94,13 +84,11 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
     onUpdateDispatch({
       cierrePuertas: {
         ...data,
-        selloSeguridad: selloValue,
-        selloSAG: selloValue,
         guiaDespacho: guiaTrimmed
       },
       guiaSII: guiaTrimmed,
       guiaDespacho: guiaTrimmed
-    }, 'Cierre de Puertas y Guía de Despacho', `Sello Seguridad: ${selloValue}, Sello Naviera: ${data.selloNaviera}, Guía SII: ${guiaTrimmed || 'N/A'}, Hora Término: ${data.horaTermino}`);
+    }, 'Cierre de Puertas y Guía de Despacho', `Sello SAG: ${data.selloSAG}, Sello Naviera: ${data.selloNaviera}, Guía SII: ${guiaTrimmed || 'N/A'}, Hora Término: ${data.horaTermino}`);
 
     onNext();
   };
@@ -114,7 +102,7 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
           <div>
             <strong className="font-bold text-blue-300">Modo Seguimiento (Exportadora):</strong>
             <p className="mt-0.5 text-blue-200/90">
-              El cierre de puertas, fijación de sellos de seguridad/naviera y hora término son completados en terreno por el despachador.
+              El cierre de puertas, fijación de sellos SAG/Naviera y hora término son completados en terreno por el inspector.
             </p>
           </div>
         </div>
@@ -129,11 +117,11 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
           <h2 className="text-lg font-bold text-white">Cierre de Puertas & Precintos de Seguridad</h2>
         </div>
         <p className="text-xs text-slate-400 mt-1">
-          Finalización de estiba, colocación de sellos de seguridad del contenedor, precinto de naviera, registro fotográfico y asignación de Guía de Despacho (SII).
+          Finalización de estiba, colocación de sellos fitosanitarios (SAG), naviera, registro fotográfico y asignación de Guía de Despacho (SII).
         </p>
       </div>
 
-      <input type="file" ref={fileInputSeguridad} accept="image/*" capture="environment" className="hidden" onChange={e => handlePhoto('fotoSelloSeguridadUrl', e)} />
+      <input type="file" ref={fileInputSAG} accept="image/*" capture="environment" className="hidden" onChange={e => handlePhoto('fotoSelloSAGUrl', e)} />
       <input type="file" ref={fileInputNaviera} accept="image/*" capture="environment" className="hidden" onChange={e => handlePhoto('fotoSelloNavieraUrl', e)} />
       <input type="file" ref={fileInputAdicional} accept="image/*" capture="environment" className="hidden" onChange={e => handlePhoto('fotoSelloAdicionalUrl', e)} />
       <input type="file" ref={fileInputGuia} accept="image/*,.pdf" capture="environment" className="hidden" onChange={e => handlePhoto('fotoGuiaDespachoUrl', e)} />
@@ -163,24 +151,21 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
 
         {/* Sellos de Seguridad (Section 19) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* SELLO DE SEGURIDAD */}
+          {/* SELLO SAG */}
           <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-3">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
               <label className="block text-xs font-bold text-white">
-                SELLO DE SEGURIDAD <span className="text-emerald-400">*</span>
+                SELLO SAG <span className="text-emerald-400">*</span>
               </label>
             </div>
             <input
-              id="input-sello-seguridad"
+              id="input-sello-sag"
               type="text"
-              value={data.selloSeguridad || data.selloSAG || ''}
+              value={data.selloSAG}
               disabled={!canEdit}
-              onChange={e => {
-                const val = e.target.value.toUpperCase();
-                setData({ ...data, selloSeguridad: val, selloSAG: val });
-              }}
-              placeholder="Ej: SEG-0091823"
+              onChange={e => setData({ ...data, selloSAG: e.target.value.toUpperCase() })}
+              placeholder="Ej: SAG-0091823"
               className={`w-full px-3.5 py-2.5 rounded-xl font-mono text-sm font-bold focus:outline-none ${
                 !canEdit
                   ? 'bg-slate-900/60 border border-slate-800 text-slate-400'
@@ -190,22 +175,22 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
             <div className="flex items-center gap-2">
               {canEdit ? (
                 <button
-                  id="btn-photo-sello-seguridad"
+                  id="btn-photo-sello-sag"
                   type="button"
-                  onClick={() => fileInputSeguridad.current?.click()}
+                  onClick={() => fileInputSAG.current?.click()}
                   className="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
                   <Camera className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>{(data.fotoSelloSeguridadUrl || data.fotoSelloSAGUrl) ? 'Foto Sello OK' : 'Capturar Foto'}</span>
+                  <span>{data.fotoSelloSAGUrl ? 'Foto SAG OK' : 'Capturar Foto'}</span>
                 </button>
               ) : (
                 <div className="flex-1 py-2 px-3 bg-slate-900/60 border border-slate-800 text-slate-500 text-xs rounded-xl flex items-center justify-center">
-                  <span>{(data.fotoSelloSeguridadUrl || data.fotoSelloSAGUrl) ? 'Foto Registrada' : 'Sin foto'}</span>
+                  <span>{data.fotoSelloSAGUrl ? 'Foto Registrada' : 'Sin foto'}</span>
                 </div>
               )}
-              {(data.fotoSelloSeguridadUrl || data.fotoSelloSAGUrl) && (
+              {data.fotoSelloSAGUrl && (
                 <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-700 shrink-0">
-                  <img src={data.fotoSelloSeguridadUrl || data.fotoSelloSAGUrl} alt="Sello Seguridad" className="w-full h-full object-cover" />
+                  <img src={data.fotoSelloSAGUrl} alt="SAG" className="w-full h-full object-cover" />
                 </div>
               )}
             </div>
@@ -384,7 +369,7 @@ export const Step08Cierre: React.FC<Step08CierreProps> = ({
             value={data.observaciones}
             disabled={!canEdit}
             onChange={e => setData({ ...data, observaciones: e.target.value })}
-            placeholder="Ej: Contenedor sellado en presencia de despachador y transportista. Sin novedades."
+            placeholder="Ej: Contenedor sellado en presencia de inspector SAG y transportista. Sin novedades."
             rows={3}
             className={`w-full px-3.5 py-2.5 rounded-xl text-xs focus:outline-none ${
               !canEdit

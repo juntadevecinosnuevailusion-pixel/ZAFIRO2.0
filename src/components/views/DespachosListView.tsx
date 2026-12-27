@@ -19,30 +19,24 @@ import {
 import { Dispatch, DispatchStatus } from '../../types';
 import { formatExporterName } from '../../utils/formatters';
 import { DispatchCard } from './DispatchCard';
-import { RecepcionPorteriaModal } from '../modals/RecepcionPorteriaModal';
 
 interface DespachosListViewProps {
   dispatches: Dispatch[];
   onSelectDispatch: (id: string, initialStep?: string) => void;
   onNewDispatch: () => void;
-  onRegisterArrival?: (newDisp: Partial<Dispatch>) => void;
   userRole?: string;
-  hideHeader?: boolean;
 }
 
 export const DespachosListView: React.FC<DespachosListViewProps> = ({
   dispatches,
   onSelectDispatch,
-  onNewDispatch,
-  onRegisterArrival,
-  hideHeader = false
+  onNewDispatch
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [exportadoraFilter, setExportadoraFilter] = useState<string>('ALL');
   const [showFilters, setShowFilters] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
-  const [isPorteriaOpen, setIsPorteriaOpen] = useState<boolean>(false);
 
   const exportadoras = Array.from(new Set<string>(dispatches.map(d => d.exportadora)));
 
@@ -74,43 +68,31 @@ export const DespachosListView: React.FC<DespachosListViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      {!hideHeader && (
-        <div className="bg-white border border-[#A8B5C4] rounded-2xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <Layers className="w-5 h-5 text-[#004DB3]" />
-              <h2 className="text-xl font-bold text-[#004DB3] tracking-tight">
-                Módulo de Despachos en Andén
-              </h2>
-            </div>
-            <p className="text-xs text-slate-600 mt-1">
-              Gestión de faenas y control de despachos en terreno (instructivos, asignación de carga, estiba y reportes).
-            </p>
+      <div className="bg-white border border-[#A8B5C4] rounded-2xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <Layers className="w-5 h-5 text-[#004DB3]" />
+            <h2 className="text-xl font-bold text-[#004DB3] tracking-tight">
+              Módulo de Despachos en Andén
+            </h2>
           </div>
-
-          <div className="flex items-center gap-2.5 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setIsPorteriaOpen(true)}
-              className="flex-1 sm:flex-none h-10 px-4 bg-[#6DB300] hover:bg-[#5ea000] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
-            >
-              <span>🚛 Registrar Llegada (Portería)</span>
-            </button>
-
-            <button
-              id="btn-list-new-dispatch"
-              onClick={onNewDispatch}
-              className="flex-1 sm:flex-none h-10 px-4 bg-[#1765D1] hover:bg-[#1252B5] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>+ Nuevo Despacho</span>
-            </button>
-          </div>
+          <p className="text-xs text-slate-600 mt-1">
+            Gestión de faenas y control de despachos en terreno (instructivos, asignación de carga, estiba y reportes).
+          </p>
         </div>
-      )}
+
+        <button
+          id="btn-list-new-dispatch"
+          onClick={onNewDispatch}
+          className="w-full sm:w-auto h-10 px-4 bg-[#004DB3] hover:bg-[#003d8f] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>+ Nuevo Despacho</span>
+        </button>
+      </div>
 
       {/* Search & Filter Bar */}
-      <div className="bg-white border border-[#CBD5E1] rounded-2xl p-4 shadow-xs space-y-3">
+      <div className="bg-white border border-[#A8B5C4] rounded-2xl p-4 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           {/* Search Input */}
           <div className="flex-1 min-w-[260px] relative">
@@ -121,7 +103,7 @@ export const DespachosListView: React.FC<DespachosListViewProps> = ({
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               placeholder="Buscar por correlativo, instructivo, contenedor, folio o chofer..."
-              className="w-full pl-10 pr-4 py-2 bg-white border border-[#CBD5E1] rounded-xl text-slate-900 text-xs placeholder-slate-400 focus:border-[#1765D1] focus:outline-none"
+              className="w-full pl-10 pr-4 py-2 bg-white border border-[#A8B5C4] rounded-xl text-slate-900 text-xs placeholder-slate-400 focus:border-[#004DB3] focus:outline-none"
             />
           </div>
 
@@ -132,14 +114,14 @@ export const DespachosListView: React.FC<DespachosListViewProps> = ({
             onClick={() => setShowFilters(!showFilters)}
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 border transition cursor-pointer ${
               showFilters || activeFiltersCount > 0
-                ? 'bg-[#1765D1]/10 text-[#1765D1] border-[#1765D1]/40'
+                ? 'bg-[#004DB3]/10 text-[#004DB3] border-[#004DB3]/40'
                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
           >
             <Filter className="w-4 h-4" />
             <span>FILTRAR</span>
             {activeFiltersCount > 0 && (
-              <span className="w-5 h-5 rounded-full bg-[#1765D1] text-white text-[10px] flex items-center justify-center font-bold">
+              <span className="w-5 h-5 rounded-full bg-[#004DB3] text-white text-[10px] flex items-center justify-center font-bold">
                 {activeFiltersCount}
               </span>
             )}
@@ -354,7 +336,7 @@ export const DespachosListView: React.FC<DespachosListViewProps> = ({
                           {hasAlert && (
                             <button
                               type="button"
-                              onClick={() => onSelectDispatch(d.id, '07-validacion-documental')}
+                              onClick={() => onSelectDispatch(d.id, '09-validacion')}
                               className="p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition border border-rose-200 cursor-pointer"
                               title="Ver Errores y Alertas"
                             >
@@ -363,7 +345,7 @@ export const DespachosListView: React.FC<DespachosListViewProps> = ({
                           )}
                           <button
                             type="button"
-                            onClick={() => onSelectDispatch(d.id, '08-reporte-final')}
+                            onClick={() => onSelectDispatch(d.id, '10-reporte')}
                             className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition border border-transparent hover:border-slate-200 cursor-pointer hidden sm:inline-flex"
                             title="Ver Reporte Oficial"
                           >
@@ -372,7 +354,7 @@ export const DespachosListView: React.FC<DespachosListViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onSelectDispatch(d.id)}
-                            className="px-2.5 py-1 bg-[#1765D1] hover:bg-[#1252B5] text-white rounded-lg text-xs font-bold transition shadow-xs ml-1 cursor-pointer"
+                            className="px-2.5 py-1 bg-[#004DB3] hover:bg-[#003d8f] text-white rounded-lg text-xs font-bold transition shadow-xs ml-1 cursor-pointer"
                           >
                             Gestionar
                           </button>

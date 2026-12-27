@@ -116,13 +116,13 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
   }, []);
 
   // Safe camera starter
-  const startCamera = useCallback(async (facing: 'environment' | 'user' = 'environment') => {
+  const startCamera = useCallback(async (facing: 'environment' | 'user' = currentFacingMode) => {
     setIsStartingCamera(true);
     setCameraError(null);
     stopCamera();
 
     if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setCameraError('Cámara WebRTC no soportada por el navegador. Use el botón "Tomar Foto con Cámara Nativa".');
+      setCameraError('Cámara WebRTC no soportada por el navegador o iframe. Use el botón "Tomar Foto con Cámara Nativa".');
       setIsStartingCamera(false);
       return;
     }
@@ -130,22 +130,18 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
     const constraintAttempts: MediaStreamConstraints[] = [
       {
         video: {
-          facingMode: { exact: 'environment' },
+          facingMode: { ideal: facing },
           width: { ideal: 1280 },
           height: { ideal: 720 }
         },
         audio: false
       },
       {
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        },
+        video: { facingMode: facing },
         audio: false
       },
       {
-        video: { facingMode: 'environment' },
+        video: { facingMode: facing === 'environment' ? 'user' : 'environment' },
         audio: false
       },
       {
@@ -167,10 +163,9 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
     }
 
     if (!acquiredStream) {
-      stopCamera();
       console.warn('Camera getUserMedia failed on all attempts:', lastError);
       setCameraError(
-        'No se pudo acceder a la cámara trasera. Conceda permisos en el navegador o utilice la captura de foto nativa.'
+        'No se pudo acceder al stream de la cámara web. Puede usar el botón de captura nativa móvil o subir una fotografía del pallet.'
       );
       setIsStartingCamera(false);
       setCameraActive(false);
@@ -482,24 +477,13 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
       nombreEtiqueta: formData.nombreEtiqueta,
       cajas: Number(formData.cajas) || 160,
       temperatura: Number(formData.temperatura) || 1.8,
-      temperaturaEstado: (Number(formData.temperatura) || 1.8) <= 2.5 ? 'CONFORME' : 'FUERA_DE_RANGO',
-      operadorTemperatura: currentUser || 'Operador Andén',
-      historialTemperaturas: [{
-        id: `temp-${Date.now()}`,
-        temperatura: Number(formData.temperatura) || 1.8,
-        tipoMedicion: 'PULPA',
-        fechaHora: new Date().toISOString(),
-        operador: currentUser || 'Operador Andén',
-        instrumento: 'Termómetro Pinza Andén',
-        estado: (Number(formData.temperatura) || 1.8) <= 2.5 ? 'CONFORME' : 'FUERA_DE_RANGO',
-        observacion: 'Registro de temperatura obligatoria en ingreso a andén'
-      }],
       fotoPalletUrl: capturedImage || undefined,
       physicallyScanned: true,
-      ocrConfidence: ocrConfidence ?? undefined,
+      ocrConfidence: ocrConfidence,
       scannedAt: new Date().toISOString().replace('T', ' ').substring(0, 19),
       needsReview: false,
-      isReinspeccion
+      isReinspeccion,
+      reinspeccionCount: isReinspeccion ? 1 : 0
     });
 
     onClose();
@@ -519,17 +503,17 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white border border-[#CBD5E1] w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh]">
+      <div className="bg-white border border-[#A8B5C4] w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[#CBD5E1] flex items-center justify-between bg-slate-50 shrink-0">
+        <div className="px-5 py-3.5 border-b border-[#A8B5C4] flex items-center justify-between bg-slate-50 shrink-0">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-[#1765D1]/10 text-[#1765D1] flex items-center justify-center border border-[#1765D1]/20 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-[#004DB3]/10 text-[#004DB3] flex items-center justify-center border border-[#004DB3]/20 shadow-xs">
               <Camera className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-tight">{title}</h3>
-                <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase rounded bg-[#19A9D5]/15 text-[#1765D1] border border-[#19A9D5]/30">
+                <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase rounded bg-[#00A6FF]/15 text-[#004DB3] border border-[#00A6FF]/30">
                   SLOT #{slotNumber}
                 </span>
                 {dispatch && (
@@ -913,7 +897,7 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
                       >
                         {packagingCodes.map(pc => (
                           <option key={pc.codigo} value={pc.codigo}>
-                            {pc.codigo} - {pc.nombreEtiqueta} ({pc.kilosNeto ? `${pc.kilosNeto}kg` : ''})
+                            {pc.codigo} - {pc.nombreEtiqueta} ({pc.cajasPorPallet} cajas)
                           </option>
                         ))}
                       </select>
@@ -968,7 +952,7 @@ export const CameraScannerModal: React.FC<CameraScannerModalProps> = ({
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="px-5 py-3.5 bg-slate-50 border-t border-[#CBD5E1] flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-3.5 bg-slate-50 border-t border-[#A8B5C4] flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2">
             {activeTab === 'REVIEW' && (
               <button

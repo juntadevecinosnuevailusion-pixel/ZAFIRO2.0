@@ -19,24 +19,14 @@ import {
   Focus,
   Maximize2,
   Scan,
+  Sliders,
   CheckCircle2,
   Eye,
-  Crosshair,
-  Clock,
-  Layers,
-  Barcode,
-  Activity,
-  Thermometer
+  Crosshair
 } from 'lucide-react';
 import { Dispatch, PackagingCodeMaster } from '../../types';
-import { ocrScanFolio, ocrScanPalletLabel, FolioCandidate, FolioOcrResponse } from '../../services/api';
-import {
-  ImagePreprocessingOptions,
-  BoundingBox,
-  PalletLabelOcrResult,
-  PalletLabelTimings,
-  PalletLabelRoiRegions
-} from '../../services/ocr/ocrTypes';
+import { ocrScanFolio, FolioCandidate, FolioOcrResponse } from '../../services/api';
+import { ImagePreprocessingOptions, BoundingBox } from '../../services/ocr/ocrTypes';
 
 export interface ScannedFolioResult {
   folio: string;
@@ -47,14 +37,9 @@ export interface ScannedFolioResult {
   codigoEmbalaje?: string;
   nombreEtiqueta?: string;
   cajas?: number;
-  pesoNeto?: number;
-  unidadPeso?: string;
   temperatura?: number;
-  temperaturaEstado?: string;
-  historialTemperaturas?: any[];
   slotNumber?: number;
   fotoUrl?: string;
-  fotoTermometroUrl?: string;
   source: 'OCR' | 'MANUAL';
 }
 
@@ -130,31 +115,17 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
   const [variedad, setVariedad] = useState<string>(dispatch?.varietyName || 'LAPINS');
   const [calibre, setCalibre] = useState<string>('2JD');
   const [color, setColor] = useState<string>('DARK');
-  const [cajas, setCajas] = useState<number | null>(null);
+  const [cajas, setCajas] = useState<number>(160);
   const [codigoEmbalaje, setCodigoEmbalaje] = useState<string>('123');
   const [nombreEtiqueta, setNombreEtiqueta] = useState<string>('Caja 5 kg');
   const [temperatura, setTemperatura] = useState<number>(1.8);
-  const [fotoTermometro, setFotoTermometro] = useState<string | null>(null);
-  const [tipoMedicionTemp, setTipoMedicionTemp] = useState<'PULPA' | 'AMBIENTE'>('PULPA');
-  const [pesoNeto, setPesoNeto] = useState<number | null>(5.00);
-  const [unidadPeso, setUnidadPeso] = useState<string>('KG');
   const [slot, setSlot] = useState<number>(targetSlotNumber || 1);
 
   // Recognition tracking for UI highlighting
   const [reconocido, setReconocido] = useState<boolean>(false);
   const [camposNoReconocidos, setCamposNoReconocidos] = useState<string[]>([]);
-  const [confianzaCampos, setConfianzaCampos] = useState<Record<string, number | null>>({});
-  const [camposPendientes, setCamposPendientes] = useState<string[]>([]);
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
   const [previewZoomModal, setPreviewZoomModal] = useState(false);
-
-  // ROI, Barcode & Timings tracking
-  const [ocrTimings, setOcrTimings] = useState<PalletLabelTimings | null>(null);
-  const [ocrRoiRegions, setOcrRoiRegions] = useState<PalletLabelRoiRegions | null>(null);
-  const [barcodeExtracted, setBarcodeExtracted] = useState<string | null>(null);
-  const [barcodeCoincides, setBarcodeCoincides] = useState<boolean>(false);
-  const [folioAmbiguityNotice, setFolioAmbiguityNotice] = useState<{ original: string; corregido: string; advertencia: string } | null>(null);
-  const [showRoiDetail, setShowRoiDetail] = useState<boolean>(false);
 
   // Determine next empty slot in dispatch
   const getNextAvailableSlot = useCallback(() => {
@@ -200,26 +171,21 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
       return;
     }
 
+    // Progressive resolution constraints: Try Full HD (1920x1080) first, then fallback to HD (1280x720)
     const constraintProfiles: MediaTrackConstraints[] = [
       {
-        facingMode: { exact: 'environment' },
+        facingMode: { ideal: facing },
         width: { ideal: 1920, min: 1280 },
         height: { ideal: 1080, min: 720 },
         frameRate: { ideal: 30, min: 15 }
       },
       {
-        facingMode: { ideal: 'environment' },
-        width: { ideal: 1920, min: 1280 },
-        height: { ideal: 1080, min: 720 },
-        frameRate: { ideal: 30, min: 15 }
-      },
-      {
-        facingMode: { ideal: 'environment' },
+        facingMode: { ideal: facing },
         width: { ideal: 1280 },
         height: { ideal: 720 }
       },
       {
-        facingMode: { ideal: 'environment' }
+        facingMode: { ideal: facing }
       }
     ];
 
@@ -239,9 +205,8 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
     }
 
     if (!activeStream) {
-      stopCamera();
       console.warn('Error starting camera stream with profiles:', streamErr);
-      setCameraError('No se pudo acceder a la cámara trasera. Verifique los permisos del navegador o use la cámara nativa de su teléfono.');
+      setCameraError('No se pudo acceder a la cámara en vivo. Verifique los permisos del navegador o use la cámara nativa de su teléfono.');
       setIsStartingCamera(false);
       setCameraActive(false);
       return;
@@ -457,75 +422,45 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
     };
 
     try {
-      // Regla Fundamental: Inicializar/limpiar todos los campos antes de asignar para evitar retención de escaneos anteriores
-      setFolioValue('');
-      setEspecie(dispatch?.speciesName || 'CEREZAS');
-      setVariedad('');
-      setCalibre('');
-      setColor('');
-      setCajas(160);
-      setCodigoEmbalaje('');
-      setNombreEtiqueta('');
-      setPesoNeto(5.00);
-      setReconocido(false);
-      setCandidateNumbers([]);
-      setSelectedCandidate(null);
-      setConfianzaCampos({});
-      setCamposPendientes([]);
-      setCamposNoReconocidos([]);
-      setBarcodeExtracted(null);
-      setBarcodeCoincides(false);
-      setFolioAmbiguityNotice(null);
+      const result = await ocrScanFolio(base64Img, packagingCodes, preprocessOpts);
+      setOcrResponse(result);
 
-      // 1. Ejecutar extracción especializada de etiqueta de pallet con PaddleOCR
-      const labelRes = await ocrScanPalletLabel(base64Img, preprocessOpts);
-
-      if (labelRes && labelRes.folioPallet) {
-        const detectedFolioStr = String(labelRes.folioPallet).trim();
+      if (result && result.folio) {
+        const detectedFolioStr = String(result.folio).trim();
         setFolioValue(detectedFolioStr);
         setReconocido(true);
         setSelectedCandidate(detectedFolioStr);
-        setCandidateNumbers([{
-          numero: detectedFolioStr,
-          confianza: (labelRes.confianzaCampos?.folioPallet || 0) >= 0.85 ? 'ALTA' : 'MEDIA',
-          descripcion: 'CÓDIGO PALLET identificado en etiqueta'
-        }]);
+
+        if (Array.isArray(result.posiblesFolios) && result.posiblesFolios.length > 0) {
+          setCandidateNumbers(result.posiblesFolios);
+        } else {
+          setCandidateNumbers([{ numero: detectedFolioStr, confianza: 'ALTA', descripcion: 'Folio principal detectado' }]);
+        }
+
+        const comp = result.datosComplementarios || {};
+        if (comp.especie) setEspecie(comp.especie);
+        if (comp.variedad) setVariedad(comp.variedad);
+        if (comp.calibre) setCalibre(comp.calibre);
+        if (comp.color) setColor(comp.color);
+        if (comp.cajas && Number(comp.cajas) > 0) setCajas(Number(comp.cajas));
+        if (comp.codigoEmbalaje) setCodigoEmbalaje(comp.codigoEmbalaje);
+        if (comp.nombreEtiqueta) setNombreEtiqueta(comp.nombreEtiqueta);
+        if (comp.temperatura !== undefined && comp.temperatura !== null && !isNaN(Number(comp.temperatura))) {
+          setTemperatura(Number(comp.temperatura));
+        }
+
+        setCamposNoReconocidos(result.camposNoReconocidos || []);
       } else {
-        setFolioValue('');
         setReconocido(false);
-        setCandidateNumbers([]);
-      }
-
-      if (labelRes) {
-        setEspecie(labelRes.especie || dispatch?.speciesName || 'CEREZAS');
-        setVariedad(labelRes.variedad || '');
-        setCalibre(labelRes.calibre || '');
-        setCajas(labelRes.numeroCajas !== null && labelRes.numeroCajas !== undefined ? labelRes.numeroCajas : null);
-        setCodigoEmbalaje(labelRes.codigoEmbalaje || '');
-        setPesoNeto(labelRes.pesoNeto !== null ? labelRes.pesoNeto : 5.00);
-        setUnidadPeso(labelRes.unidadPeso || 'KG');
-        setColor(labelRes.categoriaColor || '');
-
-        setConfianzaCampos(labelRes.confianzaCampos || {});
-        setCamposPendientes(labelRes.camposPendientes || []);
-        setCamposNoReconocidos(labelRes.camposPendientes || []);
-
-        if (labelRes.tiemposProcesamiento) {
-          setOcrTimings(labelRes.tiemposProcesamiento);
-        }
-        if (labelRes.regionesDetectadas) {
-          setOcrRoiRegions(labelRes.regionesDetectadas);
-        }
-        setBarcodeExtracted(labelRes.codigoBarras || null);
-        setBarcodeCoincides(Boolean(labelRes.coincideConCodigoBarras));
-        setFolioAmbiguityNotice(labelRes.ambiguedadFolio || null);
+        setFolioValue('');
+        setCandidateNumbers(result.posiblesFolios || []);
+        setCamposNoReconocidos(result.camposNoReconocidos || ['folio', 'especie', 'variedad', 'calibre', 'cajas']);
       }
 
       setStep('REVIEW');
     } catch (err: any) {
-      console.warn('Error processing pallet label image:', err);
+      console.warn('Error processing folio image:', err);
       setReconocido(false);
-      setCamposPendientes(['folioPallet', 'especie', 'variedad']);
       setCamposNoReconocidos(['folio', 'especie', 'variedad']);
       setStep('REVIEW');
     } finally {
@@ -614,9 +549,7 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
     setCalibre('2JD');
     setColor('DARK');
     setCajas(sampleCajas);
-    setCodigoEmbalaje('CBM1MSG');
-    setPesoNeto(5.00);
-    setUnidadPeso('KG');
+    setCodigoEmbalaje('123');
     setNombreEtiqueta('Caja 5 kg');
     setCandidateNumbers([
       { numero: sampleFolio, confianza: 'ALTA', descripcion: 'Folio principal en etiqueta' },
@@ -624,27 +557,6 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
       { numero: '20261030', confianza: 'BAJA', descripcion: 'Fecha de inspección' }
     ]);
     setSelectedCandidate(sampleFolio);
-    const isStandard5Digit = /^6\d{4}$/.test(sampleFolio);
-    setOcrTimings({
-      preprocesamientoMs: 32,
-      inferenciaMs: 145,
-      roiMs: 8,
-      codigoBarrasMs: 14,
-      totalMs: 199
-    });
-    setBarcodeExtracted(isStandard5Digit ? sampleFolio : null);
-    setBarcodeCoincides(isStandard5Digit);
-    setFolioAmbiguityNotice(null);
-    setOcrRoiRegions({
-      superior: { especie: sampleEspecie, variedad: sampleVariedad },
-      calibreIzquierda: { calibre: '2JD' },
-      cajasCentro: { cajas: sampleCajas },
-      derechaEmbalajePeso: { embalaje: 'CBM1MSG', peso: 5.00, unidad: 'KG' },
-      inferiorIzquierdaColor: { color: 'DARK' },
-      inferiorCentroFolio: { folio: sampleFolio, esValido60000: isStandard5Digit },
-      inferiorDerechaBarcode: { codigoBarras: isStandard5Digit ? sampleFolio : null, coincideConFolio: isStandard5Digit }
-    });
-    setCamposPendientes([]);
     setCamposNoReconocidos([]);
     setStep('REVIEW');
   };
@@ -672,24 +584,10 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
       color,
       codigoEmbalaje,
       nombreEtiqueta,
-      cajas: cajas !== null ? cajas : 160,
-      pesoNeto: pesoNeto || undefined,
-      unidadPeso: unidadPeso || 'KG',
+      cajas,
       temperatura,
-      temperaturaEstado: temperatura <= 2.5 ? 'CONFORME' : 'FUERA_DE_RANGO',
-      historialTemperaturas: [{
-        id: `temp-${Date.now()}`,
-        temperatura,
-        tipoMedicion: tipoMedicionTemp,
-        fechaHora: new Date().toISOString(),
-        operador: dispatch?.responsable || 'Operador Andén',
-        instrumento: 'Termómetro Digital Pinza',
-        estado: temperatura <= 2.5 ? 'CONFORME' : 'FUERA_DE_RANGO',
-        observacion: 'Registro de temperatura obligatorio tras captura OCR'
-      }],
       slotNumber: slot,
       fotoUrl: capturedImage || undefined,
-      fotoTermometroUrl: fotoTermometro || undefined,
       source: reconocido ? 'OCR' : 'MANUAL'
     });
 
@@ -1023,38 +921,30 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
                     </span>
                     <span className="font-mono text-[10px]">Ceros iniciales & formatos reales</span>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
-                      onClick={() => handleLoadSample('60047', 'CEREZAS', 'SANTINA', 112)}
-                      className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-emerald-500/40 text-left transition cursor-pointer"
-                    >
-                      <div className="font-mono font-bold text-xs text-emerald-400">60047</div>
-                      <div className="text-[10px] text-slate-400 truncate">Santina • 5D (6XXXX)</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleLoadSample('61235', 'CEREZAS', 'LAPINS', 160)}
-                      className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-emerald-500/40 text-left transition cursor-pointer"
-                    >
-                      <div className="font-mono font-bold text-xs text-emerald-400">61235</div>
-                      <div className="text-[10px] text-slate-400 truncate">Lapins • 5D (6XXXX)</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleLoadSample('69999', 'CEREZAS', 'REGINA', 140)}
-                      className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-emerald-500/40 text-left transition cursor-pointer"
-                    >
-                      <div className="font-mono font-bold text-xs text-emerald-400">69999</div>
-                      <div className="text-[10px] text-slate-400 truncate">Regina • 5D (6XXXX)</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleLoadSample('004523', 'CEREZAS', 'LAPINS', 160)}
+                      onClick={() => handleLoadSample('004829', 'CEREZAS', 'LAPINS', 160)}
                       className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left transition cursor-pointer"
                     >
-                      <div className="font-mono font-bold text-xs text-blue-400">004523</div>
-                      <div className="text-[10px] text-slate-400 truncate">Ceros a la izq.</div>
+                      <div className="font-mono font-bold text-xs text-blue-400">004829</div>
+                      <div className="text-[10px] text-slate-400 truncate">Lapins • Ceros</div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleLoadSample('071295', 'CEREZAS', 'SANTINA', 160)}
+                      className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left transition cursor-pointer"
+                    >
+                      <div className="font-mono font-bold text-xs text-blue-400">071295</div>
+                      <div className="text-[10px] text-slate-400 truncate">Santina • 6 dígitos</div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleLoadSample('1294801', 'CEREZAS', 'REGINA', 160)}
+                      className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left transition cursor-pointer"
+                    >
+                      <div className="font-mono font-bold text-xs text-blue-400">1294801</div>
+                      <div className="text-[10px] text-slate-400 truncate">Regina • Estándar</div>
                     </button>
                   </div>
                 </div>
@@ -1260,31 +1150,18 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
                 />
               </div>
 
-              {/* CAMPOS COMPLEMENTARIOS Y ESTRUCTURADOS DEL PALLET */}
+              {/* CAMPOS COMPLEMENTARIOS DEL PALLET */}
               <div className="space-y-3 bg-slate-950 border border-slate-800 rounded-2xl p-4">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <FileCheck2 className="w-4 h-4 text-emerald-400" />
-                    <span>Ficha de Etiqueta de Pallet (Verificación Operacional)</span>
-                  </h4>
-                  {camposPendientes.length > 0 && (
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] text-amber-400 font-bold">Campos por verificar:</span>
-                      {camposPendientes.map(cp => (
-                        <span key={cp} className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[9px] font-mono font-bold">
-                          {cp}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                  Datos Complementarios del Pallet
+                </h4>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   
                   {/* Slot en contenedor */}
                   <div>
                     <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                      Ranura / Slot *
+                      Ranura / Slot Contenedor *
                     </label>
                     <select
                       value={slot}
@@ -1314,7 +1191,6 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
                       value={especie}
                       onChange={e => setEspecie(e.target.value.toUpperCase())}
                       className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-700 bg-slate-900 text-white"
-                      placeholder="CEREZAS"
                     />
                   </div>
 
@@ -1328,168 +1204,49 @@ export const OcrFolioScannerModal: React.FC<OcrFolioScannerModalProps> = ({
                       value={variedad}
                       onChange={e => setVariedad(e.target.value.toUpperCase())}
                       className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-700 bg-slate-900 text-white"
-                      placeholder="SANTINA"
                     />
                   </div>
 
                   {/* Calibre */}
                   <div>
                     <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                      Calibre (Size)
+                      Calibre
                     </label>
                     <input
                       type="text"
                       value={calibre}
                       onChange={e => setCalibre(e.target.value.toUpperCase())}
                       className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-slate-700 bg-slate-900 text-white"
-                      placeholder="3J / 2JD / XL"
                     />
                   </div>
 
                   {/* Total Cajas */}
                   <div>
                     <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                      N.º Cajas (Boxes)
+                      Cajas
                     </label>
                     <input
                       type="number"
-                      value={cajas !== null ? cajas : ''}
+                      value={cajas}
                       onChange={e => setCajas(parseInt(e.target.value) || 0)}
                       className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-slate-700 bg-slate-900 text-white"
-                      placeholder="112"
                     />
                   </div>
 
-                  {/* Código Embalaje / Packaging */}
+                  {/* Temperatura */}
                   <div>
                     <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                      Embalaje (Type)
+                      Temperatura (°C)
                     </label>
                     <input
-                      type="text"
-                      value={codigoEmbalaje}
-                      onChange={e => setCodigoEmbalaje(e.target.value.toUpperCase())}
+                      type="number"
+                      step="0.1"
+                      value={temperatura}
+                      onChange={e => setTemperatura(parseFloat(e.target.value) || 0)}
                       className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-slate-700 bg-slate-900 text-white"
-                      placeholder="CBM1MSG"
                     />
                   </div>
 
-                  {/* Peso Neto y Unidad */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                      Peso Neto (Net Wt)
-                    </label>
-                    <div className="flex gap-1">
-                      <input
-                        type="number"
-                        step="0.01"
-                        value={pesoNeto !== null ? pesoNeto : ''}
-                        onChange={e => setPesoNeto(e.target.value ? parseFloat(e.target.value) : null)}
-                        className="w-full px-2.5 py-2 text-xs font-mono font-bold rounded-xl border border-slate-700 bg-slate-900 text-white"
-                        placeholder="5.00"
-                      />
-                      <select
-                        value={unidadPeso}
-                        onChange={e => setUnidadPeso(e.target.value)}
-                        className="px-2 py-2 text-xs font-mono font-bold rounded-xl border border-slate-700 bg-slate-900 text-slate-300"
-                      >
-                        <option value="KG">KG</option>
-                        <option value="LBS">LBS</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Categoría / Color */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                      Cat / Color
-                    </label>
-                    <input
-                      type="text"
-                      value={color}
-                      onChange={e => setColor(e.target.value.toUpperCase())}
-                      className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-700 bg-slate-900 text-white"
-                      placeholder="DARK / LIGHT / CAT 1"
-                    />
-                  </div>
-
-                </div>
-
-                {/* TEMPERATURA DE INGRESO Y FOTO TERMÓMETRO */}
-                <div className="mt-4 p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5 font-mono">
-                      <Thermometer className="w-4 h-4 text-emerald-400" />
-                      Temperatura de Ingreso y Termógrafo
-                    </span>
-                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${temperatura <= 2.5 ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-red-950 text-red-300 border border-red-800'}`}>
-                      {temperatura <= 2.5 ? 'CONFORME (≤ 2.5°C)' : 'FUERA DE RANGO (> 2.5°C)'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                        Temperatura Pulpa (°C)
-                      </label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        value={temperatura}
-                        onChange={e => setTemperatura(parseFloat(e.target.value) || 0)}
-                        className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-slate-700 bg-slate-950 text-emerald-300"
-                        placeholder="1.8"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                        Tipo de Medición
-                      </label>
-                      <select
-                        value={tipoMedicionTemp}
-                        onChange={e => setTipoMedicionTemp(e.target.value as any)}
-                        className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-slate-700 bg-slate-950 text-slate-200"
-                      >
-                        <option value="PULPA">Pulpa / Producto</option>
-                        <option value="AMBIENTE">Ambiente / Aire</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Evidencia Fotográfica de Termómetro */}
-                  <div className="flex items-center gap-3 pt-1">
-                    {fotoTermometro ? (
-                      <div className="flex items-center gap-2">
-                        <img src={fotoTermometro} alt="Termómetro" className="w-14 h-10 object-cover rounded-lg border border-slate-700" />
-                        <button
-                          type="button"
-                          onClick={() => setFotoTermometro(null)}
-                          className="text-[11px] text-red-400 hover:text-red-300 underline font-semibold cursor-pointer"
-                        >
-                          Eliminar foto
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-2 cursor-pointer border border-slate-700 transition">
-                        <Camera className="w-4 h-4 text-emerald-400" />
-                        <span>Adjuntar / Capturar Foto Termómetro</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          capture="environment"
-                          className="hidden"
-                          onChange={e => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              const reader = new FileReader();
-                              reader.onload = ev => setFotoTermometro(ev.target?.result as string);
-                              reader.readAsDataURL(file);
-                            }
-                          }}
-                        />
-                      </label>
-                    )}
-                  </div>
                 </div>
 
               </div>

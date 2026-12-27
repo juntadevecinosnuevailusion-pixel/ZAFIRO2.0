@@ -243,17 +243,14 @@ export const zafiroAIService = {
 
     if (result.status === 'DIFERENCIA') {
       const parts: string[] = [];
-      const missingCount = result.missingInPhysicalCount ?? 0;
-      const extraCount = result.extraInPhysicalCount ?? 0;
-      const boxDiff = result.boxDifference ?? 0;
-      if (missingCount > 0) {
-        parts.push(`Faltan ${missingCount} pallet(s) que figuran en el documento pero no fueron cargados físicamente`);
+      if (result.missingInPhysicalCount > 0) {
+        parts.push(`Faltan ${result.missingInPhysicalCount} pallet(s) que figuran en el documento pero no fueron cargados físicamente`);
       }
-      if (extraCount > 0) {
-        parts.push(`Existen ${extraCount} pallet(s) cargados que no están incluidos en el Packing List`);
+      if (result.extraInPhysicalCount > 0) {
+        parts.push(`Existen ${result.extraInPhysicalCount} pallet(s) cargados que no están incluidos en el Packing List`);
       }
-      if (boxDiff !== 0) {
-        parts.push(`Diferencia neta de ${Math.abs(boxDiff)} caja(s)`);
+      if (result.boxDifference !== 0) {
+        parts.push(`Diferencia neta de ${Math.abs(result.boxDifference)} caja(s)`);
       }
       return `Se detectaron inconsistencias entre la documentación y la carga física: ${parts.join('. ')}. Se requiere confirmación del supervisor antes de proceder a la validación final.`;
     }

@@ -102,7 +102,7 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
     speciesName: 'Cereza',
     plantId: 'plt-curico',
     plantName: 'PLANTA CENTRAL CURICÓ',
-    plantCode: 'PLT-1102',
+    plantCode: 'CSG-1102',
     scheduledDate: '2026-09-20',
     scheduledTime: '10:30',
     fechaProgramada: '2026-09-20',
@@ -182,11 +182,11 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
       },
       {
         id: 'doc-0025-3',
-        nombre: 'Certificado_Control_Calidad.pdf',
-        categoria: 'CONTROL_CALIDAD',
+        nombre: 'Certificado_Fitosanitario_SAG.pdf',
+        categoria: 'SAG_FITOSANITARIO',
         tamano: '980 KB',
         fechaSubida: '2026-09-20 09:15',
-        subidoPor: 'Control Calidad Frigorífico',
+        subidoPor: 'SAG Inspector',
         tipo: 'pdf',
         exportadora: 'Exportadora X',
         numeroDespacho: 'D.0025'
@@ -222,7 +222,7 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
     exporterName: 'HUAQUÉN EXPORT SPA',
     plantId: 'plt-sanfernando',
     plantName: 'PLANTA SAN FERNANDO - PACKING EL TAMBO',
-    plantCode: 'PLT-2204',
+    plantCode: 'CSG-2204',
     serviceConfigurationId: 'srv-sanfernando-maritimo',
     scheduledDate: '2025-11-13',
     scheduledTime: '14:55',
@@ -231,7 +231,7 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
     responsable: 'Cristian Araya (HE Servicios)',
     empresaControl: 'HE SERVICIOS',
     temporada: 'TEMPORADA DE CEREZAS 2025-2026',
-    observaciones: 'Despacho realizado conforme a protocolo de exportación marítima China 2025-2026. Sellos de seguridad y Naviera instalados según normativa.',
+    observaciones: 'Despacho realizado conforme a protocolo de exportación marítima China 2025-2026. Sellos SAG y Naviera instalados según normativa.',
     
     // 01 Instructivo
     numeroInstructivo: 'HE-329',
@@ -256,7 +256,7 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
     patenteCamion: 'YG9274',
     patenteCarro: 'GRDF-21',
     guiaSII: '2.973',
-    observacionesTransporte: 'Contenedor en óptimas condiciones, chofer con documentación de transporte y guías al día.',
+    observacionesTransporte: 'Contenedor en óptimas condiciones, chofer con documentación SAG y certificado fitosanitario al día.',
 
     // 03 Carga
     pallets: samplePalletsD0007,
@@ -303,9 +303,7 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
     // 08 Cierre Puertas
     cierrePuertas: {
       fotoCargaTerminadaUrl: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=600&auto=format&fit=crop&q=80',
-      selloSeguridad: '000296',
       selloSAG: '000296',
-      fotoSelloSeguridadUrl: 'https://images.unsplash.com/photo-1587293852726-70cdb56c2866?w=600&auto=format&fit=crop&q=80',
       fotoSelloSAGUrl: 'https://images.unsplash.com/photo-1587293852726-70cdb56c2866?w=600&auto=format&fit=crop&q=80',
       horaTermino: '13-11-2025 15:34:00'
     },
@@ -344,7 +342,6 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
       packingListConciliado: true,
       fotosRequeridasCargadas: true,
       cierrePuertasRealizado: false,
-      selloSeguridadRegistrado: false,
       selloSAGRegistrado: false,
       horaTerminoRegistrada: false,
       alertasCriticasResueltas: true
@@ -386,7 +383,7 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
     exporterName: 'EXPORTADORA SAN FRANCISCO S.A.',
     plantId: 'plt-curico',
     plantName: 'PLANTA CURICÓ - CENTRAL FRUTÍCOLA',
-    plantCode: 'PLT-1102',
+    plantCode: 'CSG-1102',
     serviceConfigurationId: 'srv-curico-maritimo',
     scheduledDate: '2026-09-11',
     scheduledTime: '15:30',
@@ -443,8 +440,7 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
       unidadSeEncuentraLimpia: true
     },
     cierrePuertas: {
-      selloSeguridad: 'SEG-CL-2026-77192',
-      selloSAG: 'SEG-CL-2026-77192',
+      selloSAG: 'SAG-CL-2026-77192',
       horaTermino: '17:25',
       cerradoPor: 'Cristian Araya'
     },
@@ -494,7 +490,7 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
     exporterName: 'EXPORTADORA SAN FRANCISCO S.A.',
     plantId: 'plt-romeral',
     plantName: 'PLANTA ROMERAL - PACKING SUR',
-    plantCode: 'PLT-1108',
+    plantCode: 'CSG-1108',
     serviceConfigurationId: 'srv-romeral-multimodal',
     scheduledDate: '2026-09-13',
     scheduledTime: '14:00',
@@ -533,7 +529,6 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
       unidadSeEncuentraLimpia: true
     },
     cierrePuertas: {
-      selloSeguridad: '',
       selloSAG: '',
       horaTermino: ''
     },
@@ -570,7 +565,7 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
     exporterName: 'EXPORTADORA SAN FRANCISCO S.A.',
     plantId: 'plt-curico',
     plantName: 'PLANTA CURICÓ - CENTRAL FRUTÍCOLA',
-    plantCode: 'PLT-1102',
+    plantCode: 'CSG-1102',
     serviceConfigurationId: 'srv-curico-maritimo',
     scheduledDate: '2026-09-09',
     fechaProgramada: '2026-09-09',
@@ -600,7 +595,7 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
         timestamp: '2026-09-09 18:30:00',
         user: 'Cristian Araya (HE Servicios)',
         action: 'Cierre de Despacho',
-        newValue: 'Faena cerrada y precintada con sellos de Seguridad y Naviera'
+        newValue: 'Faena cerrada y precintada con sellos SAG y Naviera'
       }
     ]
   },
@@ -615,7 +610,7 @@ export const INITIAL_DISPATCHES: Dispatch[] = [
     exporterName: 'EXPORTADORA SAN FRANCISCO S.A.',
     plantId: 'plt-curico',
     plantName: 'PLANTA CURICÓ - CENTRAL FRUTÍCOLA',
-    plantCode: 'PLT-1102',
+    plantCode: 'CSG-1102',
     serviceConfigurationId: 'srv-curico-maritimo',
     scheduledDate: '2026-11-20',
     fechaProgramada: '2026-11-20',
@@ -720,6 +715,7 @@ export const INITIAL_USERS: UserAccount[] = [
     empresa: 'ZAFIRO Logistic & Cargo',
     role: 'ADMIN',
     cargo: 'Administrador General de Sistema & Comex',
+    password: 'admin2026',
     status: 'APROBADO',
     createdAt: '2026-01-01T08:00:00Z',
     lastLogin: '2026-09-13T09:00:00Z'
@@ -734,6 +730,7 @@ export const INITIAL_USERS: UserAccount[] = [
     role: 'PRESTADOR',
     cargo: 'Supervisor Líder de Despacho',
     authorizedPlantIds: ['plt-curico', 'plt-romeral', 'plt-sanfernando'],
+    password: 'zafiro2026',
     status: 'APROBADO',
     createdAt: '2026-01-10T08:00:00Z',
     lastLogin: '2026-09-12T11:30:00Z'
@@ -749,6 +746,7 @@ export const INITIAL_USERS: UserAccount[] = [
     cargo: 'Operadora de Andén & Trazabilidad',
     plantId: 'plt-curico',
     authorizedPlantIds: ['plt-curico', 'plt-romeral'],
+    password: 'terreno2026',
     status: 'APROBADO',
     createdAt: '2026-01-15T09:30:00Z',
     lastLogin: '2026-09-12T10:15:00Z'
@@ -764,6 +762,7 @@ export const INITIAL_USERS: UserAccount[] = [
     cargo: 'Supervisor Operativo de Terreno',
     plantId: 'plt-linares',
     authorizedPlantIds: ['plt-linares'],
+    password: 'maule2026',
     status: 'APROBADO',
     createdAt: '2026-02-01T08:00:00Z',
     lastLogin: '2026-09-12T09:00:00Z'
@@ -778,6 +777,7 @@ export const INITIAL_USERS: UserAccount[] = [
     role: 'PRESTADOR',
     cargo: 'Controlador de Despacho Romeral',
     authorizedPlantIds: ['plt-romeral'],
+    password: 'romeral2026',
     status: 'APROBADO',
     createdAt: '2026-02-15T08:00:00Z',
     lastLogin: '2026-09-12T08:30:00Z'
@@ -794,6 +794,7 @@ export const INITIAL_USERS: UserAccount[] = [
     clientId: 'cli-01',
     exporterId: 'exp-01',
     plantId: 'plt-curico',
+    password: 'valle2026',
     status: 'PENDIENTE',
     createdAt: '2026-09-14T02:30:00Z'
   }

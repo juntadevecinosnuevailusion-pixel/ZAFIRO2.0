@@ -90,57 +90,6 @@ export interface ExtractedFolioData {
   lineasReconocidas: OcrRecognizedLine[];
 }
 
-export interface PalletLabelRoiRegions {
-  superior?: { especie: string | null; variedad: string | null; score?: number };
-  calibreIzquierda?: { calibre: string | null; score?: number };
-  cajasCentro?: { cajas: number | null; score?: number };
-  derechaEmbalajePeso?: { embalaje: string | null; peso: number | null; unidad: string | null; score?: number };
-  inferiorIzquierdaColor?: { color: string | null; score?: number };
-  inferiorCentroFolio?: { folio: string | null; esValido60000: boolean; score?: number };
-  inferiorDerechaBarcode?: { codigoBarras: string | null; coincideConFolio: boolean; formato?: string };
-}
-
-export interface PalletLabelTimings {
-  preprocesamientoMs: number;
-  inferenciaMs: number;
-  roiMs: number;
-  codigoBarrasMs: number;
-  totalMs: number;
-}
-
-/**
- * Contrato estricto para extracción inteligente de etiquetas de pallets de cerezas
- * 100% tipado con campos normalizados, confianza por campo, ROI, regla 60000 y código de barras.
- */
-export interface PalletLabelOcrResult {
-  especie: string | null;
-  variedad: string | null;
-  calibre: string | null;
-  numeroCajas: number | null;
-  codigoEmbalaje: string | null;
-  pesoNeto: number | null;
-  unidadPeso: string | null;
-  categoriaColor: string | null;
-  folioPallet: string | null;
-  codigoBarras: string | null;
-  textoOriginal: string;
-  confianzaCampos: Record<string, number | null>;
-  camposPendientes: string[];
-  
-  // Optimizaciones Fase 2 OCR Avanzado:
-  folioValidoReglaCincoDigitos?: boolean;
-  coincideConCodigoBarras?: boolean;
-  folioCodigoBarras?: string | null;
-  formatoCodigoBarras?: string | null;
-  ambiguedadFolio?: {
-    original: string;
-    corregido: string;
-    advertencia: string;
-  } | null;
-  regionesDetectadas?: PalletLabelRoiRegions;
-  tiemposProcesamiento?: PalletLabelTimings;
-}
-
 export interface ExtractedInstructivoData {
   numeroInstructivo?: string;
   fechaEmision?: string;
@@ -208,9 +157,6 @@ export interface ImagePreprocessingOptions {
   threshold?: number;
   rotateAngle?: number;
   cropBox?: BoundingBox;
-  noiseReduction?: boolean;
-  scaleSmallRegions?: boolean;
-  autoDeskew?: boolean;
 }
 
 // ============================================================================
@@ -222,7 +168,7 @@ export type OcrType = 'PALLET' | 'INSTRUCTIVO' | 'TRANSPORTE' | 'PACKING_LIST' |
 export interface OcrFieldResult<T = any> {
   value: T;
   label?: string;
-  confidence?: number | null;
+  confidence?: number;
   rawText?: string;
   source?: string;
   status?: string;
@@ -266,116 +212,78 @@ export interface DuplicateFolioCheckResult {
 }
 
 export interface PalletOcrData {
-  folio?: string | null;
-  especie?: string | null;
-  variedad?: string | null;
-  categoria?: string | null;
-  calibre?: string | null;
-  color?: string | null;
-  codigoEmbalaje?: string | null;
-  nombreEtiqueta?: string | null;
-  cajas?: number | null;
-  pesoNeto?: number | null;
-  temperatura?: number | null;
-  productor?: string | null;
-  csg?: string | null;
-  lote?: string | null;
-  fechaEmbalaje?: string | null;
-  informacionAdicional?: string | null;
+  folio?: string;
+  especie?: string;
+  variedad?: string;
+  categoria?: string;
+  calibre?: string;
+  color?: string;
+  codigoEmbalaje?: string;
+  nombreEtiqueta?: string;
+  cajas?: number;
+  pesoNeto?: number;
+  temperatura?: number;
+  productor?: string;
+  csg?: string;
+  lote?: string;
+  fechaEmbalaje?: string;
+  informacionAdicional?: string;
   [key: string]: any;
 }
 
 export interface InstructivoOcrData {
-  numeroInstructivo?: string | null;
-  fechaEmision?: string | null;
-  fechaTentativaDespacho?: string | null;
-  exportadora?: string | null;
-  plantaDespacho?: string | null;
-  cantidadPallets?: number | null;
-  cantidadCajas?: number | null;
-  pesoNeto?: number | null;
-  pesoBruto?: number | null;
-  especie?: string | null;
-  variedad?: string | null;
-  embalaje?: string | null;
-  etiqueta?: string | null;
-  calibre?: string | null;
-  color?: string | null;
-  agenteAduana?: string | null;
-  transportista?: string | null;
-  naviera?: string | null;
-  booking?: string | null;
-  nave?: string | null;
-  contenedor?: string | null;
-  selloNaviera?: string | null;
-  puertoEmbarque?: string | null;
-  tara?: number | null;
-  puertoDescarga?: string | null;
-  puertoDestino?: string | null;
-  paisDestino?: string | null;
-  stacking?: string | null;
-  inspeccion?: string | null;
-  viaje?: string | null;
-  etd?: string | null;
-  eta?: string | null;
-  tipoDespacho?: string | null;
-  temperaturaSetPoint?: string | number | null;
-  ventilacion?: string | null;
-  atmosferaControlada?: string | null;
-  termografosRequeridos?: number | null;
-  recibidor?: string | null;
-  consignatario?: string | null;
-  notify?: string | null;
-  alsoNotify1?: string | null;
-  alsoNotify2?: string | null;
-  observaciones?: string | null;
-  // Legacy aliases for compatibility
-  numeroContenedor?: string | null;
-  nombreRegistro?: string | null;
-  cliente?: string | null;
-  mercado?: string | null;
-  puertoZarpe?: string | null;
-  puertoArribo?: string | null;
-  planta?: string | null;
-  codigoPlanta?: string | null;
-  fecha?: string | null;
-  palletsSolicitados?: number | null;
-  cajasSolicitadas?: number | null;
-  kilosNetos?: number | null;
-  kilosBrutos?: number | null;
-  sello?: string | null;
-  destino?: string | null;
-  foliosList?: string[] | null;
-  fieldDetails?: Record<string, {
-    value: any;
-    confidence: number;
-    status: 'FOUND' | 'REVIEW' | 'NOT_FOUND';
-    sourceText?: string;
-    page?: number;
-  }>;
+  numeroInstructivo?: string;
+  numeroContenedor?: string;
+  booking?: string;
+  nombreRegistro?: string;
+  tipoDespacho?: 'MARÍTIMO' | 'AÉREO' | 'TERRESTRE' | string;
+  exportadora?: string;
+  cliente?: string;
+  consignatario?: string;
+  mercado?: string;
+  nave?: string;
+  naviera?: string;
+  puertoZarpe?: string;
+  puertoArribo?: string;
+  planta?: string;
+  codigoPlanta?: string;
+  especie?: string;
+  variedad?: string;
+  fecha?: string;
+  cantidadSolicitada?: number;
+  palletsSolicitados?: number;
+  cajasSolicitadas?: number;
+  kilosNetos?: number;
+  kilosBrutos?: number;
+  temperaturaSetPoint?: string | number;
+  ventilacion?: string;
+  atmosferaControlada?: string;
+  termografosRequeridos?: number;
+  observaciones?: string;
+  foliosList?: string[];
   [key: string]: any;
 }
 
 export interface TransporteOcrData {
-  transportCompany?: string | null;
-  empresaTransporte?: string | null;
-  driverName?: string | null;
-  nombreConductor?: string | null;
-  driverRut?: string | null;
-  rutConductor?: string | null;
-  truckPlate?: string | null;
-  patenteCamion?: string | null;
-  trailerPlate?: string | null;
-  patenteCarro?: string | null;
-  containerNumber?: string | null;
-  numeroContenedor?: string | null;
-  tipoTransporte?: string | null;
-  sealNumber?: string | null;
-  tareWeight?: number | null;
-  grossWeight?: number | null;
-  netWeight?: number | null;
-  fecha?: string | null;
-  hora?: string | null;
+  transportCompany?: string;
+  empresaTransporte?: string;
+  driverName?: string;
+  nombreConductor?: string;
+  driverRut?: string;
+  rutConductor?: string;
+  truckPlate?: string;
+  patenteCamion?: string;
+  trailerPlate?: string;
+  patenteCarro?: string;
+  containerNumber?: string;
+  numeroContenedor?: string;
+  tipoTransporte?: string;
+  sealNumber?: string;
+  tareWeight?: number;
+  grossWeight?: number;
+  netWeight?: number;
+  fecha?: string;
+  hora?: string;
   [key: string]: any;
 }
 

@@ -70,24 +70,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const activeAlerts = alerts.filter(a => a.status === 'Pendiente' || a.status === 'En revisión');
   const programadosParaHoy = baseDispatches.filter(d => d.status === 'Programado' || d.status === 'En proceso');
 
-  // Prepare data for Recharts loading efficiency widget (Processed boxes vs Target boxes)
-  const chartData = baseDispatches.slice(0, 10).map(d => {
-    const procesadas = d.totalBoxes || 0;
-    const objetivo = d.packingListComparison?.totalBoxesInstructivo || (d.palletsCount ? d.palletsCount * 160 : 3200);
-    return {
-      correlativo: d.correlativo || 'N/A',
-      exportadora: formatExporterName(d.exportadora),
-      procesadas,
-      objetivo,
-    };
-  });
-
-  const totalCajasObjetivoCalc = chartData.reduce((sum, item) => sum + item.objetivo, 0);
-  const totalCajasProcesadasCalc = chartData.reduce((sum, item) => sum + item.procesadas, 0);
-  const promedioEficiencia = totalCajasObjetivoCalc > 0
-    ? Math.round((totalCajasProcesadasCalc / totalCajasObjetivoCalc) * 100)
-    : 100;
-
   // Table filtering according to KPI 1-click filter
   const filteredDispatches = baseDispatches.filter(d => {
     if (activeKpiFilter === 'REALIZADOS') {
@@ -355,8 +337,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-
-
       {/* Main Operational Section: Active & Recent Dispatches */}
       <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-xs">
         {/* Section Header & Active Filter Alert Banner */}
@@ -540,7 +520,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           type="button"
                           onClick={() => {
                             setOpenActionMenuId(null);
-                            onSelectDispatch(d.id, '08-reporte-final');
+                            onSelectDispatch(d.id, '10-reporte');
                           }}
                           className="w-full text-left px-3 py-2.5 text-[#1F2937] hover:bg-slate-50 flex items-center gap-2"
                         >
@@ -552,7 +532,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             type="button"
                             onClick={() => {
                               setOpenActionMenuId(null);
-                              onSelectDispatch(d.id, '07-validacion-documental');
+                              onSelectDispatch(d.id, '09-validacion');
                             }}
                             className="w-full text-left px-3 py-2.5 text-rose-700 bg-rose-50/50 hover:bg-rose-100 flex items-center gap-2 font-bold"
                           >
@@ -707,7 +687,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           {hasAlerts && (
                             <button
                               type="button"
-                              onClick={() => onSelectDispatch(d.id, '07-validacion-documental')}
+                              onClick={() => onSelectDispatch(d.id, '09-validacion')}
                               className="p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition border border-rose-200 cursor-pointer"
                               title="Ver Alertas y Discrepancias del Despacho"
                             >
@@ -718,7 +698,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           {/* 4. Reporte Rápido */}
                           <button
                             type="button"
-                            onClick={() => onSelectDispatch(d.id, '08-reporte-final')}
+                            onClick={() => onSelectDispatch(d.id, '10-reporte')}
                             className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition border border-transparent hover:border-slate-200 cursor-pointer hidden sm:inline-flex"
                             title="Ver Reporte Oficial de Cierre"
                           >

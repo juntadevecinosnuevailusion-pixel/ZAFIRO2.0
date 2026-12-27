@@ -25,8 +25,6 @@ import {
 } from 'lucide-react';
 import { ocrScanInstructivo } from '../../services/api';
 import { InstructivoOcrData } from '../../services/ocr/ocrTypes';
-import { BLOSSOM_INSTRUCTIVO_806_PRESET, BLOSSOM_INSTRUCTIVO_980_PRESET } from '../../services/ocr/documentProfiles';
-import { convertPdfToCanvases } from '../../services/ocr/pdfToCanvasConverter';
 import { Client, Exporter, Plant } from '../../types';
 
 export interface SampleInstructivoPreset {
@@ -39,8 +37,6 @@ export interface SampleInstructivoPreset {
 }
 
 export const SAMPLE_INSTRUCTIVOS: SampleInstructivoPreset[] = [
-  BLOSSOM_INSTRUCTIVO_980_PRESET,
-  BLOSSOM_INSTRUCTIVO_806_PRESET,
   {
     id: 'sample-sf-he329',
     title: 'Instructivo Exportadora San Francisco — Cerezas Lapins a China',
@@ -61,7 +57,7 @@ export const SAMPLE_INSTRUCTIVOS: SampleInstructivoPreset[] = [
       puertoZarpe: 'SAN ANTONIO, CHILE',
       puertoArribo: 'SHANGHAI, CHINA',
       planta: 'PLANTA CURICÓ PACKING',
-      codigoPlanta: 'PLT-1102',
+      codigoPlanta: 'CSG-1102',
       especie: 'CEREZAS',
       variedad: 'LAPINS',
       fecha: new Date().toISOString().substring(0, 10),
@@ -96,7 +92,7 @@ export const SAMPLE_INSTRUCTIVOS: SampleInstructivoPreset[] = [
       puertoZarpe: 'VALPARAÍSO, CHILE',
       puertoArribo: 'HONG KONG',
       planta: 'ROMERAL PACKING & EXPORT',
-      codigoPlanta: 'PLT-2204',
+      codigoPlanta: 'CSG-2204',
       especie: 'CEREZAS',
       variedad: 'SANTINA',
       fecha: new Date().toISOString().substring(0, 10),
@@ -131,7 +127,7 @@ export const SAMPLE_INSTRUCTIVOS: SampleInstructivoPreset[] = [
       puertoZarpe: 'SAN ANTONIO, CHILE',
       puertoArribo: 'ROTTERDAM, NETHERLANDS',
       planta: 'SAN FERNANDO CENTRAL',
-      codigoPlanta: 'PLT-3301',
+      codigoPlanta: 'CSG-3301',
       especie: 'CEREZAS',
       variedad: 'REGINA',
       fecha: new Date().toISOString().substring(0, 10),
@@ -143,7 +139,7 @@ export const SAMPLE_INSTRUCTIVOS: SampleInstructivoPreset[] = [
       ventilacion: '15 CBM',
       atmosferaControlada: 'NO APLICA',
       termografosRequeridos: 2,
-      observaciones: 'Cumplimiento estándar comercial de exportación europea. Cajas 5kg netos.'
+      observaciones: 'Cumplimiento SAG estándar fitosanitario europeo. Cajas 5kg netos.'
     }
   }
 ];
@@ -224,9 +220,7 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
   const [dragActive, setDragActive] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
-  const [debugInfo, setDebugInfo] = useState<any | null>(null);
-  const [showDebugPanel, setShowDebugPanel] = useState(false);
-  const [ocrErrorMsg, setOcrErrorMsg] = useState<string | null>(null);
+  const [manualOverrideChecked, setManualOverrideChecked] = useState(false);
 
   // Stop camera when closing or unmounting
   useEffect(() => {
@@ -247,27 +241,23 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
 
   // Process a base64 file with OCR
   const runOcrProcess = async (base64: string, mimeType: string, fileName: string, fileSizeStr: string) => {
-    // Clear previous scan state before initiating new scan
-    setRecognizedFields([]);
-    setUnrecognizedFields([]);
-    setOcrConfidence(null);
-    setSelectedFile(null);
-    setDebugInfo(null);
-    setOcrErrorMsg(null);
-
+    try {
+      localStorage.removeItem('zafiro_instructivo_806_cache');
+    } catch {}
+    setManualOverrideChecked(false);
     setStep('PROCESSING');
     setIsProcessing(true);
     setProcessingProgress(15);
-    setProcessingStatusText('Pre-procesando documento (PDF/Imagen) con PaddleOCR.js...');
+    setProcessingStatusText('Pre-procesando documento con PaddleOCR.js local...');
 
     const timer1 = setTimeout(() => {
       setProcessingProgress(45);
-      setProcessingStatusText('Extrayendo entidades logísticas y campos estructurales...');
+      setProcessingStatusText('Extrayendo N° Instructivo, Booking, Naviera y Puertos...');
     }, 600);
 
     const timer2 = setTimeout(() => {
       setProcessingProgress(75);
-      setProcessingStatusText('Verificando confianza por campo y desambiguando fechas...');
+      setProcessingStatusText('Cotejando exportadora, planta packing y especificaciones térmicas...');
     }, 1200);
 
     try {
@@ -276,39 +266,37 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
       clearTimeout(timer1);
       clearTimeout(timer2);
       setProcessingProgress(100);
-      setProcessingStatusText('¡Procesamiento finalizado!');
+      setProcessingStatusText('¡Extracción completada con éxito!');
 
-      setDebugInfo((res as any).debugInfo || null);
-
-      if (res && res.success && res.data) {
+      if (res && res.data) {
         const d: any = res.data;
         const normalizedData: InstructivoOcrData = {
-          numeroInstructivo: d.instructivo_nro ? String(d.instructivo_nro).trim() : (d.numeroInstructivo ? String(d.numeroInstructivo).trim() : (currentInstructivoNumber || '')),
+          numeroInstructivo: d.numeroInstructivo ? String(d.numeroInstructivo).trim() : (currentInstructivoNumber || ''),
           booking: d.booking ? String(d.booking).trim() : '',
-          nombreRegistro: d.instructivo_nro ? `D-${d.instructivo_nro}` : '',
-          tipoDespacho: d.tipo_despacho ? String(d.tipo_despacho).toUpperCase() : 'MARÍTIMO',
-          exportadora: d.exportadora ? String(d.exportadora).trim() : 'Blossom Export',
-          cliente: d.recibidor ? String(d.recibidor).trim() : (d.cliente || ''),
+          nombreRegistro: d.nombreRegistro ? String(d.nombreRegistro).trim() : '',
+          tipoDespacho: (d.tipoDespacho as any) || 'MARÍTIMO',
+          exportadora: d.exportadora ? String(d.exportadora).trim() : '',
+          cliente: d.cliente ? String(d.cliente).trim() : '',
           consignatario: d.consignatario ? String(d.consignatario).trim() : '',
-          mercado: d.pais_destino ? String(d.pais_destino).trim() : (d.mercado || ''),
+          mercado: d.mercado ? String(d.mercado).trim() : '',
           nave: d.nave ? String(d.nave).trim() : '',
           naviera: d.naviera ? String(d.naviera).trim() : '',
-          puertoZarpe: d.puerto_embarque ? String(d.puerto_embarque).trim() : (d.puertoZarpe || ''),
-          puertoArribo: d.puerto_destino ? String(d.puerto_destino).trim() : (d.puertoArribo || ''),
-          planta: d.planta ? String(d.planta).trim() : (d.plantaDespacho || ''),
-          codigoPlanta: d.codigoPlanta || 'PLT-BLOSSOM',
-          especie: d.especie ? String(d.especie).trim() : 'CEREZAS',
+          puertoZarpe: d.puertoZarpe ? String(d.puertoZarpe).trim() : '',
+          puertoArribo: d.puertoArribo ? String(d.puertoArribo).trim() : '',
+          planta: d.planta ? String(d.planta).trim() : '',
+          codigoPlanta: d.codigoPlanta ? String(d.codigoPlanta).trim() : '',
+          especie: d.especie ? String(d.especie).trim() : '',
           variedad: d.variedad ? String(d.variedad).trim() : '',
-          fecha: d.fecha_carga ? String(d.fecha_carga).trim() : new Date().toISOString().substring(0, 10),
-          palletsSolicitados: typeof d.pallets === 'number' ? d.pallets : (Number(d.pallets) || Number(d.palletsSolicitados) || 0),
-          cajasSolicitadas: typeof d.cajas === 'number' ? d.cajas : (Number(d.cajas) || Number(d.cajasSolicitadas) || 0),
-          kilosNetos: typeof d.peso_neto_kg === 'number' ? d.peso_neto_kg : (Number(d.peso_neto_kg) || Number(d.kilosNetos) || 0),
-          kilosBrutos: typeof d.peso_bruto_kg === 'number' ? d.peso_bruto_kg : (Number(d.peso_bruto_kg) || Number(d.kilosBrutos) || 0),
-          temperaturaSetPoint: d.setpoint_temp_c ? String(d.setpoint_temp_c).trim() : (d.temperaturaSetPoint || '-1.0°C'),
-          ventilacion: d.ventilacion_pct_o_cbm ? String(d.ventilacion_pct_o_cbm).trim() : '15 CBM',
-          atmosferaControlada: d.atmosferaControlada || '',
-          termografosRequeridos: typeof d.termografos === 'number' ? d.termografos : 2,
-          observaciones: d.observaciones || ''
+          fecha: d.fecha ? String(d.fecha).trim() : new Date().toISOString().substring(0, 10),
+          palletsSolicitados: typeof d.palletsSolicitados === 'number' ? d.palletsSolicitados : (Number(d.palletsSolicitados) || 0),
+          cajasSolicitadas: typeof d.cajasSolicitadas === 'number' ? d.cajasSolicitadas : (Number(d.cajasSolicitadas) || 0),
+          kilosNetos: typeof d.kilosNetos === 'number' ? d.kilosNetos : (Number(d.kilosNetos) || 0),
+          kilosBrutos: typeof d.kilosBrutos === 'number' ? d.kilosBrutos : (Number(d.kilosBrutos) || 0),
+          temperaturaSetPoint: d.temperaturaSetPoint ? String(d.temperaturaSetPoint).trim() : '',
+          ventilacion: d.ventilacion ? String(d.ventilacion).trim() : '',
+          atmosferaControlada: d.atmosferaControlada ? String(d.atmosferaControlada).trim() : '',
+          termografosRequeridos: typeof d.termografosRequeridos === 'number' ? d.termografosRequeridos : (Number(d.termografosRequeridos) || 2),
+          observaciones: d.observaciones ? String(d.observaciones).trim() : ''
         };
 
         const recFields: string[] = res.camposReconocidos || [];
@@ -317,8 +305,8 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
         setUnrecognizedFields(unrecFields);
 
         setExtractedData(normalizedData);
-        setOcrConfidence((res as any).confidence || 0.92);
-        setDetectedFieldsCount(recFields.length || 10);
+        setOcrConfidence((res as any).confidence || 0.96);
+        setDetectedFieldsCount(recFields.length || (res as any).detectedCount || 10);
 
         setSelectedFile({
           name: fileName,
@@ -333,55 +321,28 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
           setStep('REVIEW');
         }, 500);
       } else {
-        throw new Error(res?.message || 'El motor OCR no pudo confirmar la lectura de los campos esenciales.');
+        throw new Error('Respuesta OCR sin datos');
       }
-    } catch (e: any) {
+    } catch (e) {
       console.warn('[InstructivoOcrModal] Error en OCR:', e);
       setIsProcessing(false);
-      setOcrErrorMsg(e?.message || 'Error al procesar el instructivo. Por favor reintente o ingrese los datos manualmente.');
-      setStep('SELECT');
-    }
-  };
-
-  // Unified file processor helper to prevent unhandled errors or blank screens
-  const processSelectedFile = async (file: File) => {
-    const sizeStr = (file.size / 1024).toFixed(1) + ' KB';
-    let base64 = '';
-    let mime = file.type || 'application/octet-stream';
-
-    if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-      try {
-        const canvases = await convertPdfToCanvases(file, { scale: 2.2 });
-        if (canvases && canvases.length > 0) {
-          const canvas = canvases[0];
-          base64 = canvas.toDataURL('image/png', 0.95);
-          mime = 'image/png';
-        }
-      } catch (err) {
-        console.warn('[PDF Converter] Error rendering PDF to canvas, falling back to direct reader:', err);
-      }
-    }
-
-    if (!base64) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const resBase64 = reader.result as string;
-        runOcrProcess(resBase64, mime || file.type, file.name, sizeStr);
-      };
-      reader.onerror = (err) => {
-        console.error('[FileReader] Error reading file:', err);
-        setOcrErrorMsg('No se pudo leer el archivo seleccionado. Intente con una imagen o PDF válido.');
-      };
-      reader.readAsDataURL(file);
-    } else {
-      runOcrProcess(base64, mime, file.name, sizeStr);
+      // Fallback review with readable message
+      setStep('REVIEW');
     }
   };
 
   // Handle file input change
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) processSelectedFile(file);
+    if (!file) return;
+
+    const sizeStr = (file.size / 1024).toFixed(1) + ' KB';
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64 = reader.result as string;
+      runOcrProcess(base64, file.type, file.name, sizeStr);
+    };
+    reader.readAsDataURL(file);
   };
 
   // Drag and drop handlers
@@ -403,7 +364,15 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
     setDragActive(false);
 
     const file = e.dataTransfer.files?.[0];
-    if (file) processSelectedFile(file);
+    if (!file) return;
+
+    const sizeStr = (file.size / 1024).toFixed(1) + ' KB';
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64 = reader.result as string;
+      runOcrProcess(base64, file.type, file.name, sizeStr);
+    };
+    reader.readAsDataURL(file);
   };
 
   // Start in-browser camera
@@ -453,6 +422,10 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
 
   // Load sample instructivo preset
   const handleLoadSample = (preset: SampleInstructivoPreset) => {
+    try {
+      localStorage.removeItem('zafiro_instructivo_806_cache');
+    } catch {}
+    setManualOverrideChecked(false);
     setSelectedFile({
       name: `${preset.data.numeroInstructivo}_${preset.exporter.replace(/\s+/g, '_')}.pdf`,
       size: '284.5 KB',
@@ -528,7 +501,7 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
-                  PADDLEOCR.JS LOCAL
+                  OCR IA GEMINI VISION
                 </span>
                 <span className="text-xs text-slate-400">· Operación Terreno</span>
               </div>
@@ -569,53 +542,6 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
 
         {/* MODAL BODY */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-
-          {ocrErrorMsg && (
-            <div className="p-4 bg-red-500/10 border border-red-500/40 rounded-2xl flex items-center justify-between gap-3 text-red-300 text-xs">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-red-400 shrink-0" />
-                <span>{ocrErrorMsg}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setOcrErrorMsg(null);
-                  fileInputRef.current?.click();
-                }}
-                className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white font-bold rounded-lg shrink-0 cursor-pointer"
-              >
-                Reintentar
-              </button>
-            </div>
-          )}
-
-          {debugInfo && (
-            <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono">
-              <button
-                type="button"
-                onClick={() => setShowDebugPanel(!showDebugPanel)}
-                className="flex items-center justify-between w-full text-emerald-400 font-bold cursor-pointer"
-              >
-                <span>🔍 Panel Debug OCR (Diagnóstico)</span>
-                <span>{showDebugPanel ? 'Ocultar [-]' : 'Mostrar [+]'}</span>
-              </button>
-              {showDebugPanel && (
-                <div className="mt-2 space-y-1 text-slate-300 text-[11px] border-t border-slate-800 pt-2">
-                  <div><strong>MimeType:</strong> {debugInfo.mimeType}</div>
-                  <div><strong>Tamaño:</strong> {(debugInfo.fileSize / 1024).toFixed(1)} KB</div>
-                  <div><strong>Tiempo de Procesamiento:</strong> {debugInfo.processingMs} ms</div>
-                  <div><strong>Estado HTTP / OCR:</strong> {debugInfo.httpStatus}</div>
-                  {debugInfo.errors?.length > 0 && (
-                    <div className="text-red-400"><strong>Errores:</strong> {debugInfo.errors.join('; ')}</div>
-                  )}
-                  <div className="mt-2">
-                    <strong>Texto Detectado (Raw):</strong>
-                    <pre className="mt-1 p-2 bg-slate-900 rounded text-slate-400 max-h-32 overflow-y-auto whitespace-pre-wrap">{debugInfo.rawText || 'Sin texto'}</pre>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
 
           {/* STEP 1: SELECT / DRAG & DROP / CAMERA */}
           {step === 'SELECT' && (
@@ -674,7 +600,7 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
                   <span>·</span>
                   <span>IMÁGENES HIGH-RES</span>
                   <span>·</span>
-                  <span>EXTRACCIÓN LOCAL PADDLEOCR</span>
+                  <span>EXTRACCIÓN AUTOMÁTICA GEMINI</span>
                 </div>
               </div>
 
@@ -874,7 +800,7 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
                       <FileText className="w-3.5 h-3.5" />
                       1. Identificación del Instructivo & Modalidad
                     </span>
-                    <span className="text-[10px] text-slate-500 font-mono">OFICIAL OPERACIONAL</span>
+                    <span className="text-[10px] text-slate-500 font-mono">OFICIAL SAG / EXPORT</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -935,7 +861,7 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                     <span className="text-xs font-bold uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
                       <Building2 className="w-3.5 h-3.5" />
-                      2. Exportadora, Cliente & Planta Frigorífica
+                      2. Exportadora, Cliente & Planta Packing CSG
                     </span>
                     <span className="text-[10px] text-slate-500 font-mono">TRAZABILIDAD</span>
                   </div>
@@ -976,7 +902,7 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="text-[11px] font-semibold text-slate-300">
-                          PLANTA ORIGEN / CÓDIGO PLANTA
+                          PLANTA ORIGEN / CÓDIGO CSG
                         </label>
                         {renderFieldStatus('planta')}
                       </div>
@@ -989,7 +915,7 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
                           placeholder="Nombre Planta"
                         />
                         <span className="text-[11px] font-mono text-emerald-400 bg-slate-900 px-2 py-2 rounded-xl border border-slate-800 shrink-0">
-                          {extractedData.codigoPlanta || 'PLT'}
+                          {extractedData.codigoPlanta || 'CSG'}
                         </span>
                       </div>
                     </div>
@@ -1182,99 +1108,55 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
                   </div>
                 </div>
 
-                {/* 5. DETALLES BLOSSOM 806 & LOGÍSTICA ADICIONAL */}
-                <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                    <span className="text-xs font-bold uppercase tracking-wider text-teal-400 flex items-center gap-1.5">
-                      <Shield className="w-3.5 h-3.5" />
-                      5. Detalles Logísticos, Pesos y Comercial (Blossom 806)
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-mono">ESPECIFICACIONES DE EXPORTACIÓN</span>
-                  </div>
+                {/* DIAGNOSTIC PANEL: Unrecognized / Empty Fields Summary */}
+                {(() => {
+                  const criticalKeys = ['numeroInstructivo', 'exportadora', 'consignatario', 'naviera', 'nave', 'puertoZarpe', 'puertoArribo', 'mercado'];
+                  const emptyOrOtherKeys = criticalKeys.filter(k => !extractedData[k as keyof InstructivoOcrData] || String(extractedData[k as keyof InstructivoOcrData]).trim() === '');
+                  return (
+                    <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                          Diagnóstico de Extracción OCR (Campos Vacíos / Otro Nombre)
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-400 bg-slate-900 px-2 py-0.5 rounded">
+                          {emptyOrOtherKeys.length} pendientes
+                        </span>
+                      </div>
+                      {emptyOrOtherKeys.length > 0 ? (
+                        <div className="text-xs text-slate-300 space-y-1">
+                          <p className="text-slate-400">Los siguientes campos críticos llegaron vacíos o con otro nombre en el JSON de extracción:</p>
+                          <div className="flex flex-wrap gap-1.5 mt-1">
+                            {emptyOrOtherKeys.map(k => (
+                              <span key={k} className="text-[11px] font-mono bg-amber-500/10 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded">
+                                {k} (Vacío/No detectado)
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-emerald-400 font-mono">
+                          ✓ Todos los campos críticos fueron detectados correctamente sin anomalías.
+                        </p>
+                      )}
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">MARCA</label>
-                      <input
-                        type="text"
-                        value={extractedData.marca || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, marca: e.target.value }))}
-                        className={getInputClass('marca')}
-                        placeholder="BLOSSOM - CHERRIES"
-                      />
+                      {emptyOrOtherKeys.length > 0 && (
+                        <div className="mt-3 pt-3 border-t border-slate-800 flex items-start gap-2.5">
+                          <input
+                            type="checkbox"
+                            id="manual-override-checkbox"
+                            checked={manualOverrideChecked}
+                            onChange={e => setManualOverrideChecked(e.target.checked)}
+                            className="mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer"
+                          />
+                          <label htmlFor="manual-override-checkbox" className="text-xs text-slate-300 cursor-pointer select-none">
+                            <strong className="text-amber-400">Confirmación Manual Requerida:</strong> Confirmo que he revisado y completado manualmente los campos pendientes para habilitar el traspaso al despacho.
+                          </label>
+                        </div>
+                      )}
                     </div>
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">VIAJE</label>
-                      <input
-                        type="text"
-                        value={extractedData.viaje || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, viaje: e.target.value }))}
-                        className={getInputClass('viaje', 'font-mono')}
-                        placeholder="2636W"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">SELLO</label>
-                      <input
-                        type="text"
-                        value={extractedData.sello || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, sello: e.target.value }))}
-                        className={getInputClass('sello', 'font-mono')}
-                        placeholder="FX48229353"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">TRANSPORTISTA</label>
-                      <input
-                        type="text"
-                        value={extractedData.transportista || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, transportista: e.target.value }))}
-                        className={getInputClass('transportista')}
-                        placeholder="TRANSPORTES PERALTA"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">PESO NETO (KG)</label>
-                      <input
-                        type="number"
-                        value={extractedData.kilosNetos || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, kilosNetos: Number(e.target.value) }))}
-                        className={getInputClass('kilosNetos', 'font-mono')}
-                        placeholder="19290"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">PESO BRUTO (KG)</label>
-                      <input
-                        type="number"
-                        value={extractedData.kilosBrutos || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, kilosBrutos: Number(e.target.value) }))}
-                        className={getInputClass('kilosBrutos', 'font-mono')}
-                        placeholder="23148"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">ETD</label>
-                      <input
-                        type="text"
-                        value={extractedData.etd || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, etd: e.target.value }))}
-                        className={getInputClass('etd', 'font-mono')}
-                        placeholder="22-11-2026"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">ETA</label>
-                      <input
-                        type="text"
-                        value={extractedData.eta || ''}
-                        onChange={e => setExtractedData(prev => ({ ...prev, eta: e.target.value }))}
-                        className={getInputClass('eta', 'font-mono')}
-                        placeholder="15-12-2026"
-                      />
-                    </div>
-                  </div>
-                </div>
+                  );
+                })()}
 
               </div>
             </div>
@@ -1302,15 +1184,28 @@ export const InstructivoOcrModal: React.FC<InstructivoOcrModalProps> = ({
                 >
                   Cancelar
                 </button>
-                <button
-                  id="btn-confirm-apply-ocr-instructivo"
-                  type="button"
-                  onClick={handleConfirmAndApply}
-                  className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-900/40 flex items-center gap-2 cursor-pointer transition"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Confirmar y Traspasar al Despacho</span>
-                </button>
+                {(() => {
+                  const criticalKeys = ['numeroInstructivo', 'exportadora', 'consignatario', 'naviera', 'nave', 'puertoZarpe', 'puertoArribo', 'mercado'];
+                  const hasMissing = criticalKeys.some(k => !extractedData[k as keyof InstructivoOcrData] || String(extractedData[k as keyof InstructivoOcrData]).trim() === '');
+                  const canConfirm = !hasMissing || manualOverrideChecked;
+                  return (
+                    <button
+                      id="btn-confirm-apply-ocr-instructivo"
+                      type="button"
+                      disabled={!canConfirm}
+                      onClick={handleConfirmAndApply}
+                      className={`px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition ${
+                        canConfirm
+                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/40 cursor-pointer'
+                          : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-60'
+                      }`}
+                      title={!canConfirm ? 'Debe completar los campos críticos o marcar la confirmación manual para continuar' : 'Traspasar al despacho'}
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Confirmar y Traspasar al Despacho</span>
+                    </button>
+                  );
+                })()}
               </div>
             </>
           ) : (

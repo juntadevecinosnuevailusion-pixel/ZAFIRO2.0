@@ -18,21 +18,17 @@ import {
   Command,
   Camera,
   Sparkles,
-  Cpu,
-  ThermometerSnowflake,
-  Bell
+  Cpu
 } from 'lucide-react';
-import { Dispatch, AlertItem, UserAccount, BrandingSettings, UserRole } from '../types';
+import { Dispatch, AlertItem, UserAccount, BrandingSettings } from '../types';
 import { getBrandingSettings } from '../utils/brandingConfig';
 import { ZAFIRO_LOGO } from '../assets/logo';
 
 interface NavbarProps {
   currentTab: string;
   setCurrentTab: (tab: string) => void;
-  activeMacroArea?: 'gestion-frio' | 'despacho';
-  onChangeMacroArea?: (area: 'gestion-frio' | 'despacho') => void;
-  userRole: UserRole;
-  setUserRole: (role: UserRole) => void;
+  userRole: 'CLIENTE' | 'PRESTADOR' | 'ADMIN';
+  setUserRole: (role: 'CLIENTE' | 'PRESTADOR' | 'ADMIN') => void;
   dispatches: Dispatch[];
   selectedDispatchId: string;
   onSelectDispatch: (id: string) => void;
@@ -52,8 +48,6 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   currentTab,
   setCurrentTab,
-  activeMacroArea = 'gestion-frio',
-  onChangeMacroArea,
   userRole,
   setUserRole,
   dispatches,
@@ -73,9 +67,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [branding, setBranding] = useState<BrandingSettings>(() => getBrandingSettings());
   const [imgError, setImgError] = useState(false);
-  const activeAlertsCount = alerts.filter(
-    a => a.status === 'Pendiente' || a.status === 'En revisión'
-  ).length;
 
   useEffect(() => {
     const handleBrandingChange = (e: Event) => {
@@ -93,14 +84,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   return (
-    <header className="header-zafiro bg-white border-b border-[#DCE4ED] sticky top-0 z-40 shadow-xs print:hidden text-[#172B3A]">
+    <header className="header-zafiro bg-[#004DB3] border-b border-[#003d8f] sticky top-0 z-40 shadow-md print:hidden text-white">
       {/* Responsive Header: Mobile compact row (< md) and Desktop row (>= md) */}
       <div className="w-full px-3 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
         {/* Left: Brand & Current Section Name */}
         <div className="flex items-center space-x-2.5 sm:space-x-3 shrink-0">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white border border-[#DCE4ED] p-0.5 sm:p-1 flex items-center justify-center shadow-xs overflow-hidden shrink-0">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white border border-[#A8B5C4]/60 p-0.5 sm:p-1 flex items-center justify-center shadow-xs overflow-hidden shrink-0">
             {imgError ? (
-              <Truck className="w-5 h-5 text-[#1765D1]" />
+              <Truck className="w-5 h-5 text-[#004DB3]" />
             ) : (
               <img
                 src={branding.loginImageUrl || ZAFIRO_LOGO}
@@ -113,11 +104,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
           <div className="flex flex-col justify-center">
             <div className="flex items-center gap-1.5">
-              <span className="font-black text-[#172B3A] text-sm sm:text-base tracking-tight leading-tight">
+              <span className="font-black text-white text-sm sm:text-base tracking-tight leading-tight">
                 ZAFIRO
               </span>
-              <span className="text-[#526577] text-xs md:hidden">·</span>
-              <span className="text-[#1765D1] text-xs font-bold md:hidden truncate max-w-[120px]">
+              <span className="text-blue-200 text-xs md:hidden">·</span>
+              <span className="text-white text-xs font-bold md:hidden truncate max-w-[120px]">
                 {currentTab === 'dashboard'
                   ? 'Inicio'
                   : currentTab === 'terreno'
@@ -133,27 +124,27 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'Logística'}
               </span>
             </div>
-            <p className="text-[11px] text-[#526577] font-medium leading-tight hidden md:block">
-              ZAFIRO DESPACHO · Control de Carga y Andén
+            <p className="text-[11px] text-blue-100 font-medium leading-tight hidden md:block">
+              Logistic & Cargo · Trazabilidad en terreno
             </p>
           </div>
         </div>
 
         {/* Center: Universal Spotlight Search Button (Cmd+K) - Desktop only */}
-        <div className="flex-1 max-w-sm mx-2 hidden xl:block">
+        <div className="flex-1 max-w-md mx-2 hidden md:block">
           <button
             type="button"
             onClick={onOpenSpotlight}
-            className="w-full flex items-center justify-between bg-[#F3F6FA] hover:bg-[#EBF3FC] px-3 py-1.5 rounded-xl border border-[#DCE4ED] text-xs text-[#526577] hover:text-[#172B3A] transition shadow-2xs cursor-pointer group"
+            className="w-full flex items-center justify-between bg-[#003882] hover:bg-[#002f6c] px-3 py-1.5 rounded-xl border border-blue-400/30 text-xs text-blue-100 transition shadow-2xs cursor-pointer group"
             title="Buscador Universal de Contenedor, Patente, Despacho o Folio (Ctrl+K)"
           >
             <div className="flex items-center gap-2 truncate">
-              <Search className="w-3.5 h-3.5 text-[#1765D1] group-hover:scale-110 transition" />
-              <span className="truncate">
+              <Search className="w-3.5 h-3.5 text-[#00A6FF] group-hover:scale-110 transition" />
+              <span className="text-blue-200 truncate">
                 Buscar por Contenedor, Patente, N° Despacho o Folio...
               </span>
             </div>
-            <kbd className="font-mono text-[10px] bg-white px-1.5 py-0.5 rounded text-[#526577] shrink-0 ml-2 border border-[#DCE4ED]">
+            <kbd className="font-mono text-[10px] bg-[#002454] px-1.5 py-0.5 rounded text-blue-300 shrink-0 ml-2">
               ⌘K
             </kbd>
           </button>
@@ -165,29 +156,30 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={onOpenSpotlight}
-            className="md:hidden p-2 rounded-lg bg-[#F3F6FA] hover:bg-[#EBF3FC] text-[#526577] hover:text-[#172B3A] border border-[#DCE4ED] transition cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="md:hidden p-2 rounded-lg bg-[#003882] hover:bg-[#002f6c] text-blue-100 border border-blue-400/30 transition cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
             title="Búsqueda Universal"
             aria-label="Buscar"
           >
-            <Search className="w-4 h-4 text-[#1765D1]" />
+            <Search className="w-4 h-4 text-[#00A6FF]" />
           </button>
 
           {/* Quick Active Dispatch Selector - Desktop */}
-          <div className="hidden lg:flex items-center gap-1.5 bg-[#F3F6FA] px-2.5 py-1.5 rounded-xl border border-[#DCE4ED] text-xs text-[#172B3A]">
-            <Truck className="w-3.5 h-3.5 text-[#1765D1]" />
+          <div className="hidden lg:flex items-center gap-1.5 bg-[#003882] px-2.5 py-1.5 rounded-xl border border-[#A8B5C4]/40 text-xs text-white">
+            <Truck className="w-3.5 h-3.5 text-[#00A6FF]" />
             <select
               id="select-active-dispatch"
               value={selectedDispatchId}
               onChange={e => onSelectDispatch(e.target.value)}
-              className="bg-transparent text-[#172B3A] font-bold font-mono focus:outline-none cursor-pointer max-w-[180px] truncate"
+              className="bg-transparent text-white font-bold font-mono focus:outline-none cursor-pointer max-w-[180px] truncate"
             >
               {dispatches.map(d => (
-                <option key={d.id} value={d.id} className="bg-white text-[#172B3A] font-sans">
+                <option key={d.id} value={d.id} className="bg-slate-900 text-white font-sans">
                   {d.correlativo || 'PENDIENTE'} - {d.numeroInstructivo} ({d.numeroContenedor || 'Sin CTN'})
                 </option>
               ))}
             </select>
           </div>
+
           {/* Quick OCR Actions Hub: 1. Escanear Folio & 2. Escanear Instructivo */}
           <div className="flex items-center gap-1.5">
             {onOpenOcrFolio && (
@@ -195,10 +187,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 id="btn-navbar-scan-folio"
                 type="button"
                 onClick={onOpenOcrFolio}
-                className="px-2.5 sm:px-3 py-1.5 bg-[#16B8B0] hover:bg-[#11958E] text-white border border-[#11958E] text-xs font-bold rounded-lg sm:rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs min-h-[44px] sm:min-h-0"
+                className="px-2.5 sm:px-3 py-1.5 bg-[#002f6c] hover:bg-[#002454] text-white border border-[#00A6FF]/50 text-xs font-bold rounded-lg sm:rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                 title="Escanear Folio con Cámara / OCR"
               >
-                <Camera className="w-3.5 h-3.5 text-white" />
+                <Camera className="w-3.5 h-3.5 text-[#00A6FF]" />
                 <span className="hidden sm:inline">Escanear Folio</span>
                 <span className="sm:hidden">Folio</span>
               </button>
@@ -209,34 +201,34 @@ export const Navbar: React.FC<NavbarProps> = ({
                 id="btn-navbar-scan-instructivo"
                 type="button"
                 onClick={onOpenOcrInstructivo}
-                className="px-2.5 sm:px-3 py-1.5 bg-[#1765D1] hover:bg-[#124EA6] text-white border border-[#124EA6] text-xs font-bold rounded-lg sm:rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs min-h-[44px] sm:min-h-0"
+                className="px-2.5 sm:px-3 py-1.5 bg-emerald-950 hover:bg-emerald-900 text-emerald-200 border border-emerald-500/50 text-xs font-bold rounded-lg sm:rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                 title="Escanear Instructivo con Cámara / OCR"
               >
-                <FileText className="w-3.5 h-3.5 text-white" />
+                <FileText className="w-3.5 h-3.5 text-emerald-400" />
                 <span className="hidden sm:inline">Escanear Instructivo</span>
                 <span className="sm:hidden">Instructivo</span>
               </button>
             )}
           </div>
 
-          {/* "+ Nuevo Despacho" button (ergonomic 44px touch target on mobile) */}
+          {/* "+ Nuevo Despacho" button (ergonomic 40-44px touch target on mobile) */}
           <button
             id="btn-create-new-dispatch"
             onClick={onNewDispatch}
-            className="px-3 py-2 sm:py-1.5 bg-[#218653] hover:bg-[#1A6C42] text-white text-xs font-bold rounded-lg sm:rounded-xl transition flex items-center gap-1 shadow-xs cursor-pointer min-h-[44px] sm:min-h-0 border border-[#1A6C42]"
+            className="px-3 py-2 sm:py-1.5 bg-[#6DB300] hover:bg-[#5ea000] text-white text-xs font-bold rounded-lg sm:rounded-xl transition flex items-center gap-1 shadow-xs cursor-pointer min-h-[40px] sm:min-h-0"
           >
             <span>+ Nuevo</span>
           </button>
 
-          {/* Quick "Modo Terreno" Direct Toggle Button */}
+          {/* Quick "Modo Terreno" Direct Toggle Button - Hidden on mobile because it is on bottom bar */}
           <button
             id="btn-navbar-terreno-toggle"
             type="button"
             onClick={onToggleTerrenoMode || (() => setCurrentTab('terreno'))}
             className={`hidden sm:flex px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition items-center gap-1.5 border cursor-pointer shadow-xs ${
               currentTab === 'terreno'
-                ? 'bg-[#218653] text-white border-[#1B6A3E] font-black'
-                : 'bg-[#F3F6FA] text-[#218653] border border-[#218653]/30 hover:bg-emerald-50'
+                ? 'bg-emerald-400 text-slate-950 border-emerald-300 font-black'
+                : 'bg-emerald-950/70 text-emerald-300 border-emerald-500/50 hover:bg-emerald-900'
             }`}
             title="Modo Terreno Andén (interfaz de alto contraste táctil para tablet)"
           >
@@ -245,14 +237,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {/* User Role Switcher - Desktop only (Terreno / Admin) */}
-          <div className="hidden md:flex bg-[#F3F6FA] p-1 rounded-xl border border-[#DCE4ED] items-center text-xs gap-1">
+          <div className="hidden md:flex bg-[#003882] p-1 rounded-xl border border-[#A8B5C4]/40 items-center text-xs">
             <button
               id="role-btn-prestador"
               onClick={() => setUserRole('PRESTADOR')}
-              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1 transition ${
                 userRole === 'PRESTADOR'
-                  ? 'bg-[#218653] text-white shadow-xs'
-                  : 'text-[#526577] hover:text-[#172B3A] hover:bg-white'
+                  ? 'bg-[#6DB300] text-white shadow-xs font-bold'
+                  : 'text-blue-100 hover:text-white hover:bg-white/10'
               }`}
               title="Modo Operador de Terreno / Andén"
             >
@@ -262,10 +254,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               id="role-btn-admin"
               onClick={() => setUserRole('ADMIN')}
-              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1 transition ${
                 userRole === 'ADMIN'
-                  ? 'bg-[#1765D1] text-white shadow-xs'
-                  : 'text-[#526577] hover:text-[#172B3A] hover:bg-white'
+                  ? 'bg-purple-600 text-white shadow-xs font-bold'
+                  : 'text-blue-100 hover:text-white hover:bg-white/10'
               }`}
               title="Vista Administrador"
             >
@@ -280,37 +272,20 @@ export const Navbar: React.FC<NavbarProps> = ({
               id="btn-navbar-admin-ocr-diag"
               type="button"
               onClick={onOpenAdminOcrDiagnostic}
-              className="px-2.5 py-1.5 bg-[#7255D9]/10 hover:bg-[#7255D9]/20 text-[#7255D9] border border-[#7255D9]/30 text-xs font-bold rounded-lg sm:rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="px-2.5 py-1.5 bg-purple-900/90 hover:bg-purple-800 text-purple-200 border border-purple-400/50 text-xs font-bold rounded-lg sm:rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
               title="Pantalla de Diagnóstico Funcional PaddleOCR.js (Exclusivo Administrador)"
             >
-              <Cpu className="w-3.5 h-3.5 text-[#7255D9]" />
+              <Cpu className="w-3.5 h-3.5 text-purple-300" />
               <span className="hidden lg:inline">Diagnóstico OCR</span>
               <span className="lg:hidden">OCR Diag</span>
             </button>
           )}
 
-          {/* Notificaciones de Alertas Operacionales */}
-          <button
-            id="btn-navbar-notifications"
-            type="button"
-            onClick={() => setCurrentTab('alertas')}
-            className="relative p-2 rounded-xl bg-[#F3F6FA] hover:bg-slate-100 border border-[#DCE4ED] text-[#526577] hover:text-[#172B3A] transition cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center shadow-2xs"
-            title={`${activeAlertsCount} Alertas Operacionales Activas`}
-            aria-label="Notificaciones"
-          >
-            <Bell className="w-4 h-4 text-[#526577]" />
-            {activeAlertsCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C94343] text-white text-[10px] font-mono font-black flex items-center justify-center border-2 border-white animate-pulse">
-                {activeAlertsCount}
-              </span>
-            )}
-          </button>
-
           {/* Master Tables Config Button (Packaging codes, contacts) - Desktop only */}
           <button
             id="btn-open-settings"
             onClick={onOpenSettings}
-            className="hidden md:flex p-2 rounded-xl text-[#526577] hover:text-[#172B3A] bg-[#F3F6FA] hover:bg-slate-100 border border-[#DCE4ED] transition cursor-pointer shadow-2xs"
+            className="hidden md:flex p-2 rounded-xl text-blue-100 hover:text-white bg-white/10 hover:bg-white/20 border border-[#A8B5C4]/40 transition cursor-pointer"
             title="Tablas Maestras (Códigos Embalaje, Contactos)"
           >
             <Settings className="w-4 h-4" />
@@ -318,14 +293,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Logged in User Profile & Logout */}
           {currentUser && (
-            <div className="flex items-center gap-1 pl-1 sm:pl-2 border-l border-[#DCE4ED]">
+            <div className="flex items-center gap-1 pl-1 sm:pl-2 border-l border-[#A8B5C4]/40">
               <button
                 id="btn-navbar-profile"
                 onClick={onOpenProfile}
-                className="flex items-center gap-1.5 p-1 rounded-lg sm:rounded-xl bg-[#F3F6FA] hover:bg-slate-100 border border-[#DCE4ED] transition text-left cursor-pointer min-h-[40px] min-w-[40px] justify-center shadow-2xs"
+                className="flex items-center gap-1.5 p-1 rounded-lg sm:rounded-xl bg-white/10 hover:bg-white/20 border border-[#A8B5C4]/40 transition text-left cursor-pointer min-h-[40px] min-w-[40px] justify-center"
                 title={`Perfil de ${currentUser.nombreCompleto}`}
               >
-                <div className="w-7 h-7 rounded-lg bg-[#1765D1] text-white flex items-center justify-center font-bold text-xs shadow-2xs">
+                <div className="w-7 h-7 rounded-lg bg-[#00A6FF] text-white flex items-center justify-center font-bold text-xs shadow-2xs">
                   {currentUser.nombreCompleto.charAt(0).toUpperCase()}
                 </div>
               </button>
@@ -333,7 +308,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 id="btn-navbar-logout"
                 onClick={onLogout}
-                className="hidden sm:flex p-1.5 rounded-xl text-[#526577] hover:text-[#C94343] bg-[#F3F6FA] hover:bg-rose-50 border border-[#DCE4ED] hover:border-rose-300 transition cursor-pointer shadow-2xs"
+                className="hidden sm:flex p-1.5 rounded-xl text-blue-200 hover:text-white hover:bg-[#C80D26] border border-[#A8B5C4]/40 hover:border-[#C80D26] transition cursor-pointer"
                 title="Cerrar Sesión"
               >
                 <LogOut className="w-4 h-4" />

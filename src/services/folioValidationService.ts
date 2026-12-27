@@ -359,7 +359,7 @@ export class FolioValidationService {
       // Record in audit log in background
       this.recordFolioEvent({
         folio: affectedFolios.join(', '),
-        clientId: opts.clientId || 'DEFAULT_CLIENT',
+        clientId: opts.clientId,
         eventType: 'CORRECCION_DUPLICADO',
         dispatchCorrelativo: opts.dispatchCorrelativo || 'SOLICITUD_ACTUAL',
         user: opts.user || 'Operador ZAFIRO',

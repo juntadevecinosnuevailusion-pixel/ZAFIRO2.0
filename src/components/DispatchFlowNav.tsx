@@ -10,62 +10,30 @@ import {
   Lock,
   CheckCircle2,
   FileCheck,
+  Send,
   FolderArchive,
+  Eye,
   ClipboardList,
+  Wrench,
   CheckCheck,
-  Warehouse,
-  PlusCircle,
-  QrCode
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { Dispatch } from '../types';
 
 export type DispatchStepId =
-  | '01-crear-operacion'
-  | '02-recepcion-patio'
-  | '03-asignacion-instructivo'
-  | '04-recepcion-andhen'
-  | '05-carga-posicionamiento'
-  | '06-cierre-contenedor'
-  | '07-validacion-documental'
-  | '08-reporte-final';
-
-export const STEP_EQUIVALENCE_MAP: Record<string, DispatchStepId> = {
-  '01-recepcion': '02-recepcion-patio',
-  '02-instructivo': '03-asignacion-instructivo',
-  '01-instructivo': '03-asignacion-instructivo',
-  '03-inspeccion-preenfriado': '02-recepcion-patio',
-  '04-carga-estiba': '05-carga-posicionamiento',
-  '05-cierre': '06-cierre-contenedor',
-  '06-validacion': '07-validacion-documental',
-  '07-reporte': '08-reporte-final',
-  '08-envio': '08-reporte-final',
-  '09-archivo': '08-reporte-final',
-  '03-carga': '04-recepcion-andhen',
-  '04-termografos': '05-carga-posicionamiento',
-  '05-contenedor': '02-recepcion-patio',
-  '06-inicio': '02-recepcion-patio',
-  '07-ubicacion': '05-carga-posicionamiento',
-  '08-cierre': '06-cierre-contenedor',
-  '09-validacion': '07-validacion-documental',
-  '10-reporte': '08-reporte-final',
-  '11-envio': '08-reporte-final',
-  '12-archivo': '08-reporte-final',
-  '01-crear-operacion': '01-crear-operacion',
-  '02-recepcion-patio': '02-recepcion-patio',
-  '03-asignacion-instructivo': '03-asignacion-instructivo',
-  '04-recepcion-andhen': '04-recepcion-andhen',
-  '05-carga-posicionamiento': '05-carga-posicionamiento',
-  '06-cierre-contenedor': '06-cierre-contenedor',
-  '07-validacion-documental': '07-validacion-documental',
-  '08-reporte-final': '08-reporte-final'
-};
-
-export function normalizeStepId(step: string): DispatchStepId {
-  if (STEP_EQUIVALENCE_MAP[step]) {
-    return STEP_EQUIVALENCE_MAP[step];
-  }
-  return (step as DispatchStepId) || '01-crear-operacion';
-}
+  | '01-instructivo'
+  | '02-transporte'
+  | '03-carga'
+  | '04-termografos'
+  | '05-contenedor'
+  | '06-inicio'
+  | '07-ubicacion'
+  | '08-cierre'
+  | '09-validacion'
+  | '10-reporte'
+  | '11-envio'
+  | '12-archivo';
 
 interface DispatchFlowNavProps {
   currentStep: DispatchStepId;
@@ -75,109 +43,152 @@ interface DispatchFlowNavProps {
 }
 
 export const DispatchFlowNav: React.FC<DispatchFlowNavProps> = ({
-  currentStep: rawCurrentStep,
+  currentStep,
   onSelectStep,
   dispatch,
   userRole = 'ADMIN'
 }) => {
-  const currentStep = normalizeStepId(rawCurrentStep);
   const [isMobileStepsExpanded, setIsMobileStepsExpanded] = React.useState(false);
 
-  // Compute step completion criteria dynamically for the 8 operational stages
-  const isStep01Done = Boolean(dispatch.id && dispatch.correlativo);
-  const isStep02Done = Boolean(dispatch.numeroContenedor && dispatch.empresaTransporte);
-  const isStep03Done = Boolean(dispatch.numeroInstructivo && dispatch.exportadora);
+  // Compute step statuses dynamically based on the dispatch state
+  const isStep01Done = Boolean(dispatch.numeroInstructivo && dispatch.exportadora);
+  const isStep02Done = Boolean(dispatch.numeroContenedor && dispatch.empresaTransporte && dispatch.nombreConductor);
   const targetPallets = dispatch.palletsCount || dispatch.pallets?.length || 20;
-  const scannedPalletsCount = dispatch.pallets?.filter(p => p.folio && p.folio.trim() !== '').length || 0;
-  const isStep04Done = Boolean(scannedPalletsCount >= Math.min(targetPallets, 5));
-  const isStep05Done = Boolean(dispatch.termografo1?.numero && scannedPalletsCount >= targetPallets);
-  const isStep06Done = Boolean(dispatch.cierrePuertas?.selloSeguridad || dispatch.cierrePuertas?.selloSAG);
-  const isStep07Done = Boolean(dispatch.finalValidationCompleted);
-  const isStep08Done = Boolean(dispatch.reportGeneratedAt || dispatch.status === 'Cerrado');
+  const isStep03Done = Boolean(
+    (dispatch.requestedPallets && dispatch.requestedPallets.length > 0) ||
+    (dispatch.pallets && dispatch.pallets.filter(p => p.folio && p.folio.trim() !== '').length >= targetPallets)
+  );
+  const isStep04Done = Boolean(dispatch.termografo1?.numero && dispatch.termografo2?.numero);
+  const isStep05Done = Boolean(dispatch.revisionContenedor?.numeroSelloTapon);
+  const isStep06Done = Boolean(dispatch.inicioDespacho?.horaInicio);
+  const isStep07Done = Boolean(
+    dispatch.stowageTemplateId ||
+    (dispatch.pallets && dispatch.pallets.filter(p => p.posicion).length >= targetPallets)
+  );
+  const isStep08Done = Boolean(dispatch.cierrePuertas?.selloSAG && dispatch.cierrePuertas?.horaTermino);
+  const isStep09Done = Boolean(dispatch.finalValidationCompleted);
+  const isStep10Done = Boolean(dispatch.reportGeneratedAt || dispatch.status === 'Cerrado');
+  const isStep11Done = Boolean(dispatch.notificationsSent && dispatch.notificationsSent.length > 0);
 
+  // Definition of the 12 steps
   const stepsConfig: Record<DispatchStepId, {
     id: DispatchStepId;
     stepNumber: string;
     label: string;
     icon: any;
-    status: 'completed' | 'in_progress' | 'pending' | 'blocked';
+    status: 'completed' | 'in_progress' | 'pending';
   }> = {
-    '01-crear-operacion': {
-      id: '01-crear-operacion',
+    '01-instructivo': {
+      id: '01-instructivo',
       stepNumber: '01',
-      label: 'Crear Operación',
-      icon: PlusCircle,
-      status: isStep01Done ? 'completed' : currentStep === '01-crear-operacion' ? 'in_progress' : 'pending'
-    },
-    '02-recepcion-patio': {
-      id: '02-recepcion-patio',
-      stepNumber: '02',
-      label: 'Recepción Contenedor',
-      icon: Warehouse,
-      status: isStep02Done ? 'completed' : currentStep === '02-recepcion-patio' ? 'in_progress' : (!isStep01Done ? 'blocked' : 'pending')
-    },
-    '03-asignacion-instructivo': {
-      id: '03-asignacion-instructivo',
-      stepNumber: '03',
-      label: 'Instructivo & OCR',
+      label: 'Instructivo',
       icon: FileText,
-      status: isStep03Done ? 'completed' : currentStep === '03-asignacion-instructivo' ? 'in_progress' : (!isStep02Done ? 'blocked' : 'pending')
+      status: isStep01Done ? 'completed' : currentStep === '01-instructivo' ? 'in_progress' : 'pending'
     },
-    '04-recepcion-andhen': {
-      id: '04-recepcion-andhen',
-      stepNumber: '04',
-      label: 'Recepción Andén & Pulpa',
-      icon: QrCode,
-      status: isStep04Done ? 'completed' : currentStep === '04-recepcion-andhen' ? 'in_progress' : (!isStep03Done ? 'blocked' : 'pending')
+    '02-transporte': {
+      id: '02-transporte',
+      stepNumber: '02',
+      label: 'Transporte',
+      icon: Truck,
+      status: isStep02Done ? 'completed' : currentStep === '02-transporte' ? 'in_progress' : 'pending'
     },
-    '05-carga-posicionamiento': {
-      id: '05-carga-posicionamiento',
-      stepNumber: '05',
-      label: 'Carga & Estiba 3D',
+    '03-carga': {
+      id: '03-carga',
+      stepNumber: '03',
+      label: 'Carga Solicitada',
       icon: Box,
-      status: isStep05Done ? 'completed' : currentStep === '05-carga-posicionamiento' ? 'in_progress' : (!isStep04Done ? 'blocked' : 'pending')
+      status: isStep03Done ? 'completed' : currentStep === '03-carga' ? 'in_progress' : 'pending'
     },
-    '06-cierre-contenedor': {
-      id: '06-cierre-contenedor',
+    '04-termografos': {
+      id: '04-termografos',
+      stepNumber: '04',
+      label: 'Termógrafos',
+      icon: Thermometer,
+      status: isStep04Done ? 'completed' : currentStep === '04-termografos' ? 'in_progress' : 'pending'
+    },
+    '05-contenedor': {
+      id: '05-contenedor',
+      stepNumber: '05',
+      label: 'Revisión Contenedor',
+      icon: ShieldCheck,
+      status: isStep05Done ? 'completed' : currentStep === '05-contenedor' ? 'in_progress' : 'pending'
+    },
+    '06-inicio': {
+      id: '06-inicio',
       stepNumber: '06',
-      label: 'Cierre de Contenedor',
-      icon: Lock,
-      status: isStep06Done ? 'completed' : currentStep === '06-cierre-contenedor' ? 'in_progress' : (!isStep05Done ? 'blocked' : 'pending')
+      label: 'Inicio Andén',
+      icon: PlayCircle,
+      status: isStep06Done ? 'completed' : currentStep === '06-inicio' ? 'in_progress' : 'pending'
     },
-    '07-validacion-documental': {
-      id: '07-validacion-documental',
+    '07-ubicacion': {
+      id: '07-ubicacion',
       stepNumber: '07',
-      label: 'Validación Planta',
-      icon: CheckCircle2,
-      status: isStep07Done ? 'completed' : currentStep === '07-validacion-documental' ? 'in_progress' : (!isStep06Done ? 'blocked' : 'pending')
+      label: 'Estiba en Terreno',
+      icon: Grid,
+      status: isStep07Done ? 'completed' : currentStep === '07-ubicacion' ? 'in_progress' : 'pending'
     },
-    '08-reporte-final': {
-      id: '08-reporte-final',
+    '08-cierre': {
+      id: '08-cierre',
       stepNumber: '08',
-      label: 'Reporte Final',
+      label: 'Cierre de Puertas',
+      icon: Lock,
+      status: isStep08Done ? 'completed' : currentStep === '08-cierre' ? 'in_progress' : 'pending'
+    },
+    '09-validacion': {
+      id: '09-validacion',
+      stepNumber: '09',
+      label: 'Validación',
+      icon: CheckCircle2,
+      status: isStep09Done ? 'completed' : currentStep === '09-validacion' ? 'in_progress' : 'pending'
+    },
+    '10-reporte': {
+      id: '10-reporte',
+      stepNumber: '10',
+      label: 'Reporte PDF',
       icon: FileCheck,
-      status: isStep08Done ? 'completed' : currentStep === '08-reporte-final' ? 'in_progress' : (!isStep07Done ? 'blocked' : 'pending')
+      status: isStep10Done ? 'completed' : currentStep === '10-reporte' ? 'in_progress' : 'pending'
+    },
+    '11-envio': {
+      id: '11-envio',
+      stepNumber: '11',
+      label: 'Envío Notificación',
+      icon: Send,
+      status: isStep11Done ? 'completed' : currentStep === '11-envio' ? 'in_progress' : 'pending'
+    },
+    '12-archivo': {
+      id: '12-archivo',
+      stepNumber: '12',
+      label: 'Archivo Documental',
+      icon: FolderArchive,
+      status: 'completed'
     }
   };
 
+  // 12-Step Operational Groups for Terreno & Andén
   const groups = [
     {
-      title: '1. PREPARACIÓN Y PATIO',
+      title: '1. PREPARACIÓN Y ASIGNACIÓN EN ANDÉN',
       icon: ClipboardList,
       color: 'text-blue-700',
-      stepIds: ['01-crear-operacion', '02-recepcion-patio', '03-asignacion-instructivo'] as DispatchStepId[]
+      stepIds: ['01-instructivo', '02-transporte', '03-carga'] as DispatchStepId[]
     },
     {
-      title: '2. ANDÉN Y ESTIBA',
+      title: '2. CONTROL TÉRMICO Y CONTENEDOR',
+      icon: Wrench,
+      color: 'text-indigo-700',
+      stepIds: ['04-termografos', '05-contenedor'] as DispatchStepId[]
+    },
+    {
+      title: '3. CARGA FÍSICA Y ESTIBA EN ANDÉN',
       icon: PlayCircle,
       color: 'text-emerald-700',
-      stepIds: ['04-recepcion-andhen', '05-carga-posicionamiento', '06-cierre-contenedor'] as DispatchStepId[]
+      stepIds: ['06-inicio', '07-ubicacion', '08-cierre'] as DispatchStepId[]
     },
     {
-      title: '3. VALIDACIÓN Y CIERRE',
+      title: '4. VALIDACIÓN, REPORTE Y ARCHIVO',
       icon: CheckCheck,
       color: 'text-purple-700',
-      stepIds: ['07-validacion-documental', '08-reporte-final'] as DispatchStepId[]
+      stepIds: ['09-validacion', '10-reporte', '11-envio', '12-archivo'] as DispatchStepId[]
     }
   ];
 
@@ -187,120 +198,311 @@ export const DispatchFlowNav: React.FC<DispatchFlowNavProps> = ({
     const Icon = s.icon;
     const isSelected = currentStep === s.id;
 
-    let badgeClass = 'bg-slate-100 text-slate-600 border-slate-200';
-    let textClass = 'text-slate-700 hover:bg-slate-50';
-
-    if (s.status === 'completed') {
-      badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300';
-      textClass = 'text-slate-900 font-bold hover:bg-emerald-50/50';
-    } else if (s.status === 'in_progress' || isSelected) {
-      badgeClass = 'bg-blue-600 text-white border-blue-600 shadow-sm';
-      textClass = 'text-[#004DB3] font-black bg-blue-50/80 border border-blue-300';
-    } else if (s.status === 'blocked') {
-      badgeClass = 'bg-slate-200 text-slate-400 border-slate-300';
-      textClass = 'text-slate-400 opacity-60 cursor-not-allowed';
-    }
-
     return (
       <button
         key={s.id}
+        id={`flow-step-${s.id}`}
         type="button"
-        disabled={s.status === 'blocked'}
-        onClick={() => {
-          if (s.status !== 'blocked') {
-            onSelectStep(s.id);
-          }
-        }}
-        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition text-left cursor-pointer border ${textClass}`}
+        onClick={() => onSelectStep(s.id)}
+        className={`p-2 rounded-xl text-left transition flex flex-col justify-between relative group border cursor-pointer ${
+          isSelected
+            ? 'bg-[#004DB3] border-[#004DB3] text-white shadow-sm ring-2 ring-[#004DB3]/20'
+            : s.status === 'completed'
+            ? 'bg-emerald-50/60 border-emerald-300/80 hover:bg-emerald-100/70 text-slate-800'
+            : s.status === 'in_progress'
+            ? 'bg-amber-50/80 border-amber-300 hover:bg-amber-100 text-slate-800'
+            : 'bg-white border-slate-200 hover:bg-slate-100 hover:border-[#A8B5C4] text-slate-700'
+        }`}
       >
-        <span className={`w-6 h-6 rounded-lg text-xs font-mono font-black flex items-center justify-center border shrink-0 ${badgeClass}`}>
-          {s.stepNumber}
-        </span>
-        <div className="grow min-w-0">
-          <p className="text-xs font-bold truncate">{s.label}</p>
+        <div className="flex items-center justify-between mb-1">
+          <span
+            className={`text-[10px] font-mono font-bold ${
+              isSelected ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-800'
+            }`}
+          >
+            {s.stepNumber}
+          </span>
+          <div
+            className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] border ${
+              isSelected
+                ? 'bg-white/20 border-white/40 text-white'
+                : s.status === 'completed'
+                ? 'bg-[#6DB300]/20 text-[#3d6600] border-[#6DB300]/40'
+                : s.status === 'in_progress'
+                ? 'bg-amber-500/20 text-amber-700 border-amber-400'
+                : 'bg-slate-100 text-slate-400 border-slate-300'
+            }`}
+          >
+            {s.status === 'completed' ? (
+              <CheckCircle2 className={`w-3 h-3 ${isSelected ? 'text-white' : 'text-[#6DB300]'}`} />
+            ) : s.status === 'in_progress' ? (
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+            ) : (
+              <span className="w-1 h-1 rounded-full bg-slate-400" />
+            )}
+          </div>
         </div>
-        <Icon className="w-4 h-4 text-slate-400 shrink-0" />
+
+        <div className="flex items-center gap-1.5">
+          <Icon
+            className={`w-3.5 h-3.5 shrink-0 ${
+              isSelected
+                ? 'text-[#00A6FF]'
+                : s.status === 'completed'
+                ? 'text-[#6DB300]'
+                : 'text-slate-500'
+            }`}
+          />
+          <span
+            className={`text-[11px] font-semibold leading-tight truncate ${
+              isSelected ? 'text-white font-bold' : 'text-slate-800'
+            }`}
+            title={s.label}
+          >
+            {s.label}
+          </span>
+        </div>
       </button>
     );
   };
 
-  return (
-    <div className="bg-white border-b border-slate-200 px-4 py-3 shadow-xs">
-      {/* Desktop / Tablet Horizontal Bar */}
-      <div className="hidden lg:flex items-center justify-between gap-2 overflow-x-auto pb-1">
-        {groups.map((g, idx) => (
-          <div key={g.title} className="flex items-center gap-2 shrink-0">
-            <div className="flex flex-col gap-1">
-              <span className={`text-[10px] font-extrabold uppercase font-mono tracking-wider ${g.color}`}>
-                {g.title}
-              </span>
-              <div className="flex items-center gap-1.5">
-                {g.stepIds.map(stepId => {
-                  const s = stepsConfig[stepId];
-                  const isSelected = currentStep === s.id;
-                  let colorBg = 'bg-slate-100 text-slate-700 border-slate-200';
-                  if (s.status === 'completed') colorBg = 'bg-emerald-100 text-emerald-800 border-emerald-300';
-                  else if (isSelected || s.status === 'in_progress') colorBg = 'bg-[#004DB3] text-white border-[#003882] shadow-xs';
-                  else if (s.status === 'blocked') colorBg = 'bg-slate-100 text-slate-400 border-slate-200 opacity-50';
+  const allStepsList: DispatchStepId[] = [
+    '01-instructivo',
+    '02-transporte',
+    '03-carga',
+    '04-termografos',
+    '05-contenedor',
+    '06-inicio',
+    '07-ubicacion',
+    '08-cierre',
+    '09-validacion',
+    '10-reporte',
+    '11-envio',
+    '12-archivo'
+  ];
 
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      disabled={s.status === 'blocked'}
-                      onClick={() => onSelectStep(s.id)}
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold font-mono transition flex items-center gap-1.5 border cursor-pointer ${colorBg}`}
-                      title={s.label}
-                    >
-                      <span>{s.stepNumber}</span>
-                      <span className="hidden xl:inline">{s.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+  const currentStepIndex = allStepsList.indexOf(currentStep);
+  const currentStepConfig = stepsConfig[currentStep];
+
+  return (
+    <div className="bg-white border border-[#E2E8F0] rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-xs print:hidden dispatch-flow-nav space-y-3 sm:space-y-4">
+      {/* 1. MOBILE FICHA ÚNICA & PROGRESS (< md) */}
+      <div className="md:hidden space-y-3">
+        {/* HEADER: Correlativo + Estado */}
+        <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[#E2E8F0]">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xl font-mono font-black text-[#004DB3] tracking-tight">
+                {dispatch.correlativo || 'D.0000'}
+              </span>
+              <span className="text-xs font-bold text-[#1F2937]">
+                {dispatch.speciesName || 'Cereza'}
+              </span>
             </div>
-            {idx < groups.length - 1 && (
-              <div className="h-8 w-px bg-slate-200 mx-2 self-end mb-1" />
+            <p className="text-xs text-[#64748B] mt-0.5">
+              {dispatch.exportadora || 'Exportadora X'} · {dispatch.plantName || 'Planta Curicó'} · {dispatch.fechaDespacho || '2026-03-30'}
+            </p>
+          </div>
+
+          <div>
+            {dispatch.status === 'Cerrado' || dispatch.status === 'Validado' ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                <span>CERRADO</span>
+              </span>
+            ) : dispatch.status === 'En proceso' ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
+                <span>EN PROCESO</span>
+              </span>
+            ) : dispatch.status === 'Con alerta' ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse" />
+                <span>CON ALERTA</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                <span>PROGRAMADO</span>
+              </span>
             )}
           </div>
-        ))}
-      </div>
+        </div>
 
-      {/* Mobile Accordion */}
-      <div className="lg:hidden">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-blue-600 text-white text-xs font-mono font-black flex items-center justify-center">
-              {stepsConfig[currentStep]?.stepNumber || '01'}
+        {/* RESUMEN */}
+        <div className="grid grid-cols-2 gap-2 text-xs bg-[#F5F7FA] p-2.5 rounded-xl border border-[#E2E8F0]">
+          <div>
+            <span className="text-[10px] font-mono text-[#64748B] block">Pallets</span>
+            <span className="font-bold text-[#1F2937]">
+              {dispatch.palletsCount || 20} pallets
             </span>
-            <div>
-              <p className="text-xs font-bold text-slate-900">{stepsConfig[currentStep]?.label || 'Operación'}</p>
-              <p className="text-[10px] text-slate-500 font-mono">Etapa Operacional de Despacho</p>
-            </div>
           </div>
+          <div>
+            <span className="text-[10px] font-mono text-[#64748B] block">Cajas</span>
+            <span className="font-bold text-[#1F2937]">
+              {dispatch.totalBoxes || 480} cajas
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] font-mono text-[#64748B] block">Contenedor</span>
+            <span className="font-mono font-bold text-[#1F2937] truncate block">
+              {dispatch.numeroContenedor || 'Pendiente'}
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] font-mono text-[#64748B] block">Transporte</span>
+            <span className="text-[#1F2937] font-medium truncate block">
+              {dispatch.empresaTransporte || dispatch.patenteCamion || '-'}
+            </span>
+          </div>
+        </div>
+
+        {/* PROGRESO: Active Step Bar & 12 Pasos Compact Vertical List */}
+        <div className="border border-[#E2E8F0] rounded-xl overflow-hidden bg-white">
           <button
             type="button"
             onClick={() => setIsMobileStepsExpanded(prev => !prev)}
-            className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition cursor-pointer"
+            className="w-full p-2.5 bg-blue-50/70 border-b border-[#E2E8F0] flex items-center justify-between cursor-pointer active:bg-blue-100/70 transition"
           >
-            {isMobileStepsExpanded ? 'Ocultar Etapas' : 'Cambiar Etapa ▾'}
+            <div className="flex items-center gap-2 text-left">
+              <span className="w-6 h-6 rounded-lg bg-[#004DB3] text-white flex items-center justify-center text-[10px] font-mono font-black shrink-0">
+                {currentStepConfig?.stepNumber || '01'}
+              </span>
+              <div>
+                <span className="text-[10px] font-mono font-bold text-[#64748B] uppercase block leading-none">
+                  Paso {currentStepIndex + 1} de {allStepsList.length}
+                </span>
+                <span className="text-xs font-bold text-[#004DB3] leading-tight block mt-0.5">
+                  {currentStepConfig?.label}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 text-[11px] font-semibold text-[#004DB3]">
+              <span>{isMobileStepsExpanded ? 'Ocultar' : '12 pasos'}</span>
+              {isMobileStepsExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </div>
           </button>
+
+          {/* Collapsible 12-Step Compact Vertical List */}
+          {isMobileStepsExpanded && (
+            <div className="p-1.5 space-y-0.5 divide-y divide-[#E2E8F0]/60 max-h-[280px] overflow-y-auto">
+              {allStepsList.map((stepId) => {
+                const s = stepsConfig[stepId];
+                if (!s) return null;
+                const isSelected = currentStep === s.id;
+                const isDone = s.status === 'completed';
+                const inProgress = s.status === 'in_progress';
+
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectStep(s.id);
+                      setIsMobileStepsExpanded(false);
+                    }}
+                    className={`w-full flex items-center justify-between py-2 px-2.5 rounded-lg text-left transition ${
+                      isSelected
+                        ? 'bg-[#004DB3] text-white font-bold shadow-xs'
+                        : isDone
+                        ? 'text-[#1F2937] hover:bg-slate-50'
+                        : inProgress
+                        ? 'bg-amber-50 text-amber-900 font-semibold'
+                        : 'text-[#64748B] hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {isDone ? (
+                        <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold shrink-0">
+                          ✓
+                        </span>
+                      ) : isSelected || inProgress ? (
+                        <span className="w-4 h-4 text-amber-500 flex items-center justify-center font-bold text-sm shrink-0">
+                          ●
+                        </span>
+                      ) : (
+                        <span className="w-4 h-4 text-slate-300 flex items-center justify-center font-bold shrink-0">
+                          ○
+                        </span>
+                      )}
+                      <span className="text-xs truncate">
+                        {s.stepNumber} {s.label}
+                      </span>
+                    </div>
+
+                    {isSelected && (
+                      <span className="text-[10px] font-mono uppercase bg-white/20 px-1.5 py-0.5 rounded">
+                        ACTUAL
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 2. DESKTOP FICHA & GROUPED NAVIGATION (>= md) */}
+      <div className="hidden md:block space-y-4">
+        {/* Top Registration info */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
+          <div className="flex items-center gap-3">
+            <span className="px-2.5 py-1 rounded-xl bg-[#004DB3]/10 text-[#004DB3] border border-[#004DB3]/30 font-mono text-xs font-black">
+              {dispatch.correlativo}
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-slate-900 font-bold text-sm sm:text-base tracking-tight font-mono">
+                  {dispatch.registrationName}
+                </h2>
+              </div>
+              <p className="text-xs text-slate-600">
+                {dispatch.exportadora} • Contenedor:{' '}
+                <span className="text-slate-900 font-mono font-bold">
+                  {dispatch.numeroContenedor || 'Pendiente'}
+                </span>{' '}
+                • {dispatch.palletsCount} Pallets ({dispatch.pallets?.length || dispatch.requestedPallets?.length || 0} informados)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-slate-600">Estado:</span>
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-bold font-mono ${
+                dispatch.status === 'Cerrado' || dispatch.status === 'Validado'
+                  ? 'bg-[#6DB300]/15 text-[#3d6600] border border-[#6DB300]/40'
+                  : dispatch.status === 'En proceso'
+                  ? 'bg-[#00A6FF]/15 text-[#006099] border border-[#00A6FF]/40'
+                  : 'bg-slate-100 text-slate-700 border border-[#A8B5C4]'
+              }`}
+            >
+              {dispatch.status}
+            </span>
+          </div>
         </div>
 
-        {isMobileStepsExpanded && (
-          <div className="mt-3 pt-3 border-t border-slate-100 space-y-3">
-            {groups.map(g => (
-              <div key={g.title} className="space-y-1.5">
-                <p className={`text-[10px] font-extrabold uppercase font-mono ${g.color}`}>
-                  {g.title}
-                </p>
-                <div className="space-y-1">
-                  {g.stepIds.map(stepId => renderStepButton(stepId))}
+        {/* Visually Grouped Navigation (Section 17) */}
+        <div className="space-y-3">
+          {groups.map((grp, idx) => {
+            const GroupIcon = grp.icon;
+            return (
+              <div key={idx} className="bg-slate-50/70 p-2.5 rounded-2xl border border-[#E2E8F0] space-y-2">
+                <div className="flex items-center gap-1.5 px-1">
+                  <GroupIcon className={`w-3.5 h-3.5 ${grp.color}`} />
+                  <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${grp.color}`}>
+                    {grp.title}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4 gap-1.5">
+                  {grp.stepIds.map(stepId => renderStepButton(stepId))}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
     </div>
   );

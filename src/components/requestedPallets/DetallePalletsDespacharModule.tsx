@@ -176,9 +176,9 @@ export const DetallePalletsDespacharModule: React.FC<DetallePalletsDespacharModu
     created.forEach(p => {
       folioValidationService.recordFolioEvent({
         folio: p.folio,
-        clientId: p.clientId || dispatch?.clientId || '',
-        exporterId: p.exporterId || dispatch?.exporterId || '',
-        plantId: p.plantId || dispatch?.plantId || '',
+        clientId: p.clientId || dispatch?.clientId,
+        exporterId: p.exporterId || dispatch?.exporterId,
+        plantId: p.plantId || dispatch?.plantId,
         eventType: 'INFORMADO',
         dispatchId: dispatch?.id || '',
         dispatchCorrelativo: dispatch?.correlativo,

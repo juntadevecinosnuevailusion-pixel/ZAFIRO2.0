@@ -30,7 +30,7 @@ export class LocalStorageDispatchRepository implements IDispatchRepository {
             exporterName: d.exporterName || (isHuaquen ? 'HUAQUÉN EXPORT SPA' : 'EXPORTADORA SAN FRANCISCO S.A.'),
             plantId: d.plantId || (isHuaquen ? 'plt-sanfernando' : isRomeral ? 'plt-romeral' : 'plt-curico'),
             plantName: d.plantName || (isHuaquen ? 'PLANTA SAN FERNANDO - PACKING EL TAMBO' : isRomeral ? 'PLANTA ROMERAL - PACKING SUR' : 'PLANTA CURICÓ - CENTRAL FRUTÍCOLA'),
-            plantCode: d.plantCode || (isHuaquen ? 'PLT-2204' : isRomeral ? 'PLT-1108' : 'PLT-1102'),
+            plantCode: d.plantCode || (isHuaquen ? 'CSG-2204' : isRomeral ? 'CSG-1108' : 'CSG-1102'),
             serviceConfigurationId: d.serviceConfigurationId || (isHuaquen ? 'srv-sanfernando-maritimo' : isRomeral ? 'srv-romeral-multimodal' : 'srv-curico-maritimo')
           };
         }

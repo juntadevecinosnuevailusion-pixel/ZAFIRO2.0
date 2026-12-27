@@ -11,9 +11,9 @@ export interface ContainerType {
   usableHeight: number; // interior usable height (e.g. 2.50)
   doorWidth?: number;
   doorHeight?: number;
-  maxPallets?: number;
   stowageTolerance?: number; // in meters (default 0.00, i.e., 0 cm)
   active: boolean;
+  maxPallets?: number;
   description?: string;
   clientId?: string;
   exporterId?: string;

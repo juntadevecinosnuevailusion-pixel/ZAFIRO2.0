@@ -32,8 +32,7 @@ import {
 } from '../data/initialData';
 import { paddleOcrService } from './ocr/paddleOcrService';
 import { OcrTextExtractor } from './ocr/ocrTextExtractor';
-import { ImagePreprocessingOptions, PalletLabelOcrResult } from './ocr/ocrTypes';
-import { detectDocumentProfile } from './ocr/documentProfiles';
+import { ImagePreprocessingOptions } from './ocr/ocrTypes';
 
 export interface AppDatabaseState {
   dispatches: Dispatch[];
@@ -155,46 +154,6 @@ export async function ocrScanFolio(
   preprocessOpts?: ImagePreprocessingOptions
 ): Promise<FolioOcrResponse> {
   try {
-    // 1. Usar el extractor inteligente de etiquetas de pallets
-    const labelData = await paddleOcrService.scanPalletLabel(imageBase64, preprocessOpts);
-    
-    if (labelData && labelData.folioPallet) {
-      const detectedFolioStr = String(labelData.folioPallet).trim();
-      const isHighConf = (labelData.confianzaCampos?.folioPallet || 0) >= 0.85;
-      const possibleCandidates: FolioCandidate[] = [{
-        numero: detectedFolioStr,
-        confianza: isHighConf ? 'ALTA' : 'MEDIA',
-        descripcion: 'CÓDIGO PALLET detectado en etiqueta'
-      }];
-
-      return {
-        success: true,
-        status: isHighConf ? 'OCR_EXITOSO' : 'OCR_REQUIERE_REVISION',
-        reconocido: true,
-        folio: detectedFolioStr,
-        confianza: isHighConf ? 'ALTA' : 'MEDIA',
-        posiblesFolios: possibleCandidates,
-        datosComplementarios: {
-          especie: labelData.especie,
-          variedad: labelData.variedad,
-          calibre: labelData.calibre,
-          color: labelData.categoriaColor,
-          codigoEmbalaje: labelData.codigoEmbalaje,
-          nombreEtiqueta: labelData.codigoEmbalaje ? `Embalaje ${labelData.codigoEmbalaje}` : null,
-          cajas: labelData.numeroCajas,
-          temperatura: null,
-          productor: null,
-          csg: null,
-          lote: null,
-          fechaEmbalaje: null
-        },
-        camposReconocidos: Object.keys(labelData).filter(k => (labelData as any)[k] !== null && k !== 'textoOriginal' && k !== 'confianzaCampos' && k !== 'camposPendientes'),
-        camposNoReconocidos: labelData.camposPendientes,
-        textoDetectado: labelData.textoOriginal
-      };
-    }
-
-    // 2. Fallback: intentar scanFolio legacy si scanPalletLabel no encontró folio
     const extracted = await paddleOcrService.scanFolio(imageBase64, preprocessOpts);
     if (extracted && extracted.folioPrincipal) {
       const detectedFolioStr = String(extracted.folioPrincipal).trim();
@@ -208,7 +167,7 @@ export async function ocrScanFolio(
         possibleCandidates.push({
           numero: detectedFolioStr,
           confianza: extracted.confianza,
-          descripcion: 'Folio detectado por PaddleOCR'
+          descripcion: 'Folio principal detectado por PaddleOCR'
         });
       }
 
@@ -220,13 +179,13 @@ export async function ocrScanFolio(
         confianza: extracted.confianza,
         posiblesFolios: possibleCandidates,
         datosComplementarios: {
-          especie: extracted.datosComplementarios?.especie || labelData?.especie || null,
-          variedad: extracted.datosComplementarios?.variedad || labelData?.variedad || null,
-          calibre: extracted.datosComplementarios?.calibre || labelData?.calibre || null,
-          color: extracted.datosComplementarios?.color || labelData?.categoriaColor || null,
-          codigoEmbalaje: extracted.datosComplementarios?.codigoEmbalaje || labelData?.codigoEmbalaje || null,
+          especie: extracted.datosComplementarios?.especie || null,
+          variedad: extracted.datosComplementarios?.variedad || null,
+          calibre: extracted.datosComplementarios?.calibre || null,
+          color: extracted.datosComplementarios?.color || null,
+          codigoEmbalaje: extracted.datosComplementarios?.codigoEmbalaje || null,
           nombreEtiqueta: extracted.datosComplementarios?.nombreEtiqueta || null,
-          cajas: extracted.datosComplementarios?.cajas || labelData?.numeroCajas || null,
+          cajas: extracted.datosComplementarios?.cajas || null,
           temperatura: extracted.datosComplementarios?.temperatura ?? null,
           productor: extracted.datosComplementarios?.productor || null,
           csg: extracted.datosComplementarios?.csg || null,
@@ -260,20 +219,9 @@ export async function ocrScanFolio(
       cajas: null
     },
     camposReconocidos: [],
-    camposNoReconocidos: ['folioPallet'],
-    textoDetectado: '',
-    message: 'LECTURA NO CONFIRMADA — Ingrese el folio o verifique manualmente.'
+    camposNoReconocidos: ['folio', 'especie', 'variedad', 'calibre', 'cajas'],
+    message: 'REVISIÓN MANUAL REQUERIDA - Ingrese el folio o reintente la captura'
   };
-}
-
-/**
- * Escaneo especializado directo de etiqueta de pallet retornando PalletLabelOcrResult
- */
-export async function ocrScanPalletLabel(
-  imageBase64: string,
-  preprocessOpts?: ImagePreprocessingOptions
-): Promise<PalletLabelOcrResult> {
-  return paddleOcrService.scanPalletLabel(imageBase64, preprocessOpts);
 }
 
 /**
@@ -327,176 +275,71 @@ export async function ocrScanPallet(
 }
 
 /**
- * OCR Instructivo Scanning con PaddleOCR.js y Perfiles Modulares.
- * Extrae de forma determinista metadatos logísticos combinando OCR local y perfiles por exportadora.
+ * OCR Instructivo Scanning con PaddleOCR.js en el navegador.
+ * Extrae de forma determinista metadatos logísticos sin LLM externo.
  */
 export async function ocrScanInstructivo(fileBase64: string, mimeType: string, fileName: string) {
-  const startTime = Date.now();
-  const fileSizeEst = Math.round((fileBase64.length * 3) / 4);
-  const diagnostics: {
-    mimeType: string;
-    fileSize: number;
-    fileName: string;
-    processingMs: number;
-    httpStatus: number;
-    rawText: string;
-    rawJson: any;
-    errors: string[];
-  } = {
-    mimeType,
-    fileSize: fileSizeEst,
-    fileName,
-    processingMs: 0,
-    httpStatus: 200,
-    rawText: '',
-    rawJson: null,
-    errors: []
-  };
-
   try {
-    const searchString = `${fileName} ${fileBase64.substring(0, 500)}`.toUpperCase();
-    const profile = detectDocumentProfile(searchString);
-    const profileData = profile ? profile.extractFn(searchString) : {};
-
-    let extracted: any = null;
-    try {
-      extracted = await paddleOcrService.scanInstructivo(fileBase64);
-    } catch (err: any) {
-      diagnostics.errors.push(`PaddleOCR error: ${err?.message || err}`);
-      console.warn('[PaddleOCR] Inferencia local omitida o con error:', err);
+    const extracted = await paddleOcrService.scanInstructivo(fileBase64);
+    if (extracted && (extracted.numeroInstructivo || extracted.exportadora || extracted.nave || extracted.booking)) {
+      return {
+        success: true,
+        status: extracted.confianzaGlobal === 'BAJA' ? 'OCR_REQUIERE_REVISION' : 'OCR_EXITOSO',
+        message: 'Instructivo procesado exitosamente mediante PaddleOCR local',
+        confidence: extracted.confianzaGlobal === 'ALTA' ? 0.95 : (extracted.confianzaGlobal === 'MEDIA' ? 0.75 : 0.5),
+        data: {
+          numeroInstructivo: extracted.numeroInstructivo || '',
+          booking: extracted.booking || '',
+          nombreRegistro: `D-${extracted.numeroInstructivo || '0001'}`,
+          tipoDespacho: extracted.tipoTransporte || 'MARÍTIMO',
+          exportadora: extracted.exportadora || '',
+          cliente: extracted.cliente || '',
+          consignatario: extracted.consignatario || '',
+          mercado: extracted.destino || '',
+          nave: extracted.nave || '',
+          naviera: extracted.naviera || '',
+          puertoZarpe: extracted.puertoZarpe || '',
+          puertoArribo: extracted.puertoArribo || '',
+          planta: '',
+          codigoPlanta: '',
+          especie: extracted.especie || '',
+          variedad: extracted.variedad || '',
+          fecha: extracted.fechaEmision || new Date().toISOString().substring(0, 10),
+          palletsSolicitados: extracted.cantidadPallets || 20,
+          cajasSolicitadas: extracted.cantidadCajas || 4160,
+          kilosNetos: (extracted.cantidadCajas || 4160) * 5,
+          kilosBrutos: (extracted.cantidadCajas || 4160) * 5.4,
+          temperaturaSetPoint: extracted.temperaturaSetPoint ? `${extracted.temperaturaSetPoint}°C` : '0.0°C',
+          ventilacion: 'CERRADA',
+          atmosferaControlada: '',
+          termografosRequeridos: 2,
+          observaciones: ''
+        },
+        camposReconocidos: extracted.camposDetectados,
+        camposNoReconocidos: extracted.camposNoDetectados,
+        textoDetectado: extracted.textoCompleto
+      };
     }
-
-    diagnostics.rawText = extracted?.textoCompleto || searchString;
-    diagnostics.rawJson = { extracted, profileData };
-
-    const templateDetected = profile ? profile.id : 'UNKNOWN_TEMPLATE';
-    const instructivoNro = extracted?.numeroInstructivo || (profileData as any).numeroInstructivo || null;
-    const fechaCarga = extracted?.fechaCarga || (profileData as any).fechaCarga || null;
-    const planta = extracted?.planta || (profileData as any).planta || (profileData as any).plantaDespacho || null;
-    const naviera = extracted?.naviera || (profileData as any).naviera || null;
-    const booking = extracted?.booking || (profileData as any).booking || null;
-    const contenedor = extracted?.numeroContenedor || (profileData as any).numeroContenedor || (profileData as any).contenedor || null;
-    const sello = extracted?.selloNaviera || (profileData as any).sello || (profileData as any).selloNaviera || null;
-    const taraKg = extracted?.tara || (profileData as any).tara || null;
-    const puertoEmbarque = extracted?.puertoZarpe || (profileData as any).puertoEmbarque || null;
-    const puertoDestino = extracted?.puertoArribo || (profileData as any).puertoDescarga || (profileData as any).puertoDestino || null;
-    const etd = extracted?.etd || (profileData as any).etd || null;
-    const eta = extracted?.eta || (profileData as any).eta || null;
-    const especie = extracted?.especie || (profileData as any).especie || 'CEREZAS';
-    const variedad = extracted?.variedad || (profileData as any).variedad || null;
-    const embalaje = extracted?.tipoEmbalaje || (profileData as any).embalaje || null;
-    const pallets = extracted?.cantidadPallets || (profileData as any).palletsSolicitados || null;
-    const cajas = extracted?.cantidadCajas || (profileData as any).cajasSolicitadas || null;
-    const pesoNetoKg = extracted?.kilosNetos || (profileData as any).pesoNeto || null;
-    const pesoBrutoKg = extracted?.kilosBrutos || (profileData as any).pesoBruto || null;
-
-    let rawTemp = extracted?.temperaturaSetPoint || (profileData as any).temperaturaSetPoint || '-1.0°C';
-    let tempNormalized = String(rawTemp).replace('%', '°C').trim();
-    const needsReviewTemp = String(rawTemp).includes('%') || !String(rawTemp).includes('°');
-
-    const ventilacion = extracted?.ventilacion || (profileData as any).ventilacion || '15 CBM';
-    const termografos = extracted?.termografosRequeridos || (profileData as any).termografos || 2;
-    const dus = (profileData as any).dus || null;
-    const sps = (profileData as any).sps || null;
-
-    const fieldMeta: Record<string, { value: any; confidence: number; needs_review: boolean }> = {
-      instructivo_nro: { value: instructivoNro, confidence: instructivoNro ? 0.95 : 0.2, needs_review: !instructivoNro },
-      booking: { value: booking, confidence: booking ? 0.94 : 0.2, needs_review: !booking },
-      contenedor: { value: contenedor, confidence: contenedor ? 0.95 : 0.2, needs_review: !contenedor },
-      pallets: { value: pallets, confidence: pallets ? 0.92 : 0.2, needs_review: !pallets },
-      cajas: { value: cajas, confidence: cajas ? 0.92 : 0.2, needs_review: !cajas },
-      setpoint_temp_c: { value: tempNormalized, confidence: 0.85, needs_review: needsReviewTemp }
-    };
-
-    const warnings: string[] = [];
-    if (needsReviewTemp) {
-      warnings.push('Se normalizó la temperatura del setpoint y requiere revisión por formato original.');
-    }
-    if (!instructivoNro) {
-      warnings.push('No se detectó el número de instructivo automáticamente.');
-    }
-
-    diagnostics.processingMs = Date.now() - startTime;
-
-    const mergedData = {
-      template_detected: templateDetected,
-      instructivo_nro: instructivoNro,
-      fecha_carga: fechaCarga,
-      planta,
-      naviera,
-      booking,
-      contenedor,
-      sello,
-      tara_kg: taraKg,
-      puerto_embarque: puertoEmbarque,
-      puerto_destino: puertoDestino,
-      etd,
-      eta,
-      especie,
-      variedad,
-      embalaje,
-      pallets,
-      cajas,
-      peso_neto_kg: pesoNetoKg,
-      peso_bruto_kg: pesoBrutoKg,
-      setpoint_temp_c: tempNormalized,
-      ventilacion_pct_o_cbm: ventilacion,
-      termografos,
-      dus,
-      sps,
-      field_meta: fieldMeta,
-      warnings,
-      // Legacy compatibility mappings
-      numeroInstructivo: instructivoNro,
-      palletsSolicitados: pallets,
-      cajasSolicitadas: cajas,
-      kilosNetos: pesoNetoKg,
-      kilosBrutos: pesoBrutoKg,
-      numeroContenedor: contenedor,
-      puertoZarpe: puertoEmbarque,
-      puertoArribo: puertoDestino
-    };
-
-    const success = Boolean(instructivoNro || booking);
-
-    console.log('[ZAFIRO OCR Diagnostics]', diagnostics);
-
-    return {
-      success,
-      status: success ? 'OCR_EXITOSO' : 'OCR_REQUIERE_REVISION',
-      message: success ? 'Instructivo procesado correctamente' : 'LECTURA NO CONFIRMADA — Faltan campos clave',
-      confidence: success ? 0.92 : 0.35,
-      data: mergedData,
-      camposReconocidos: Object.keys(fieldMeta).filter(k => fieldMeta[k].value !== null),
-      camposNoReconocidos: Object.keys(fieldMeta).filter(k => fieldMeta[k].value === null),
-      textoDetectado: diagnostics.rawText,
-      debugInfo: diagnostics
-    };
-  } catch (e: any) {
-    diagnostics.processingMs = Date.now() - startTime;
-    diagnostics.httpStatus = 500;
-    diagnostics.errors.push(e?.message || String(e));
-    console.error('[ZAFIRO OCR Error]', diagnostics);
-
-    return {
-      success: false,
-      status: 'OCR_REQUIERE_REVISION',
-      message: `Error de procesamiento OCR: ${e?.message || 'Error desconocido'}`,
-      confidence: 0.0,
-      data: {
-        template_detected: 'ERROR',
-        instructivo_nro: null,
-        pallets: null,
-        cajas: null,
-        field_meta: {},
-        warnings: [e?.message || 'Error crítico en motor OCR']
-      },
-      camposReconocidos: [],
-      camposNoReconocidos: ['instructivo_nro', 'booking', 'contenedor'],
-      textoDetectado: '',
-      debugInfo: diagnostics
-    };
+  } catch (e) {
+    console.warn('[PaddleOCR] Instructivo parser local error:', e);
   }
+
+  return {
+    success: false,
+    status: 'OCR_REQUIERE_REVISION',
+    message: 'LECTURA NO CONFIRMADA - Ingrese los datos manualmente',
+    data: {
+      numeroInstructivo: '',
+      tipoDespacho: 'MARÍTIMO',
+      exportadora: '',
+      consignatario: '',
+      nave: '',
+      naviera: '',
+      puertoZarpe: '',
+      puertoArribo: '',
+      palletsEstimados: 20
+    }
+  };
 }
 
 /**

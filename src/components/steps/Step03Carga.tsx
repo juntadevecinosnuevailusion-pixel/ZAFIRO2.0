@@ -24,8 +24,6 @@ import { Dispatch, PalletRecord, PackagingCodeMaster, RequestedPallet } from '..
 import { OcrFolioScannerModal, ScannedFolioResult } from '../modals/OcrFolioScannerModal';
 import { DetallePalletsDespacharModule } from '../requestedPallets/DetallePalletsDespacharModule';
 import { folioValidationService } from '../../services/folioValidationService';
-import { productivePalletRepository } from '../../repositories';
-
 
 interface Step03CargaProps {
   dispatch: Dispatch;
@@ -171,24 +169,6 @@ export const Step03Carga: React.FC<Step03CargaProps> = ({
   };
 
   const handleSaveScannedPallet = (palletData: Partial<PalletRecord>) => {
-    const cleanFolioCheck = (palletData.folio || '').trim();
-    if (cleanFolioCheck) {
-      productivePalletRepository.getByFolio(cleanFolioCheck).then(prodPallet => {
-        if (prodPallet) {
-          if (prodPallet.status === 'EN_PREFRIO') {
-            alert(`⚠️ BLOQUEO OPERACIONAL DE FRÍO:\n\nEl pallet con folio ${cleanFolioCheck} se encuentra actualmente en túnel de pre-frío activo.\n\nRegla de Negocio: No puede ser asignado ni cargado al contenedor hasta finalizar completamente su abatimiento térmico y contar con validación aprobada.`);
-            return;
-          }
-          if (prodPallet.status === 'BLOQUEADO' || prodPallet.esObservado || prodPallet.estadoValidacion === 'RECHAZADO') {
-            alert(`⚠️ BLOQUEO OPERACIONAL DE CALIDAD:\n\nEl pallet con folio ${cleanFolioCheck} está objetado (${prodPallet.motivoObservacionActual || 'Falla en inspección física'}).\n\nRegla de Negocio: Debe ser resuelto o reinspeccionado en el módulo de Pallets Objetados antes de proceder a la carga.`);
-            return;
-          }
-        }
-      }).catch(err => {
-        console.warn('Verificación operacional de pallet:', err);
-      });
-    }
-
     const updatedPallets = [...pallets];
     const existingIndex = updatedPallets.findIndex(p => p.slotNumber === palletData.slotNumber);
 

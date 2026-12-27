@@ -416,9 +416,9 @@ export class GeminiOcrProvider implements IOcrProvider {
       data: {
         totalPallets: 0,
         totalCajas: 0,
-        exportadora: undefined,
-        mercado: undefined,
-        consignatario: undefined,
+        exportadora: null,
+        mercado: null,
+        consignatario: null,
         items: []
       }
     };

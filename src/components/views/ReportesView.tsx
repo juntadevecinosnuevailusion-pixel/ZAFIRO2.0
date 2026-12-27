@@ -55,12 +55,12 @@ export const ReportesView: React.FC<ReportesViewProps> = ({
         {(filtered || []).map(d => (
           <div
             key={d.id}
-            className="bg-white border border-[#CBD5E1] hover:border-[#1765D1] p-5 rounded-2xl transition space-y-4 shadow-xs flex flex-col justify-between"
+            className="bg-white border border-[#A8B5C4] hover:border-[#004DB3] p-5 rounded-2xl transition space-y-4 shadow-xs flex flex-col justify-between"
           >
             <div>
               <div className="flex items-start justify-between">
                 <div>
-                  <span className="px-2.5 py-0.5 rounded bg-[#1765D1]/10 text-[#1765D1] font-mono text-xs font-black border border-[#1765D1]/30">
+                  <span className="px-2.5 py-0.5 rounded bg-[#004DB3]/10 text-[#004DB3] font-mono text-xs font-black border border-[#004DB3]/30">
                     {d.correlativo}
                   </span>
                   <h3 className="text-sm font-bold text-slate-900 mt-2 font-mono">
@@ -69,12 +69,12 @@ export const ReportesView: React.FC<ReportesViewProps> = ({
                   <p className="text-xs text-slate-600 font-medium">{d.exportadora}</p>
                 </div>
 
-                <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-[#1765D1]">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-[#004DB3]">
                   <FileText className="w-5 h-5" />
                 </div>
               </div>
 
-              <div className="mt-3 p-3 bg-slate-50 rounded-xl border border-[#CBD5E1]/60 space-y-1.5 text-xs text-slate-700">
+              <div className="mt-3 p-3 bg-slate-50 rounded-xl border border-[#A8B5C4]/60 space-y-1.5 text-xs text-slate-700">
                 <div className="flex justify-between">
                   <span className="text-slate-500 font-medium">Contenedor:</span>
                   <span className="font-mono font-bold text-slate-900">{d.numeroContenedor || 'En proceso'}</span>
@@ -84,8 +84,8 @@ export const ReportesView: React.FC<ReportesViewProps> = ({
                   <span className="text-slate-900 font-mono font-semibold">{d.palletsCount} Pallets • {d.totalBoxes} Cajas</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500 font-medium">Sello Seguridad:</span>
-                  <span className="font-mono text-[#218653] font-bold">{d.cierrePuertas?.selloSeguridad || d.cierrePuertas?.selloSAG || 'Registrado'}</span>
+                  <span className="text-slate-500 font-medium">Sello SAG:</span>
+                  <span className="font-mono text-[#3d6600] font-bold">{d.cierrePuertas?.selloSAG || 'Registrado'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500 font-medium">Generado el:</span>
@@ -94,11 +94,11 @@ export const ReportesView: React.FC<ReportesViewProps> = ({
               </div>
             </div>
 
-            <div className="pt-3 border-t border-[#CBD5E1]/50 flex items-center gap-2">
+            <div className="pt-3 border-t border-[#A8B5C4]/50 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => onSelectDispatchForReport(d.id)}
-                className="flex-1 py-2 px-3 bg-[#1765D1] hover:bg-[#1252B5] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer"
+                className="flex-1 py-2 px-3 bg-[#004DB3] hover:bg-[#003d8f] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs"
               >
                 <Eye className="w-3.5 h-3.5" />
                 <span>Ver y Descargar Reporte</span>

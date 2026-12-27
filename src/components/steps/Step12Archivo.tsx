@@ -170,11 +170,11 @@ export const Step12Archivo: React.FC<Step12ArchivoProps> = ({
                 </span>
               </div>
             )}
-            {(dispatch.cierrePuertas?.fotoSelloSeguridadUrl || dispatch.cierrePuertas?.fotoSelloSAGUrl) && (
+            {dispatch.cierrePuertas?.fotoSelloSAGUrl && (
               <div className="group relative rounded-lg overflow-hidden border border-slate-800 bg-slate-950 h-20">
-                <img src={dispatch.cierrePuertas?.fotoSelloSeguridadUrl || dispatch.cierrePuertas?.fotoSelloSAGUrl} alt="Sello Seguridad" className="w-full h-full object-cover" />
+                <img src={dispatch.cierrePuertas.fotoSelloSAGUrl} alt="Sello SAG" className="w-full h-full object-cover" />
                 <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[9px] text-white text-center py-0.5 font-mono">
-                  SELLO SEGURIDAD
+                  SAG
                 </span>
               </div>
             )}

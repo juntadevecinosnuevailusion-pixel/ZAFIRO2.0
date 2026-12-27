@@ -58,7 +58,7 @@ export const Step11Envio: React.FC<Step11EnvioProps> = ({
 • Temp. Promedio: 1.8°C
 
 *Precintos de Seguridad:*
-• Sello Seguridad: ${dispatch.cierrePuertas?.selloSeguridad || dispatch.cierrePuertas?.selloSAG || 'N/A'}
+• Sello SAG: ${dispatch.cierrePuertas?.selloSAG || 'N/A'}
 • Sello Naviera: ${dispatch.cierrePuertas?.selloNaviera || 'N/A'}
 • Horario Faena: ${dispatch.inicioDespacho?.horaInicio || '14:30'} a ${dispatch.cierrePuertas?.horaTermino || '17:15'}
 

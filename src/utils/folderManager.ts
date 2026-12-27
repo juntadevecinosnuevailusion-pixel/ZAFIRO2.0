@@ -176,22 +176,20 @@ export function getStandardFilesForDispatch(d: Dispatch): DossierFile[] {
     });
   }
 
-  const fotoSello = d.cierrePuertas?.fotoSelloSeguridadUrl || d.cierrePuertas?.fotoSelloSAGUrl;
-  const numSello = d.cierrePuertas?.selloSeguridad || d.cierrePuertas?.selloSAG || 'Oficial';
-  if (fotoSello) {
+  if (d.cierrePuertas?.fotoSelloSAGUrl) {
     files.push({
-      id: `file-sello-seguridad-${d.id}`,
-      nombre: `Foto_Sello_Seguridad_${numSello}.jpg`,
-      categoria: 'TRANSPORTE',
+      id: `file-sag-${d.id}`,
+      nombre: `Foto_Sello_SAG_${d.cierrePuertas.selloSAG || 'Oficial'}.jpg`,
+      categoria: 'SAG_FITOSANITARIO',
       tamano: '2.2 MB',
       fechaSubida: `${dateStr} 12:30`,
-      subidoPor: 'Despachador en Terreno',
+      subidoPor: 'Inspector SAG / Despachador',
       tipo: 'image',
-      url: fotoSello,
+      url: d.cierrePuertas.fotoSelloSAGUrl,
       exportadora,
       numeroDespacho: dispatchNum,
       numeroInstructivo: d.numeroInstructivo,
-      descripcion: `Precinto y sello de seguridad del contenedor`
+      descripcion: `Precinto y sello de seguridad fitosanitaria SAG`
     });
   }
 
@@ -370,7 +368,7 @@ function createMockFileContent(file: DossierFile): string {
       `[11:00] Inicio de faena de carga física en andén. N° Despacho oficial registrado.\n` +
       `[12:15] Escaneo OCR de pallets completado sin diferencias con Packing List.\n` +
       `[12:45] Colocación de termógrafos TG1 y TG2.\n` +
-      `[13:00] Cierre de puertas con sello de seguridad de contenedor y precinto de naviera.\n` +
+      `[13:00] Cierre de puertas con sello de seguridad SAG y precinto de naviera.\n` +
       `=== FIN DEL REGISTRO INMUTABLE ===\n`;
   }
 

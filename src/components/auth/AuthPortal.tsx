@@ -22,7 +22,6 @@ import {
 import { UserAccount, UserRole, BrandingSettings } from '../../types';
 import { ZAFIRO_LOGO } from '../../assets/logo';
 import { getBrandingSettings } from '../../utils/brandingConfig';
-import { setMemoryAccessToken } from '../../utils/authFetch';
 
 interface AuthPortalProps {
   onLogin: (user: UserAccount) => void;
@@ -81,58 +80,54 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
   const testUsers = registeredUsers.filter(u => u.status !== 'PENDIENTE' || u.id === 'usr-admin').slice(0, 3);
 
   // Handle User Login
-  const handleLoginSubmit = async (e: React.FormEvent) => {
+  const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError(null);
 
-    const identifier = loginIdentifier.trim();
+    const identifier = loginIdentifier.trim().toLowerCase();
     if (!identifier || !loginPassword) {
       setLoginError('Por favor ingrese su correo o RUT y contraseña.');
       return;
     }
 
-    try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier, password: loginPassword })
-      });
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        if (response.status === 403) {
-          setLoginError('Tu cuenta espera aprobación por el Administrador.');
-        } else {
-          setLoginError(data.error || 'Credenciales inválidas o error de acceso.');
-        }
-        return;
-      }
+    const foundUser = registeredUsers.find(
+      u =>
+        u.email.toLowerCase() === identifier ||
+        (u.rut && u.rut.replace(/[\.\-]/g, '').toLowerCase() === identifier.replace(/[\.\-]/g, ''))
+    );
 
-      setMemoryAccessToken(data.token);
-      onLogin({
-        ...data.user,
-        lastLogin: new Date().toISOString()
-      });
-    } catch (err: any) {
-      setLoginError('Error de conexión con el servidor de autenticación.');
+    if (!foundUser) {
+      setLoginError('No se encontró ningún usuario con ese correo o RUT. Por favor regístrese en la pestaña "Crear Nuevo Usuario".');
+      return;
     }
+
+    // Check if account password matches
+    if (foundUser.password && foundUser.password !== loginPassword) {
+      setLoginError('Contraseña incorrecta. Verifique sus datos o utilice uno de los usuarios de prueba disponibles abajo.');
+      return;
+    }
+
+    // ADMIN APPROVAL GATE: Only Admin can approve new users
+    if (foundUser.status === 'PENDIENTE') {
+      setLoginError('Esta cuenta está pendiente de aprobación por el Administrador General. Para probar la aplicación de inmediato, utiliza uno de los Usuarios de Prueba disponibles.');
+      return;
+    }
+
+    if (foundUser.status === 'RECHAZADO') {
+      setLoginError('Esta cuenta ha sido rechazada por el administrador. Contacte a soporte de ZAFIRO.');
+      return;
+    }
+
+    // Success login
+    const updatedUser: UserAccount = {
+      ...foundUser,
+      lastLogin: new Date().toISOString()
+    };
+    onLogin(updatedUser);
   };
 
   // Handle Quick Demo Login for instant testing
-  const handleQuickDemoLogin = async (demoUser: UserAccount) => {
-    try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: demoUser.email, password: demoUser.email.includes('admin') ? 'ZafiroSecureAdminPassword2026!' : 'ZafiroSecureOperationsPassword2026!' })
-      });
-      const data = await response.json();
-      if (response.ok && data.success) {
-        setMemoryAccessToken(data.token);
-        onLogin({ ...data.user, lastLogin: new Date().toISOString() });
-        return;
-      }
-    } catch {}
-
+  const handleQuickDemoLogin = (demoUser: UserAccount) => {
     onLogin({
       ...demoUser,
       lastLogin: new Date().toISOString()
@@ -140,7 +135,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
   };
 
   // Handle User Registration
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
+  const handleRegisterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setRegisterError(null);
 
@@ -174,45 +169,34 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
       return;
     }
 
-    try {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nombreCompleto: nombreCompleto.trim(),
-          email: email.trim().toLowerCase(),
-          rut: rut.trim() || undefined,
-          telefono: telefono.trim() || undefined,
-          empresa: empresa.trim(),
-          cargo: cargo.trim(),
-          role,
-          password
-        })
-      });
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        setRegisterError(data.error || 'Error al registrar usuario en el servidor.');
-        return;
-      }
-
-      const newUser: UserAccount = {
-        id: `usr-${Date.now()}`,
-        nombreCompleto: nombreCompleto.trim(),
-        email: email.trim().toLowerCase(),
-        rut: rut.trim() || undefined,
-        telefono: telefono.trim() || undefined,
-        empresa: empresa.trim(),
-        role: role,
-        cargo: cargo.trim(),
-        status: 'PENDIENTE',
-        createdAt: new Date().toISOString()
-      };
-
-      onRegisterUser(newUser);
-      setRegisteredPendingNotice(newUser);
-    } catch (err: any) {
-      setRegisterError('Error de conexión al registrar usuario.');
+    // Check if email already exists
+    const emailExists = registeredUsers.some(
+      u => u.email.toLowerCase() === email.trim().toLowerCase()
+    );
+    if (emailExists) {
+      setRegisterError('Este correo electrónico ya está registrado. Por favor inicie sesión o utilice otro email.');
+      return;
     }
+
+    // Create user with PENDIENTE status (Requires Admin Approval)
+    const newUser: UserAccount = {
+      id: `usr-${Date.now()}`,
+      nombreCompleto: nombreCompleto.trim(),
+      email: email.trim().toLowerCase(),
+      rut: rut.trim() || undefined,
+      telefono: telefono.trim() || undefined,
+      empresa: empresa.trim(),
+      role: role,
+      cargo: cargo.trim(),
+      password: password,
+      status: 'PENDIENTE',
+      createdAt: new Date().toISOString(),
+      lastLogin: new Date().toISOString()
+    };
+
+    onRegisterUser(newUser);
+    // Show approval notice modal
+    setRegisteredPendingNotice(newUser);
   };
 
   return (

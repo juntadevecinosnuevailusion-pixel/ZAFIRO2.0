@@ -13,19 +13,15 @@ export type DispatchStatus =
   | 'Programado'
   | 'En preparación'
   | 'En proceso'
-  | 'En validación'
-  | 'En carga'
-  | 'Recibido sin instructivo'
-  | 'Borrador'
   | 'Con observaciones'
   | 'Con alerta'
   | 'Validado'
   | 'Cerrado'
   | 'Cancelado';
 
-export type DispatchType = 'MARÍTIMO' | 'AÉREO' | 'TERRESTRE';
+export type DispatchType = 'MARÍTIMO' | 'AÉREO' | 'TERRESTRE' | string;
 
-export type UserRole = 'CLIENTE' | 'PRESTADOR' | 'ADMIN' | 'OPERADOR' | 'SUPERVISOR';
+export type UserRole = 'CLIENTE' | 'PRESTADOR' | 'ADMIN';
 
 export type AlertType = 'ERROR' | 'ALERTA' | 'DISCREPANCIA_PACKING_LIST' | string;
 
@@ -141,7 +137,6 @@ export interface Exporter {
   updatedAt: string;
   // Backwards-compatibility aliases
   nombre?: string;
-  codigoOperativo?: string;
   codigoSAG?: string;
   direccion?: string;
   telefono?: string;
@@ -154,7 +149,7 @@ export interface Plant {
   clientId?: string;
   serviceConfigurationId?: string;
   name: string;
-  code: string; // Código de planta (ej: PLT-1102)
+  code: string; // e.g. SAG / CSG code (CSG-1102)
   address: string;
   commune: string;
   city: string;
@@ -166,7 +161,6 @@ export interface Plant {
   // Backwards-compatibility aliases
   nombre?: string;
   codigoCSG?: string;
-  codigoPlanta?: string;
   region?: string;
   comuna?: string;
   direccion?: string;
@@ -363,8 +357,7 @@ export interface PalletRecord {
   cajas: number;
   temperatura: number;
   fotoTemperaturaUrl?: string;
-  fotoPalletUrl?: string | any;
-  isReinspeccion?: boolean;
+  fotoPalletUrl?: string;
   posicion?: 'PUNTA' | 'ESPEJO';
   palletTypeId?: string;
   palletTypeName?: string;
@@ -377,19 +370,8 @@ export interface PalletRecord {
   ocrStatus?: OCRStatus;
   scannedAt?: string;
   needsReview?: boolean;
-  temperaturaEstado?: 'CONFORME' | 'FUERA_DE_RANGO' | 'PENDIENTE_MEDICION' | 'PENDIENTE_REVISION';
-  operadorTemperatura?: string;
-  instrumentoTemperatura?: string;
-  historialTemperaturas?: Array<{
-    id: string;
-    temperatura: number;
-    tipoMedicion: 'PULPA' | 'AMBIENTE' | 'SUPERFICIE';
-    fechaHora: string;
-    operador: string;
-    instrumento?: string;
-    estado: 'CONFORME' | 'FUERA_DE_RANGO' | 'PENDIENTE_MEDICION' | 'PENDIENTE_REVISION';
-    observacion?: string;
-  }>;
+  isReinspeccion?: boolean;
+  reinspeccionCount?: number;
 }
 
 // ----------------------------------------------------------------------------
@@ -433,6 +415,7 @@ export interface RequestedPallet {
   origin: RequestedPalletOrigin;
   status: RequestedPalletStatus;
   validationNotes?: string;
+  matchedSlotNumber?: number;
   matchedPreviousDispatch?: {
     dispatchId: string;
     correlativo: string;
@@ -578,7 +561,6 @@ export interface FolioTraceabilityRecord {
   despachado: {
     despachado: boolean;
     fecha?: string;
-    selloSeguridad?: string;
     selloSAG?: string;
     selloNaviera?: string;
     horaTermino?: string;
@@ -651,9 +633,7 @@ export interface PalletLocation {
 
 export interface DoorClosure {
   fotoCargaTerminadaUrl?: string;
-  selloSeguridad?: string;
-  selloSAG?: string;
-  fotoSelloSeguridadUrl?: string;
+  selloSAG: string;
   fotoSelloSAGUrl?: string;
   selloNaviera?: string;
   fotoSelloNavieraUrl?: string;
@@ -792,16 +772,12 @@ export interface Dispatch {
   varietyName?: string;
   isMixedLoad?: boolean;
   observaciones?: string;
-  transportInPlant?: boolean;
-  transportInPlantAt?: string;
-  cargaSteps?: any;
-  booking?: string;
-  contenedor?: string;
-  stackingLimit?: string;
-  alertFlag?: boolean;
 
   // 01 Instructivo
   numeroInstructivo: string;
+  fechaDespacho?: string;
+  allowPartialDispatch?: boolean;
+  contenedor?: string;
   tipoDespacho: DispatchType;
   exportadora: string;
   consignatario: string;
@@ -825,13 +801,6 @@ export interface Dispatch {
   guiaSII?: string;
   observacionesTransporte?: string;
   transporteConfirmadoTerreno?: boolean;
-  recepcionPorteria?: {
-    recibidoEl: string;
-    reeferEncendido: boolean;
-    temperaturaLlegada: number | null;
-    fotosContenedor: string[];
-    fotosSellos: string[];
-  };
 
   // 03 Carga
   pallets: PalletRecord[];
@@ -844,11 +813,6 @@ export interface Dispatch {
 
   // 05 Revisión Contenedor
   revisionContenedor?: ContainerInspection;
-  seteoReefer?: {
-    temperatura: number;
-    ventilacion: string;
-    humedad: string;
-  };
 
   // 06 Inicio Despacho
   inicioDespacho?: DispatchStart;
@@ -890,7 +854,6 @@ export interface Dispatch {
 
   // Detalle de Pallets a Despachar (Informado por Cliente / Exportadora)
   requestedPallets?: RequestedPallet[];
-  allowPartialDispatch?: boolean;
   folioBlockingPolicy?: FolioBlockingPolicy;
   isCargaLibre?: boolean; // "CARGA LIBRE — IDENTIFICACIÓN EN OPERACIÓN"
   cargaLibreJustificacion?: string;
@@ -1036,6 +999,7 @@ export interface PackagingCodeMaster {
   codigo: string;
   nombreEtiqueta: string;
   kilosNeto?: number;
+  cajasPorPallet?: number;
   especieRecomendada?: string;
   descripcion?: string;
 }
@@ -1049,7 +1013,6 @@ export type DossierFileCategory =
   | 'PACKING_LIST'
   | 'REPORTE'
   | 'FOTO'
-  | 'CONTROL_CALIDAD'
   | 'SAG_FITOSANITARIO'
   | 'TRANSPORTE'
   | 'AUDITORIA'
@@ -1215,32 +1178,10 @@ export interface StowagePlan {
   cartonPisoPresente: boolean; // Amarillo visual de cartón de piso
   cartonPisoVerificado: boolean;
   cartonPisoObservacion?: string;
-  // Elementos de Preparación del Contenedor (Cartón de Piso, Termógrafos)
-  floorCardboard?: import('./types/ContainerPreparation').FloorCardboard;
-  thermographItems?: import('./types/ContainerPreparation').ThermographItem[];
   createdAt: string;
   updatedAt: string;
   createdBy?: string;
   updatedBy?: string;
   validationNotes?: string;
 }
-
-export type {
-  FloorCardboard,
-  FloorCardboardStatus,
-  FloorCardboardCoverage,
-  FloorCardboardSector,
-  ThermographItem,
-  ThermographKind,
-  ThermographLocationZone,
-  ThermographStatus,
-  ElementInstallationRecord,
-  StowageLayerVisibility,
-  ContainerPreparationSummary,
-  ContainerPreparationAdminConfig
-} from './types/ContainerPreparation';
-
-export * from './types/GestionFrio';
-
-
 

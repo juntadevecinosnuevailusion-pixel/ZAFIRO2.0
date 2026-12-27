@@ -491,8 +491,8 @@ export const FolioHistoryQueryModal: React.FC<FolioHistoryQueryModalProps> = ({
                           <span className="font-bold">{record.despachado.fecha}</span>
                         </div>
                         <div>
-                          <span className="text-[10px] text-slate-400 block">Sello Seguridad</span>
-                          <span className="font-bold text-blue-900">{((record.despachado as any).selloSeguridad || record.despachado.selloSAG) || 'N/A'}</span>
+                          <span className="text-[10px] text-slate-400 block">Sello SAG</span>
+                          <span className="font-bold text-blue-900">{record.despachado.selloSAG || 'N/A'}</span>
                         </div>
                         <div>
                           <span className="text-[10px] text-slate-400 block">Sello Naviera</span>

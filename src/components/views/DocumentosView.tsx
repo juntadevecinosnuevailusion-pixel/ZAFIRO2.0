@@ -818,7 +818,7 @@ export const DocumentosView: React.FC<DocumentosViewProps> = ({
                   <option value="PACKING_LIST">Packing List / Planilla de Carga</option>
                   <option value="REPORTE">Reporte Oficial Certificado</option>
                   <option value="FOTO">Fotografía de Faena (Sellos / Estiba / TG)</option>
-                  <option value="SAG_FITOSANITARIO">Certificado Fitosanitario / Origen</option>
+                  <option value="SAG_FITOSANITARIO">Certificado SAG / Fitosanitario</option>
                   <option value="TRANSPORTE">Guía de Despacho SII / Documentación Chofer</option>
                   <option value="AUDITORIA">Bitácora / Auditoría de Eventos</option>
                   <option value="OTRO">Otro Documento Adjunto</option>
@@ -907,7 +907,7 @@ export const DocumentosView: React.FC<DocumentosViewProps> = ({
                     <p>Responsable: {previewFile.subidoPor || 'Sistema'}</p>
                   </div>
                   <p className="text-slate-600 leading-relaxed">
-                    {previewFile.descripcion || 'Este documento se encuentra firmado digitalmente e integrado al expediente inmutable de exportación frutícola. Cumple con los estándares de trazabilidad y validación de arribo en destino.'}
+                    {previewFile.descripcion || 'Este documento se encuentra firmado digitalmente e integrado al expediente inmutable de exportación frutícola. Cumple con los estándares de trazabilidad para inspección SAG y validación de arribo en destino.'}
                   </p>
                 </div>
               )}

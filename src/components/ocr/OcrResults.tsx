@@ -101,7 +101,7 @@ export const OcrResults: React.FC<OcrResultsProps> = ({
           </div>
 
           {/* Ambiguity alternatives notice */}
-          {candidates.some((c) => c.ambiguities && c.ambiguities.alternatives && c.ambiguities.alternatives.length > 0) && (
+          {candidates.some((c: any) => c.ambiguities?.hasAmbiguity) && (
             <p className="text-[11px] text-amber-700 italic">
               * Nota: Caracteres similares (0/O, 1/I, 5/S, 8/B) preservados exactamente como fueron impresos en la etiqueta sin alteración automática.
             </p>

@@ -64,9 +64,7 @@ export const StowagePlan: React.FC<StowagePlanProps> = ({
   // Group positions into rows
   const rowNumbers = useMemo(() => {
     const rows = new Set<number>();
-    plan.positions.forEach(p => {
-      if (p.row !== undefined) rows.add(p.row);
-    });
+    plan.positions.forEach(p => rows.add(p.row));
     return Array.from(rows).sort((a, b) => a - b);
   }, [plan.positions]);
 
@@ -384,7 +382,7 @@ export const StowagePlan: React.FC<StowagePlanProps> = ({
               {rowNumbers.map(rowNum => {
                 const rowPositions = plan.positions
                   .filter(p => p.row === rowNum)
-                  .sort((a, b) => (a.column || 0) - (b.column || 0));
+                  .sort((a, b) => a.column - b.column);
 
                 return (
                   <div key={`row-${rowNum}`} className="flex items-center justify-between gap-3 sm:gap-6">
@@ -424,7 +422,7 @@ export const StowagePlan: React.FC<StowagePlanProps> = ({
           </div>
 
           {/* ======================================================== */}
-          {/* 4. PUERTA TRASERA (DOOR REAR / SELLOS DE SEGURIDAD Y NAVIERA) */}
+          {/* 4. PUERTA TRASERA (DOOR REAR / SELLOS SAG Y NAVIERA)     */}
           {/* ======================================================== */}
           <div className="w-full mt-3 bg-slate-900 border-2 border-slate-600 rounded-xl p-3 flex flex-col items-center justify-center text-center relative">
             <div className="flex items-center gap-3">
@@ -434,7 +432,7 @@ export const StowagePlan: React.FC<StowagePlanProps> = ({
                   PUERTA TRASERA DEL CONTENEDOR (CIERRE)
                 </span>
                 <p className="text-[10px] text-slate-400 font-mono">
-                  Barras de Tranca • Sellos de Seguridad & Naviera
+                  Barras de Tranca • Sellos Fitosanitarios SAG & Naviera
                 </p>
               </div>
             </div>

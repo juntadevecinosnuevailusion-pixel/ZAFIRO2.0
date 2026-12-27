@@ -2,22 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { DispatchFlowNav, DispatchStepId } from './components/DispatchFlowNav';
 import { DashboardView } from './components/views/DashboardView';
+import { CalendarioView } from './components/views/CalendarioView';
 import { DespachosListView } from './components/views/DespachosListView';
-import { DespachosPorPlantaView } from './components/views/DespachosPorPlantaView';
-import { CalendarioPorPlantaView } from './components/views/CalendarioPorPlantaView';
-import { FichaDespachoView } from './components/views/FichaDespachoView';
-import { PlantPortalView } from './components/views/PlantPortalView';
 import { InstructivosView } from './components/views/InstructivosView';
 import { ReportesView } from './components/views/ReportesView';
 import { DocumentosView } from './components/views/DocumentosView';
 import { AlertasView } from './components/views/AlertasView';
 import { ConfiguracionView } from './components/views/ConfiguracionView';
-import { FunctionSelectorView } from './components/views/FunctionSelectorView';
-import { PatioReceptionModule } from './components/views/PatioReceptionModule';
-import { AndenValidationModule } from './components/views/AndenValidationModule';
-import { CargaConsolidacionModule } from './components/views/CargaConsolidacionModule';
-import { DespachosTabbedView } from './components/views/DespachosTabbedView';
-import { ExpedientesReportesView } from './components/views/ExpedientesReportesView';
 import { SettingsModal } from './components/modals/SettingsModal';
 import { UserProfileModal } from './components/modals/UserProfileModal';
 import { AuthPortal } from './components/auth/AuthPortal';
@@ -88,7 +79,6 @@ import { organizationService } from './services/organization/OrganizationService
 import { seasonService } from './services/season/seasonService';
 import { OrganizationSelector } from './components/organization/OrganizationSelector';
 import { Sidebar } from './components/navigation/Sidebar';
-import { Breadcrumbs } from './components/navigation/Breadcrumbs';
 import { MobileBottomNav } from './components/navigation/MobileBottomNav';
 import { UniversalSpotlightSearch } from './components/modals/UniversalSpotlightSearch';
 import { TerrenoAndenView } from './components/views/TerrenoAndenView';
@@ -97,26 +87,6 @@ import { OcrFolioScannerModal, ScannedFolioResult } from './components/modals/Oc
 import { InstructivoOcrModal } from './components/steps/InstructivoOcrModal';
 import { InstructivoOcrData } from './services/ocr/ocrTypes';
 import { AdminOcrDiagnosticModal } from './components/ocr/AdminOcrDiagnosticModal';
-
-// ZAFIRO — GESTIÓN DE FRÍO (FASE 1) VIEWS
-import { GestionFrioPanel } from './components/gestionFrio/GestionFrioPanel';
-import { ValidacionPalletsView } from './components/gestionFrio/ValidacionPalletsView';
-import { PalletsObjetadosView } from './components/gestionFrio/PalletsObjetadosView';
-import { PrecoolView } from './components/gestionFrio/PrecoolView';
-import { HistorialProcesosView } from './components/gestionFrio/HistorialProcesosView';
-import {
-  FrigoCamera,
-  CameraFloor,
-  CameraSector,
-  CameraElement,
-  CameraMovement
-} from './types/planimetria';
-import {
-  INITIAL_CAMERAS,
-  INITIAL_FLOORS,
-  INITIAL_SECTORS,
-  INITIAL_ELEMENTS
-} from './data/initialPlanimetria';
 
 export default function App() {
   // Persistence state using centralized StorageService & Repositories
@@ -129,12 +99,6 @@ export default function App() {
     const saved = storageService.getItem<AlertItem[]>(STORAGE_KEYS.ALERTS, INITIAL_ALERTS);
     return Array.isArray(saved) ? saved : INITIAL_ALERTS;
   });
-
-  const pathname = window.location.pathname;
-  if (pathname.startsWith('/planta/')) {
-    const token = pathname.split('/planta/')[1];
-    return <PlantPortalView token={token} allDispatches={dispatches} />;
-  }
 
   // Organizational State (FASE 3: Multi-Client / Multi-Exporter / Multi-Plant)
   const [clients, setClients] = useState<Client[]>(() => {
@@ -207,69 +171,14 @@ export default function App() {
 
   const [profileOpen, setProfileOpen] = useState<boolean>(false);
 
-  // Planimetry & Cold Room States
-  const [cameras, setCameras] = useState<FrigoCamera[]>(() => {
-    const saved = storageService.getItem<FrigoCamera[]>(STORAGE_KEYS.FRIGO_CAMERAS, INITIAL_CAMERAS);
-    return Array.isArray(saved) && saved.length > 0 ? saved : INITIAL_CAMERAS;
-  });
-
-  const [floors, setFloors] = useState<CameraFloor[]>(() => {
-    const saved = storageService.getItem<CameraFloor[]>(STORAGE_KEYS.CAMERA_FLOORS, INITIAL_FLOORS);
-    return Array.isArray(saved) && saved.length > 0 ? saved : INITIAL_FLOORS;
-  });
-
-  const [sectors, setSectors] = useState<CameraSector[]>(() => {
-    const saved = storageService.getItem<CameraSector[]>(STORAGE_KEYS.CAMERA_SECTORS, INITIAL_SECTORS);
-    return Array.isArray(saved) && saved.length > 0 ? saved : INITIAL_SECTORS;
-  });
-
-  const [cameraElements, setCameraElements] = useState<CameraElement[]>(() => {
-    const saved = storageService.getItem<CameraElement[]>(STORAGE_KEYS.CAMERA_ELEMENTS, INITIAL_ELEMENTS);
-    return Array.isArray(saved) && saved.length > 0 ? saved : INITIAL_ELEMENTS;
-  });
-
-  const [cameraMovements, setCameraMovements] = useState<CameraMovement[]>(() => {
-    const saved = storageService.getItem<CameraMovement[]>(STORAGE_KEYS.CAMERA_MOVEMENTS, []);
-    return Array.isArray(saved) ? saved : [];
-  });
-
-  // Sync effect to save planimetry states
-  useEffect(() => {
-    storageService.setItem(STORAGE_KEYS.FRIGO_CAMERAS, cameras);
-  }, [cameras]);
-
-  useEffect(() => {
-    storageService.setItem(STORAGE_KEYS.CAMERA_FLOORS, floors);
-  }, [floors]);
-
-  useEffect(() => {
-    storageService.setItem(STORAGE_KEYS.CAMERA_SECTORS, sectors);
-  }, [sectors]);
-
-  useEffect(() => {
-    storageService.setItem(STORAGE_KEYS.CAMERA_ELEMENTS, cameraElements);
-  }, [cameraElements]);
-
-  useEffect(() => {
-    storageService.setItem(STORAGE_KEYS.CAMERA_MOVEMENTS, cameraMovements);
-  }, [cameraMovements]);
-
   // Navigation & Role states
-  const [activeMacroArea, setActiveMacroArea] = useState<'gestion-frio' | 'despacho'>('despacho');
   const [currentTab, setCurrentTab] = useState<string>('dashboard');
-  const [selectedFolioForHistory, setSelectedFolioForHistory] = useState<string>('');
   const [userRole, setUserRole] = useState<UserRole>(() => {
     return currentUser ? currentUser.role : 'PRESTADOR';
   });
   const [selectedDispatchId, setSelectedDispatchId] = useState<string>(dispatches[0]?.id || 'disp-001');
-  const [activeFichaDispatchId, setActiveFichaDispatchId] = useState<string | null>(null);
-  const [currentFlowStep, setCurrentFlowStep] = useState<DispatchStepId>('01-crear-operacion');
+  const [currentFlowStep, setCurrentFlowStep] = useState<DispatchStepId>('01-instructivo');
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
-
-  const handleOpenFichaDispatch = (dispatchId: string) => {
-    setActiveFichaDispatchId(dispatchId);
-    setCurrentTab('ficha-despacho');
-  };
 
   // New UI/UX Overhaul states (Sidebar, Universal Spotlight, Terreno Mode, Folio Audit)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
@@ -472,7 +381,7 @@ export default function App() {
       exporterName: exporterObj?.name || 'Exportadora San Francisco S.A.',
       plantId: plantObj?.id || 'plt-curico',
       plantName: plantObj?.name || 'PLANTA CURICÓ',
-      plantCode: plantObj?.code || 'PLT-1102',
+      plantCode: plantObj?.code || 'CSG-1102',
       serviceConfigurationId: configObj?.id || plantObj?.serviceConfigurationId || 'srv-01',
       correlativo: '', // N° de Despacho no se registra hasta que se dé inicio a este desde Inicio de Carga
       numeroInstructivo: initialInst,
@@ -509,7 +418,7 @@ export default function App() {
             : (userRole === 'PRESTADOR' ? 'Operador de Despacho (HE Servicios)' : 'Exportadora San Francisco'),
           userRole,
           'Creación de Instructivo',
-          `Instructivo ${initialInst} programado para ${plantObj?.name || 'Planta'} (${plantObj?.code || 'Planta'}). N° de Despacho oficial se asignará formalmente al dar Inicio a la Carga.`,
+          `Instructivo ${initialInst} programado para ${plantObj?.name || 'Planta'} (${plantObj?.code || 'CSG'}). N° de Despacho oficial se asignará formalmente al dar Inicio a la Carga.`,
           { entity: 'Dispatch', entityId: newId }
         )
       ]
@@ -517,7 +426,7 @@ export default function App() {
 
     setDispatches(prev => [newDispatch, ...prev]);
     setSelectedDispatchId(newId);
-    setCurrentFlowStep('01-crear-operacion');
+    setCurrentFlowStep('01-instructivo');
     setCurrentTab('flujo-despacho');
   };
 
@@ -567,27 +476,35 @@ export default function App() {
     );
   };
 
-  // Step flow advancement (9 Stages Reorganization)
+  // Step flow advancement
   const flowSequenceAdminOrTerreno: DispatchStepId[] = [
-    '01-crear-operacion',
-    '02-recepcion-patio',
-    '03-asignacion-instructivo',
-    '04-recepcion-andhen',
-    '05-carga-posicionamiento',
-    '06-cierre-contenedor',
-    '07-validacion-documental',
-    '08-reporte-final'
+    '01-instructivo',
+    '02-transporte',
+    '03-carga',
+    '04-termografos',
+    '05-contenedor',
+    '06-inicio',
+    '07-ubicacion',
+    '08-cierre',
+    '09-validacion',
+    '10-reporte',
+    '11-envio',
+    '12-archivo'
   ];
 
   const flowSequenceCliente: DispatchStepId[] = [
-    '01-crear-operacion',
-    '02-recepcion-patio',
-    '03-asignacion-instructivo',
-    '04-recepcion-andhen',
-    '05-carga-posicionamiento',
-    '06-cierre-contenedor',
-    '07-validacion-documental',
-    '08-reporte-final'
+    '01-instructivo',
+    '02-transporte',
+    '03-carga',
+    '07-ubicacion',
+    '04-termografos',
+    '05-contenedor',
+    '06-inicio',
+    '08-cierre',
+    '09-validacion',
+    '10-reporte',
+    '11-envio',
+    '12-archivo'
   ];
 
   const flowSequence = flowSequenceAdminOrTerreno;
@@ -656,7 +573,7 @@ export default function App() {
     }
 
     const slotNum = currentPallets[targetIndex]?.slotNumber || result.slotNumber || (targetIndex + 1);
-    const existing = currentPallets[targetIndex] || {};
+    const existing: any = currentPallets[targetIndex] || {};
 
     currentPallets[targetIndex] = {
       ...existing,
@@ -695,6 +612,7 @@ export default function App() {
         status: 'CARGADO',
         slotNumber: slotNum,
         physicallyScanned: true,
+        matchedSlotNumber: slotNum,
         reconciliationStatus: 'CARGADO',
         scannedAt: new Date().toISOString()
       };
@@ -798,13 +716,11 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F3F6FA] text-[#172B3A] flex flex-col font-sans selection:bg-[#1765D1] selection:text-white overflow-x-hidden">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#1F2937] flex flex-col font-sans selection:bg-[#004DB3] selection:text-white overflow-x-hidden">
       {/* Top Navbar: Clean, single horizontal bar */}
       <Navbar
         currentTab={currentTab}
         setCurrentTab={setCurrentTab}
-        activeMacroArea={activeMacroArea}
-        onChangeMacroArea={setActiveMacroArea}
         userRole={userRole}
         setUserRole={newRole => {
           setUserRole(newRole);
@@ -834,8 +750,6 @@ export default function App() {
         <Sidebar
           currentTab={currentTab}
           setCurrentTab={setCurrentTab}
-          activeMacroArea={activeMacroArea}
-          onChangeMacroArea={setActiveMacroArea}
           dispatches={filteredDispatches}
           alerts={filteredAlerts}
           userRole={userRole}
@@ -843,13 +757,13 @@ export default function App() {
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
           activePlantName={plants.find(p => p && p.id === selectedPlantId)?.name || 'Planta Curicó'}
-          activePlantCode={plants.find(p => p && p.id === selectedPlantId)?.code || 'PLT-1102'}
+          activePlantCode={plants.find(p => p && p.id === selectedPlantId)?.code || 'CSG-1102'}
           onOpenOcrFolio={() => setIsOcrFolioOpen(true)}
           onOpenOcrInstructivo={() => setIsOcrInstructivoOpen(true)}
         />
 
         {/* Right Content Column */}
-        <div className="flex-1 flex flex-col min-w-0 bg-[#F3F6FA]">
+        <div className="flex-1 flex flex-col min-w-0 bg-[#F5F7FA]">
           {/* Global Multi-Tenant & Season/Species Scope Filter (Collapsible Accordion) */}
           <OrganizationSelector
             currentUser={currentUser}
@@ -870,66 +784,8 @@ export default function App() {
             onSelectSpecies={setSelectedSpeciesId}
           />
 
-          {/* Desktop Breadcrumbs Bar (Requirement 8) */}
-          <Breadcrumbs
-            currentTab={currentTab}
-            onNavigateTab={tab => setCurrentTab(tab)}
-            activeMacroArea={activeMacroArea}
-            selectedDispatchCorrelativo={
-              dispatches.find(d => d.id === selectedDispatchId)?.correlativo
-            }
-            selectedFolio={selectedFolioForHistory}
-            activePlantName={plants.find(p => p && p.id === selectedPlantId)?.name || 'Planta Curicó'}
-            activeSeasonCode={seasons.find(s => s && s.id === selectedSeasonId)?.seasonCode}
-          />
-
           {/* Main Content Area: pb-24 on mobile prevents bottom bar from obscuring action buttons */}
           <main className="flex-1 w-full max-w-7xl mx-auto p-2.5 sm:p-5 lg:p-6 pb-24 lg:pb-6 overflow-y-auto overflow-x-hidden">
-
-
-            {/* VIEW -1: 3 Funciones Operativas Selector */}
-            {currentTab === 'function-selector' && (
-              <FunctionSelectorView
-                currentUser={currentUser}
-                activePlant={plants.find(p => p && p.id === selectedPlantId)}
-                onSelectFunction={funcId => {
-                  if (funcId === 'PATIO_RECEPTION') setCurrentTab('patio-reception');
-                  else if (funcId === 'ANDEN_VALIDATION') setCurrentTab('anden-validation');
-                  else if (funcId === 'CARGA_ESTIBA') setCurrentTab('carga-consolidacion');
-                }}
-              />
-            )}
-
-            {/* VIEW -2: Patio Reception Module */}
-            {currentTab === 'patio-reception' && (
-              <PatioReceptionModule
-                currentUser={currentUser}
-                activePlant={plants.find(p => p && p.id === selectedPlantId)}
-                onBackToSelector={() => setCurrentTab('function-selector')}
-              />
-            )}
-
-            {/* VIEW -3: Anden Validation Module */}
-            {currentTab === 'anden-validation' && (
-              <AndenValidationModule
-                currentUser={currentUser}
-                activePlant={plants.find(p => p && p.id === selectedPlantId)}
-                onBackToSelector={() => setCurrentTab('function-selector')}
-              />
-            )}
-
-            {/* VIEW -4: Carga Consolidacion Module */}
-            {currentTab === 'carga-consolidacion' && (
-              <CargaConsolidacionModule
-                currentUser={currentUser}
-                activePlant={plants.find(p => p && p.id === selectedPlantId)}
-                dispatches={filteredDispatches}
-                selectedDispatchId={selectedDispatchId}
-                onSelectDispatch={id => setSelectedDispatchId(id)}
-                onBackToSelector={() => setCurrentTab('function-selector')}
-              />
-            )}
-
             {/* VIEW 0: Modo Terreno Andén (Alta Visibilidad, Táctil en Terreno) */}
             {currentTab === 'terreno' && (
               <TerrenoAndenView
@@ -959,34 +815,48 @@ export default function App() {
               />
             )}
 
-
-            {/* VIEW 3: Despachos Consolidados (Lista / Calendario) */}
-            {currentTab === 'despachos' && (
-              <DespachosTabbedView
+            {/* VIEW 2: Operational Calendar */}
+            {currentTab === 'calendario' && (
+              <CalendarioView
                 dispatches={filteredDispatches}
-                alerts={filteredAlerts}
-                userRole={userRole}
-                onSelectDispatch={(id, step) => handleOpenDispatchFlow(id, (step as DispatchStepId) || '01-crear-operacion')}
+                onSelectDispatch={id => handleOpenDispatchFlow(id)}
                 onNewDispatch={handleCreateNewDispatch}
+                userRole={userRole}
               />
             )}
 
-            {/* VIEW 4: Instructivos de Carga */}
+            {/* VIEW 3: Dispatches List */}
+            {currentTab === 'despachos' && (
+              <DespachosListView
+                dispatches={filteredDispatches}
+                onSelectDispatch={(id, step) => handleOpenDispatchFlow(id, (step as DispatchStepId) || '01-instructivo')}
+                onNewDispatch={handleCreateNewDispatch}
+                userRole={userRole}
+              />
+            )}
+
+            {/* VIEW 4: Instructivos */}
             {currentTab === 'instructivos' && (
               <InstructivosView
                 dispatches={filteredDispatches}
-                onSelectDispatch={id => handleOpenDispatchFlow(id, '03-asignacion-instructivo')}
+                onSelectDispatch={id => handleOpenDispatchFlow(id, '01-instructivo')}
                 onNewDispatch={handleCreateNewDispatch}
-                onScanInstructivo={() => setIsOcrInstructivoOpen(true)}
               />
             )}
 
-            {/* VIEW 6: Expedientes & Reportes */}
-            {currentTab === 'documentos-reportes' && (
-              <ExpedientesReportesView
+            {/* VIEW 5: Reportes */}
+            {currentTab === 'reportes' && (
+              <ReportesView
                 dispatches={filteredDispatches}
-                onSelectDispatch={(id, step) => handleOpenDispatchFlow(id, (step as DispatchStepId) || '01-crear-operacion')}
-                onSelectDispatchForReport={id => handleOpenDispatchFlow(id, '08-reporte-final')}
+                onSelectDispatchForReport={id => handleOpenDispatchFlow(id, '10-reporte')}
+              />
+            )}
+
+            {/* VIEW 6: Documentos / Expedientes */}
+            {currentTab === 'documentos' && (
+              <DocumentosView
+                dispatches={filteredDispatches}
+                onSelectDispatch={id => handleOpenDispatchFlow(id, '12-archivo')}
               />
             )}
 
@@ -1023,8 +893,8 @@ export default function App() {
               userRole={userRole}
             />
 
-            {/* 8 Operational Stages Flow Components */}
-            {currentFlowStep === '01-crear-operacion' && (
+            {/* Individual Step Components strictly matching the 11 sequential steps */}
+            {currentFlowStep === '01-instructivo' && (
               <Step01Instructivo
                 dispatch={activeDispatch}
                 onUpdateDispatch={handleUpdateDispatch}
@@ -1033,7 +903,7 @@ export default function App() {
               />
             )}
 
-            {currentFlowStep === '02-recepcion-patio' && (
+            {currentFlowStep === '02-transporte' && (
               <Step02Transporte
                 dispatch={activeDispatch}
                 onUpdateDispatch={handleUpdateDispatch}
@@ -1043,17 +913,7 @@ export default function App() {
               />
             )}
 
-            {currentFlowStep === '03-asignacion-instructivo' && (
-              <Step05Contenedor
-                dispatch={activeDispatch}
-                onUpdateDispatch={handleUpdateDispatch}
-                onNext={goToNextStep}
-                onPrev={goToPrevStep}
-                userRole={userRole}
-              />
-            )}
-
-            {currentFlowStep === '04-recepcion-andhen' && (
+            {currentFlowStep === '03-carga' && (
               <Step03Carga
                 dispatch={activeDispatch}
                 onUpdateDispatch={handleUpdateDispatch}
@@ -1064,27 +924,49 @@ export default function App() {
               />
             )}
 
-            {currentFlowStep === '05-carga-posicionamiento' && (
-              <div className="space-y-6">
-                <Step07Ubicacion
-                  dispatch={activeDispatch}
-                  onUpdateDispatch={handleUpdateDispatch}
-                  onNext={() => {}}
-                  onPrev={goToPrevStep}
-                  userRole={userRole}
-                  packagingCodes={packagingCodes}
-                />
-                <Step04Termografos
-                  dispatch={activeDispatch}
-                  onUpdateDispatch={handleUpdateDispatch}
-                  onNext={goToNextStep}
-                  onPrev={() => {}}
-                  userRole={userRole}
-                />
-              </div>
+            {currentFlowStep === '04-termografos' && (
+              <Step04Termografos
+                dispatch={activeDispatch}
+                onUpdateDispatch={handleUpdateDispatch}
+                onNext={goToNextStep}
+                onPrev={goToPrevStep}
+                userRole={userRole}
+              />
             )}
 
-            {currentFlowStep === '06-cierre-contenedor' && (
+            {currentFlowStep === '05-contenedor' && (
+              <Step05Contenedor
+                dispatch={activeDispatch}
+                onUpdateDispatch={handleUpdateDispatch}
+                onNext={goToNextStep}
+                onPrev={goToPrevStep}
+                userRole={userRole}
+              />
+            )}
+
+            {currentFlowStep === '06-inicio' && (
+              <Step06Inicio
+                dispatch={activeDispatch}
+                onUpdateDispatch={handleUpdateDispatch}
+                onNext={goToNextStep}
+                onPrev={goToPrevStep}
+                userRole={userRole}
+                allDispatches={dispatches}
+              />
+            )}
+
+            {currentFlowStep === '07-ubicacion' && (
+              <Step07Ubicacion
+                dispatch={activeDispatch}
+                onUpdateDispatch={handleUpdateDispatch}
+                onNext={goToNextStep}
+                onPrev={goToPrevStep}
+                userRole={userRole}
+                packagingCodes={packagingCodes}
+              />
+            )}
+
+            {currentFlowStep === '08-cierre' && (
               <Step08Cierre
                 dispatch={activeDispatch}
                 onUpdateDispatch={handleUpdateDispatch}
@@ -1094,7 +976,7 @@ export default function App() {
               />
             )}
 
-            {currentFlowStep === '07-validacion-documental' && (
+            {currentFlowStep === '09-validacion' && (
               <Step09Validacion
                 dispatch={activeDispatch}
                 onUpdateDispatch={handleUpdateDispatch}
@@ -1105,29 +987,33 @@ export default function App() {
               />
             )}
 
-            {currentFlowStep === '08-reporte-final' && (
-              <div className="space-y-6">
-                <Step10Reporte
-                  dispatch={activeDispatch}
-                  onUpdateDispatch={handleUpdateDispatch}
-                  onNext={() => {}}
-                  onPrev={goToPrevStep}
-                  userRole={userRole}
-                />
-                <Step11Envio
-                  dispatch={activeDispatch}
-                  onUpdateDispatch={handleUpdateDispatch}
-                  onNext={() => {}}
-                  onPrev={() => {}}
-                  contacts={contacts}
-                  userRole={userRole}
-                />
-                <Step12Archivo
-                  dispatch={activeDispatch}
-                  onPrev={goToNextStep}
-                  userRole={userRole}
-                />
-              </div>
+            {currentFlowStep === '10-reporte' && (
+              <Step10Reporte
+                dispatch={activeDispatch}
+                onUpdateDispatch={handleUpdateDispatch}
+                onNext={goToNextStep}
+                onPrev={goToPrevStep}
+                userRole={userRole}
+              />
+            )}
+
+            {currentFlowStep === '11-envio' && (
+              <Step11Envio
+                dispatch={activeDispatch}
+                onUpdateDispatch={handleUpdateDispatch}
+                onNext={goToNextStep}
+                onPrev={goToPrevStep}
+                contacts={contacts}
+                userRole={userRole}
+              />
+            )}
+
+            {currentFlowStep === '12-archivo' && (
+              <Step12Archivo
+                dispatch={activeDispatch}
+                onPrev={goToPrevStep}
+                userRole={userRole}
+              />
             )}
           </div>
         )}
@@ -1186,8 +1072,6 @@ export default function App() {
       <MobileBottomNav
         currentTab={currentTab}
         setCurrentTab={setCurrentTab}
-        activeMacroArea={activeMacroArea}
-        onChangeMacroArea={setActiveMacroArea}
         dispatches={filteredDispatches}
         alerts={filteredAlerts}
         currentUser={currentUser}

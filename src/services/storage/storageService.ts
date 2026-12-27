@@ -28,19 +28,7 @@ export const STORAGE_KEYS = {
   CONTAINER_TYPES: 'zafiro_container_types',
   CONTAINER_RESTRICTED_ZONES: 'zafiro_container_restricted_zones',
   REQUESTED_PALLETS: 'zafiro_requested_pallets',
-  FOLIO_HISTORY: 'zafiro_folio_history',
-  // GESTIÓN DE FRÍO (FASE 1)
-  PRODUCTIVE_PALLETS: 'zafiro_productive_pallets',
-  PALLET_VALIDATIONS: 'zafiro_pallet_validations',
-  REPALLETIZATIONS: 'zafiro_repalletizations',
-  PRECOOL_SESSIONS: 'zafiro_precool_sessions',
-  PALLET_EVENTS: 'zafiro_pallet_events',
-  // PLANIMETRÍA Y GESTIÓN DE CÁMARAS
-  FRIGO_CAMERAS: 'zafiro_frigo_cameras',
-  CAMERA_FLOORS: 'zafiro_camera_floors',
-  CAMERA_SECTORS: 'zafiro_camera_sectors',
-  CAMERA_ELEMENTS: 'zafiro_camera_elements',
-  CAMERA_MOVEMENTS: 'zafiro_camera_movements'
+  FOLIO_HISTORY: 'zafiro_folio_history'
 } as const;
 
 export const CURRENT_SCHEMA_VERSION = 'v4.1';
@@ -65,7 +53,6 @@ export class StorageService {
    */
   private initSchema(): void {
     try {
-      if (typeof localStorage === 'undefined') return;
       const existingVersion = localStorage.getItem(STORAGE_KEYS.SCHEMA_VERSION);
       if (!existingVersion) {
         localStorage.setItem(STORAGE_KEYS.SCHEMA_VERSION, CURRENT_SCHEMA_VERSION);
@@ -81,7 +68,6 @@ export class StorageService {
    */
   public getItem<T>(key: string, defaultValue: T): T {
     try {
-      if (typeof localStorage === 'undefined') return defaultValue;
       const raw = localStorage.getItem(key);
       if (raw === null || raw === undefined) {
         return defaultValue;
@@ -99,7 +85,6 @@ export class StorageService {
    */
   public setItem<T>(key: string, value: T): boolean {
     try {
-      if (typeof localStorage === 'undefined') return false;
       const serialized = JSON.stringify(value);
       localStorage.setItem(key, serialized);
       return true;
@@ -114,7 +99,6 @@ export class StorageService {
    */
   public removeItem(key: string): void {
     try {
-      if (typeof localStorage === 'undefined') return;
       localStorage.removeItem(key);
     } catch (err) {
       console.error(`[StorageService] Failed to remove item for key "${key}":`, err);
@@ -126,7 +110,6 @@ export class StorageService {
    */
   public isAvailable(): boolean {
     try {
-      if (typeof localStorage === 'undefined') return false;
       const testKey = '__zafiro_storage_test__';
       localStorage.setItem(testKey, '1');
       localStorage.removeItem(testKey);

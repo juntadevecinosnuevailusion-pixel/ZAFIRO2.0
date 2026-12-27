@@ -92,15 +92,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           )}
 
           {/* Role Pill & Metadata */}
-          <div className="p-3.5 bg-slate-50 rounded-xl border border-[#CBD5E1] flex items-center justify-between">
+          <div className="p-3.5 bg-slate-50 rounded-xl border border-[#A8B5C4] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Shield className="w-4 h-4 text-[#1765D1]" />
+              <Shield className="w-4 h-4 text-[#004DB3]" />
               <span className="text-xs text-slate-800 font-bold">Rol Asignado:</span>
             </div>
             <span className={`px-2.5 py-1 text-xs font-bold rounded-lg border ${
               currentUser.role === 'ADMIN'
                 ? 'bg-purple-100 text-purple-800 border-purple-300'
-                : 'bg-[#218653]/15 text-[#218653] border-[#218653]/40'
+                : 'bg-[#6DB300]/15 text-[#3d6600] border-[#6DB300]/40'
             }`}>
               {currentUser.role === 'ADMIN' ? 'Administrador General' : 'Operador de Terreno / Andén'}
             </span>
@@ -110,12 +110,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">Nombre Completo</label>
               <div className="relative">
-                <User className="w-4 h-4 text-[#1765D1] absolute left-3 top-3" />
+                <User className="w-4 h-4 text-[#004DB3] absolute left-3 top-3" />
                 <input
                   type="text"
                   value={nombreCompleto}
                   onChange={e => setNombreCompleto(e.target.value)}
-                  className="w-full bg-slate-50 border border-[#CBD5E1] rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1765D1] font-bold"
+                  className="w-full bg-slate-50 border border-[#A8B5C4] rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#004DB3] font-bold"
                   required
                 />
               </div>
@@ -124,12 +124,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">Teléfono / WhatsApp</label>
               <div className="relative">
-                <Phone className="w-4 h-4 text-[#1765D1] absolute left-3 top-3" />
+                <Phone className="w-4 h-4 text-[#004DB3] absolute left-3 top-3" />
                 <input
                   type="text"
                   value={telefono}
                   onChange={e => setTelefono(e.target.value)}
-                  className="w-full bg-slate-50 border border-[#CBD5E1] rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1765D1] font-bold"
+                  className="w-full bg-slate-50 border border-[#A8B5C4] rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#004DB3] font-bold"
                 />
               </div>
             </div>
@@ -139,12 +139,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">Empresa</label>
               <div className="relative">
-                <Building2 className="w-4 h-4 text-[#1765D1] absolute left-3 top-3" />
+                <Building2 className="w-4 h-4 text-[#004DB3] absolute left-3 top-3" />
                 <input
                   type="text"
                   value={empresa}
                   onChange={e => setEmpresa(e.target.value)}
-                  className="w-full bg-slate-50 border border-[#CBD5E1] rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1765D1] font-medium"
+                  className="w-full bg-slate-50 border border-[#A8B5C4] rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#004DB3] font-medium"
                   required
                 />
               </div>
@@ -153,12 +153,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">Cargo</label>
               <div className="relative">
-                <Briefcase className="w-4 h-4 text-[#1765D1] absolute left-3 top-3" />
+                <Briefcase className="w-4 h-4 text-[#004DB3] absolute left-3 top-3" />
                 <input
                   type="text"
                   value={cargo}
                   onChange={e => setCargo(e.target.value)}
-                  className="w-full bg-slate-50 border border-[#CBD5E1] rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1765D1] font-medium"
+                  className="w-full bg-slate-50 border border-[#A8B5C4] rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#004DB3] font-medium"
                   required
                 />
               </div>
@@ -168,13 +168,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1.5">Actualizar Contraseña</label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#1765D1] absolute left-3 top-3" />
+              <Lock className="w-4 h-4 text-[#004DB3] absolute left-3 top-3" />
               <input
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="Nueva contraseña"
-                className="w-full bg-slate-50 border border-[#CBD5E1] rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1765D1] font-medium"
+                className="w-full bg-slate-50 border border-[#A8B5C4] rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#004DB3] font-medium"
               />
             </div>
           </div>
@@ -188,9 +188,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 onClose();
                 onLogout();
               }}
-              className="h-10 px-4 bg-red-50 hover:bg-red-100 text-[#C94343] border border-red-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+              className="h-10 px-4 bg-red-50 hover:bg-red-100 text-[#C80D26] border border-red-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <LogOut className="w-4 h-4 text-[#C94343]" />
+              <LogOut className="w-4 h-4 text-[#C80D26]" />
               <span>Cerrar Sesión</span>
             </button>
 
@@ -205,7 +205,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <button
                 type="submit"
                 id="btn-profile-save"
-                className="h-10 px-4 bg-[#1765D1] hover:bg-[#1252B5] text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                className="h-10 px-4 bg-[#004DB3] hover:bg-[#003d8f] text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>Guardar</span>

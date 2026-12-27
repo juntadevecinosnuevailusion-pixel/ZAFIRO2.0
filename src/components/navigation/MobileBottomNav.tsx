@@ -12,22 +12,13 @@ import {
   X,
   User,
   LogOut,
-  ChevronRight,
-  ThermometerSnowflake,
-  Wind,
-  CheckCircle2,
-  GitBranch,
-  Warehouse,
-  History,
-  Truck
+  ChevronRight
 } from 'lucide-react';
 import { Dispatch, AlertItem, UserAccount } from '../../types';
 
 interface MobileBottomNavProps {
   currentTab: string;
   setCurrentTab: (tab: string) => void;
-  activeMacroArea?: 'gestion-frio' | 'despacho';
-  onChangeMacroArea?: (area: 'gestion-frio' | 'despacho') => void;
   dispatches: Dispatch[];
   alerts: AlertItem[];
   currentUser?: UserAccount | null;
@@ -39,8 +30,6 @@ interface MobileBottomNavProps {
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   currentTab,
   setCurrentTab,
-  activeMacroArea = 'gestion-frio',
-  onChangeMacroArea,
   dispatches,
   alerts,
   currentUser,
@@ -56,16 +45,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
   const inProcessCount = dispatches.filter(d => d.status === 'En proceso').length;
 
-  interface MobileTabItem {
-    id: string;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: string;
-    badgeActive?: boolean;
-    badgeAlert?: boolean;
-  }
-
-  const despachoMainTabs: MobileTabItem[] = [
+  const mainTabs = [
     {
       id: 'dashboard',
       label: 'Inicio',
@@ -93,8 +73,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     }
   ];
 
-  const mainTabs = despachoMainTabs;
-
   const handleSelectTab = (tabId: string) => {
     setCurrentTab(tabId);
     setIsMoreMenuOpen(false);
@@ -108,9 +86,15 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       icon: FileText
     },
     {
+      id: 'calendario',
+      label: 'Calendario Semanal',
+      desc: 'Programación de cargas',
+      icon: Calendar
+    },
+    {
       id: 'documentos',
       label: 'Expedientes y Guías',
-      desc: 'Guías y transporte',
+      desc: 'Archivo SAG y transporte',
       icon: FolderArchive
     },
     {
@@ -121,10 +105,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     }
   ];
 
-  const activeColor = '#1765D1';
-  const activeBgClass = 'bg-[#1765D1]';
-  const activeTextClass = 'text-[#1765D1]';
-
   return (
     <>
       {/* Drawer / Sheet modal for "Más" options */}
@@ -134,24 +114,24 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           onClick={() => setIsMoreMenuOpen(false)}
         >
           <div
-            className="bg-white rounded-t-3xl border-t border-[#E2E8F0] p-4 max-h-[82vh] overflow-y-auto space-y-4 shadow-2xl animate-in slide-in-from-bottom duration-200"
+            className="bg-white rounded-t-3xl border-t border-[#E2E8F0] p-4 max-h-[80vh] overflow-y-auto space-y-4 shadow-2xl animate-in slide-in-from-bottom duration-200"
             onClick={e => e.stopPropagation()}
           >
             {/* Handle & Header */}
             <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#102B46] text-white flex items-center justify-center font-black text-sm shadow-xs">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-[#004DB3]/10 text-[#004DB3] flex items-center justify-center font-bold text-sm">
                   Z
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-[#172B3A]">Módulos Operacionales</h3>
-                  <p className="text-[11px] text-[#526577] font-medium">ZAFIRO Industrial ERP</p>
+                  <h3 className="text-sm font-bold text-[#1F2937]">Módulos y Operaciones</h3>
+                  <p className="text-[11px] text-[#64748B]">ZAFIRO Logistic & Cargo</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsMoreMenuOpen(false)}
-                className="w-9 h-9 rounded-full bg-[#F2F5F9] border border-[#CBD5E1] flex items-center justify-center text-[#172B3A] hover:bg-[#E2E8F0] transition cursor-pointer"
+                className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-800"
                 aria-label="Cerrar menú"
               >
                 <X className="w-4 h-4" />
@@ -160,14 +140,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
             {/* User Profile summary if logged in */}
             {currentUser && (
-              <div className="p-3 bg-[#F2F5F9] rounded-2xl border border-[#CBD5E1] flex items-center justify-between">
+              <div className="p-3 bg-[#F5F7FA] rounded-2xl border border-[#E2E8F0] flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#102B46] text-white flex items-center justify-center font-black text-sm shadow-xs">
+                  <div className="w-9 h-9 rounded-xl bg-[#004DB3] text-white flex items-center justify-center font-black text-sm">
                     {currentUser.nombreCompleto.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#172B3A] truncate">{currentUser.nombreCompleto}</p>
-                    <p className="text-[10px] font-mono font-bold text-[#526577] uppercase">{currentUser.role}</p>
+                    <p className="text-xs font-bold text-[#1F2937] truncate">{currentUser.nombreCompleto}</p>
+                    <p className="text-[10px] font-mono text-[#64748B] uppercase">{currentUser.role}</p>
                   </div>
                 </div>
                 {onOpenProfile && (
@@ -177,7 +157,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                       setIsMoreMenuOpen(false);
                       onOpenProfile();
                     }}
-                    className="px-3 py-1.5 text-xs font-bold text-[#1765D1] bg-white border border-[#CBD5E1] rounded-lg shadow-2xs hover:bg-[#F2F5F9] cursor-pointer"
+                    className="px-2.5 py-1 text-xs font-bold text-[#004DB3] bg-white border border-[#E2E8F0] rounded-lg shadow-2xs hover:bg-blue-50"
                   >
                     Perfil
                   </button>
@@ -185,45 +165,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               </div>
             )}
 
-            {/* Quick Macro-Area Switcher inside Drawer */}
-            <div className="p-3.5 bg-[#F2F5F9] rounded-2xl border border-[#CBD5E1] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className={`p-2 rounded-xl text-white shadow-xs ${activeMacroArea === 'gestion-frio' ? 'bg-[#16B8B0]' : 'bg-[#1765D1]'}`}>
-                  {activeMacroArea === 'gestion-frio' ? (
-                    <ThermometerSnowflake className="w-4 h-4" />
-                  ) : (
-                    <Truck className="w-4 h-4" />
-                  )}
-                </div>
-                <div>
-                  <p className="text-xs font-black text-[#172B3A]">
-                    {activeMacroArea === 'gestion-frio' ? 'Gestión de Frío' : 'Despacho'}
-                  </p>
-                  <p className="text-[10px] text-[#526577] font-medium">
-                    {activeMacroArea === 'gestion-frio' ? 'Cámaras, pre-frío y stock' : 'Contenedores y 12 etapas'}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const nextArea = activeMacroArea === 'gestion-frio' ? 'despacho' : 'gestion-frio';
-                  onChangeMacroArea?.(nextArea);
-                  setCurrentTab(nextArea === 'gestion-frio' ? 'gf-panel' : 'dashboard');
-                  setIsMoreMenuOpen(false);
-                }}
-                className={`px-3 py-2 text-xs font-bold text-white rounded-xl shadow-xs transition cursor-pointer min-h-[38px] ${
-                  activeMacroArea === 'gestion-frio'
-                    ? 'bg-[#1765D1] hover:bg-[#124EA6]'
-                    : 'bg-[#16B8B0] hover:bg-[#11958E]'
-                }`}
-              >
-                {activeMacroArea === 'gestion-frio' ? 'Ir a Despacho' : 'Ir a Frío'}
-              </button>
-            </div>
-
             {/* List of more navigation tabs */}
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               {moreItems.map(item => {
                 const Icon = item.icon;
                 const isSelected = currentTab === item.id;
@@ -232,34 +175,30 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => handleSelectTab(item.id)}
-                    className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition min-h-[48px] cursor-pointer ${
+                    className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition ${
                       isSelected
-                        ? `${activeBgClass} text-white font-bold shadow-xs`
-                        : 'bg-white hover:bg-[#F3F6F9] text-[#172B3A] border border-[#E2E8F0]'
+                        ? 'bg-[#004DB3] text-white font-bold'
+                        : 'bg-white hover:bg-slate-50 text-[#1F2937] border border-[#E2E8F0]'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <div
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                          isSelected
-                            ? 'bg-white/20 text-white'
-                            : activeMacroArea === 'gestion-frio'
-                            ? 'bg-teal-50 text-[#16B8B0]'
-                            : 'bg-blue-50 text-[#1765D1]'
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                          isSelected ? 'bg-white/20 text-white' : 'bg-blue-50 text-[#004DB3]'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
                       </div>
                       <div>
-                        <p className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-[#172B3A]'}`}>
+                        <p className={`text-xs font-semibold ${isSelected ? 'text-white' : 'text-[#1F2937]'}`}>
                           {item.label}
                         </p>
-                        <p className={`text-[10px] ${isSelected ? 'text-white/80' : 'text-[#526577]'}`}>
+                        <p className={`text-[10px] ${isSelected ? 'text-blue-100' : 'text-[#64748B]'}`}>
                           {item.desc}
                         </p>
                       </div>
                     </div>
-                    <ChevronRight className={`w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-[#526577]'}`} />
+                    <ChevronRight className={`w-4 h-4 ${isSelected ? 'text-white' : 'text-slate-400'}`} />
                   </button>
                 );
               })}
@@ -274,9 +213,9 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     setIsMoreMenuOpen(false);
                     onOpenSettings();
                   }}
-                  className="py-2.5 px-3 rounded-xl border border-[#CBD5E1] bg-white text-xs font-bold text-[#172B3A] flex items-center justify-center gap-2 hover:bg-[#F3F6F9] min-h-[44px] cursor-pointer"
+                  className="py-2.5 px-3 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-slate-700 flex items-center justify-center gap-2 hover:bg-slate-50"
                 >
-                  <Sliders className="w-4 h-4 text-[#526577]" />
+                  <Sliders className="w-4 h-4 text-slate-500" />
                   <span>Ajustes</span>
                 </button>
               )}
@@ -287,9 +226,9 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     setIsMoreMenuOpen(false);
                     onLogout();
                   }}
-                  className="py-2.5 px-3 rounded-xl border border-[#C94343]/30 bg-rose-50 text-xs font-bold text-[#C94343] flex items-center justify-center gap-2 hover:bg-rose-100 min-h-[44px] cursor-pointer"
+                  className="py-2.5 px-3 rounded-xl border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 flex items-center justify-center gap-2 hover:bg-rose-100"
                 >
-                  <LogOut className="w-4 h-4 text-[#C94343]" />
+                  <LogOut className="w-4 h-4 text-rose-600" />
                   <span>Salir</span>
                 </button>
               )}
@@ -301,9 +240,9 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       {/* Fixed Bottom Bar on Mobile */}
       <nav
         aria-label="Navegación Móvil Principal"
-        className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#CBD5E1] shadow-lg lg:hidden select-none safe-area-pb"
+        className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E2E8F0] shadow-lg lg:hidden select-none safe-area-pb"
       >
-        <div className="grid grid-cols-5 h-[60px] max-w-lg mx-auto px-1">
+        <div className="grid grid-cols-5 h-[58px] max-w-lg mx-auto px-1">
           {mainTabs.map(tab => {
             const Icon = tab.icon;
             const isActive = currentTab === tab.id;
@@ -314,30 +253,21 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 type="button"
                 id={`mobile-tab-${tab.id}`}
                 onClick={() => setCurrentTab(tab.id)}
-                className={`flex flex-col items-center justify-center py-1 transition relative min-w-0 min-h-[48px] cursor-pointer ${
-                  isActive ? `${activeTextClass} font-black` : 'text-[#526577] hover:text-[#172B3A]'
+                className={`flex flex-col items-center justify-center py-1 transition relative min-w-0 ${
+                  isActive ? 'text-[#004DB3] font-bold' : 'text-[#64748B] hover:text-[#1F2937]'
                 }`}
               >
                 {/* Active indicator bar */}
                 {isActive && (
-                  <span
-                    className="absolute top-0 w-8 h-1 rounded-full"
-                    style={{ backgroundColor: activeColor }}
-                  />
+                  <span className="absolute top-0 w-8 h-0.5 bg-[#004DB3] rounded-full" />
                 )}
 
-                <div className="relative" style={{ color: isActive ? activeColor : undefined }}>
-                  <Icon
-                    className="w-5 h-5"
-                  />
+                <div className="relative">
+                  <Icon className={`w-5 h-5 ${isActive ? 'text-[#004DB3]' : 'text-[#64748B]'}`} />
                   {tab.badge && (
                     <span
-                      className={`absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-mono font-black flex items-center justify-center text-white ${
-                        tab.badgeAlert
-                          ? 'bg-[#C94343] animate-pulse'
-                          : tab.badgeActive
-                          ? 'bg-[#218653]'
-                          : activeBgClass
+                      className={`absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-mono font-bold flex items-center justify-center text-white ${
+                        tab.badgeAlert ? 'bg-rose-600 animate-pulse' : tab.badgeActive ? 'bg-emerald-600' : 'bg-[#004DB3]'
                       }`}
                     >
                       {tab.badge}
@@ -356,15 +286,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             type="button"
             id="mobile-tab-mas"
             onClick={() => setIsMoreMenuOpen(prev => !prev)}
-            className={`flex flex-col items-center justify-center py-1 transition relative min-w-0 min-h-[48px] cursor-pointer ${
-              isMoreMenuOpen ? `${activeTextClass} font-black` : 'text-[#526577] hover:text-[#172B3A]'
+            className={`flex flex-col items-center justify-center py-1 transition relative min-w-0 ${
+              isMoreMenuOpen ? 'text-[#004DB3] font-bold' : 'text-[#64748B] hover:text-[#1F2937]'
             }`}
           >
             {isMoreMenuOpen && (
-              <span
-                className="absolute top-0 w-8 h-1 rounded-full"
-                style={{ backgroundColor: activeColor }}
-              />
+              <span className="absolute top-0 w-8 h-0.5 bg-[#004DB3] rounded-full" />
             )}
             <MoreHorizontal className="w-5 h-5" />
             <span className="text-[10px] tracking-tight leading-tight mt-0.5">Más</span>

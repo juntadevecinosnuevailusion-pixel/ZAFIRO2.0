@@ -56,26 +56,3 @@ export const seasonCycleRepository = new LocalStorageSeasonCycleRepository();
 export const speciesRepository = new LocalStorageSpeciesRepository();
 export const varietyRepository = new LocalStorageVarietyRepository();
 export const seasonSpeciesRepository = new LocalStorageSeasonSpeciesRepository();
-
-// GESTIÓN DE FRÍO (FASE 1)
-export {
-  productivePalletRepository,
-  LocalStorageProductivePalletRepository
-} from './implementations/LocalStorageProductivePalletRepository';
-export {
-  palletValidationRepository,
-  LocalStoragePalletValidationRepository
-} from './implementations/LocalStoragePalletValidationRepository';
-export {
-  repalletizationRepository,
-  LocalStorageRepalletizationRepository
-} from './implementations/LocalStorageRepalletizationRepository';
-export {
-  precoolRepository,
-  LocalStoragePrecoolRepository
-} from './implementations/LocalStoragePrecoolRepository';
-export {
-  palletEventRepository,
-  LocalStoragePalletEventRepository
-} from './implementations/LocalStoragePalletEventRepository';
-

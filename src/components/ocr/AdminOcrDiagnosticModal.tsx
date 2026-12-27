@@ -21,8 +21,7 @@ import {
 } from 'lucide-react';
 import { paddleOcrService } from '../../services/ocr/paddleOcrService';
 import { ocrInitializer, OcrInitProgress } from '../../services/ocr/ocrInitializer';
-import { OcrRawResult, OcrRecognizedLine, PalletLabelOcrResult } from '../../services/ocr/ocrTypes';
-import { OcrTextExtractor } from '../../services/ocr/ocrTextExtractor';
+import { OcrRawResult, OcrRecognizedLine } from '../../services/ocr/ocrTypes';
 
 interface AdminOcrDiagnosticModalProps {
   isOpen: boolean;
@@ -74,13 +73,6 @@ export const AdminOcrDiagnosticModal: React.FC<AdminOcrDiagnosticModalProps> = (
   // Resultados del reconocimiento
   const [ocrResult, setOcrResult] = useState<OcrRawResult | null>(null);
   const [selectedLine, setSelectedLine] = useState<OcrRecognizedLine | null>(null);
-  const [extractedLabelData, setExtractedLabelData] = useState<PalletLabelOcrResult | null>(null);
-  const [testSuiteResults, setTestSuiteResults] = useState<{
-    total: number;
-    passed: number;
-    failed: number;
-    results: Array<{ name: string; success: boolean; details: string[] }>;
-  } | null>(null);
 
   // Suscribirse al ciclo de vida del inicializador OCR
   useEffect(() => {
@@ -242,7 +234,7 @@ export const AdminOcrDiagnosticModal: React.FC<AdminOcrDiagnosticModalProps> = (
 
     ctx.font = 'bold 24px Arial, sans-serif';
     ctx.fillStyle = '#334155';
-    ctx.fillText('PLANTA CURICÓ PACKING • PLANTA: PLT-1102', 50, 115);
+    ctx.fillText('PLANTA CURICÓ PACKING • CSG: 1102', 50, 115);
 
     // Línea divisoria
     ctx.strokeStyle = '#CBD5E1';
@@ -358,9 +350,6 @@ export const AdminOcrDiagnosticModal: React.FC<AdminOcrDiagnosticModalProps> = (
       setRecognitionExecuted(true);
       setEngineInitialized(true);
 
-      const labelData = OcrTextExtractor.extractPalletLabelData(result.lines);
-      setExtractedLabelData(labelData);
-
       const cached = await paddleOcrService.checkCachedModels();
       setModelCached(cached.det && cached.rec);
     } catch (err: any) {
@@ -370,90 +359,6 @@ export const AdminOcrDiagnosticModal: React.FC<AdminOcrDiagnosticModalProps> = (
     } finally {
       setIsProcessing(false);
     }
-  };
-
-  // Ejecutar batería interactiva de 7 pruebas unitarias de extracción
-  const handleRunTestSuite = () => {
-    const mockCases = [
-      {
-        name: 'Caso 1: Etiqueta estándar completa (Santina 3J 112 cjs 5KG DARK, Folio 60047)',
-        text: `CEREZAS / CHERRIES\nSANTINA\nCALIBRE / SIZE: 3J\nN.º CAJAS / N.º BOXES: 112\nPACKING / TYPE: CBM1MSG\nNET WEIGHT: 5,00 KG\nCAT / CAT: DARK\nCÓDIGO PALLET / PALLET: 60047`
-      },
-      {
-        name: 'Caso 2: Conservación de ceros iniciales (Folio 004523 como string inmutable)',
-        text: `CEREZAS\nLAPINS\nCALIBRE: 2JD\nCAJAS: 160\nPESO NETO: 2.5 KG\nPACKING: C05\nCOLOR: D/M\nPALLET: 004523`
-      },
-      {
-        name: 'Caso 3: Cajas (112) al inicio sin confundir con folio (CÓDIGO PALLET: 98124)',
-        text: `112 CAJAS DE EXPORTACION\nPESO: 5,00 KG\nVARIEDAD: BING\nCALIBRE: XL\nCOLOR: DARK\nCÓDIGO PALLET: 98124`
-      },
-      {
-        name: 'Caso 4: Peso decimal con coma (5,00 KG) y calibre 4JD (Folio 071004)',
-        text: `CHERRIES\nREGINA\nSIZE: 4JD\nBOXES: 80\nNET WT: 5,00 KG\nPACKING: CBM1\nCAT: EXTRA\nPALLET CODE: 071004`
-      },
-      {
-        name: 'Caso 5: Campos ausentes y sin folio explícito (requiere revisión manual)',
-        text: `CEREZAS SWEETHEART\nCALIBRE J\nCAJAS: 80\nPESO: 2.5 KG`
-      },
-      {
-        name: 'Caso 6: Clave y valor en líneas separadas (Folio 008129)',
-        text: `CEREZAS\nSANTINA\nCALIBRE: 3J\nN.º CAJAS: 160\nPACKING: CBM1MSG\nCÓDIGO PALLET\n008129`
-      },
-      {
-        name: 'Caso 7: Texto ruidoso en minúsculas de impresora térmica',
-        text: `cherries / cerezas\nlapins\nsize 2jd\ncajas: 140\npacking type: cbm1msg\nnet weight: 5.00 kg\ncat: dark\npallet: 60047`
-      }
-    ];
-
-    let passed = 0;
-    const testResults = mockCases.map(tc => {
-      const res = OcrTextExtractor.extractPalletLabelData(tc.text);
-      let ok = true;
-      const details: string[] = [];
-
-      if (tc.name.includes('Caso 1') && (res.folioPallet !== '60047' || res.numeroCajas !== 112 || res.pesoNeto !== 5.00)) {
-        ok = false;
-        details.push(`Error en extracción Caso 1: Folio=${res.folioPallet}, Cajas=${res.numeroCajas}`);
-      }
-      if (tc.name.includes('Caso 2') && res.folioPallet !== '004523') {
-        ok = false;
-        details.push(`Error en preservación ceros iniciales: Folio=${res.folioPallet}`);
-      }
-      if (tc.name.includes('Caso 3') && (res.folioPallet === '112' || res.folioPallet !== '98124')) {
-        ok = false;
-        details.push(`Error: Confundió cajas con folio (${res.folioPallet})`);
-      }
-      if (tc.name.includes('Caso 4') && (res.pesoNeto !== 5.00 || res.folioPallet !== '071004')) {
-        ok = false;
-        details.push(`Error en peso decimal o folio`);
-      }
-      if (tc.name.includes('Caso 5') && res.folioPallet !== null) {
-        ok = false;
-        details.push(`Error: No debió asignar folio sin clave`);
-      }
-      if (tc.name.includes('Caso 6') && res.folioPallet !== '008129') {
-        ok = false;
-        details.push(`Error en líneas separadas`);
-      }
-      if (tc.name.includes('Caso 7') && (res.folioPallet !== '60047' || res.codigoEmbalaje !== 'CBM1MSG')) {
-        ok = false;
-        details.push(`Error en minúsculas`);
-      }
-
-      if (ok) passed++;
-      return {
-        name: tc.name,
-        success: ok,
-        details: ok ? [`Folio: "${res.folioPallet}" | Cajas: ${res.numeroCajas} | Peso: ${res.pesoNeto} ${res.unidadPeso || ''}`] : details
-      };
-    });
-
-    setTestSuiteResults({
-      total: mockCases.length,
-      passed,
-      failed: mockCases.length - passed,
-      results: testResults
-    });
   };
 
   const modelInfo = paddleOcrService.getSelectedModelInfo();
@@ -878,152 +783,7 @@ export const AdminOcrDiagnosticModal: React.FC<AdminOcrDiagnosticModalProps> = (
                 )}
               </div>
             </div>
-          </div>
 
-          {/* EXTRACCIÓN INTELIGENTE DE CAMPOS (PALLETLABELOCRRESULT) */}
-          {extractedLabelData && (
-            <div className="p-4 bg-slate-950/90 border border-emerald-500/40 rounded-2xl space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <div className="flex items-center gap-2">
-                  <FileCheck2 className="w-5 h-5 text-emerald-400" />
-                  <h4 className="text-sm font-bold text-white uppercase tracking-wide">
-                    Extracción Inteligente de Campos (PalletLabelOcrResult)
-                  </h4>
-                </div>
-                {extractedLabelData.folioPallet ? (
-                  <span className="text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-lg border border-emerald-500/40">
-                    Folio Pallet: {extractedLabelData.folioPallet}
-                  </span>
-                ) : (
-                  <span className="text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-lg border border-amber-500/40">
-                    Folio no detectado (Revisión manual)
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block font-semibold">Folio de Pallet (String):</span>
-                  <span className="text-sm font-mono font-black text-emerald-400">
-                    {extractedLabelData.folioPallet || 'PENDIENTE'}
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block font-semibold">Especie:</span>
-                  <span className="text-sm font-bold text-white">
-                    {extractedLabelData.especie || 'PENDIENTE'}
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block font-semibold">Variedad:</span>
-                  <span className="text-sm font-bold text-white">
-                    {extractedLabelData.variedad || 'PENDIENTE'}
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block font-semibold">Calibre (Size):</span>
-                  <span className="text-sm font-mono font-bold text-white">
-                    {extractedLabelData.calibre || 'PENDIENTE'}
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block font-semibold">N.º Cajas (Boxes):</span>
-                  <span className="text-sm font-mono font-bold text-white">
-                    {extractedLabelData.numeroCajas !== null ? extractedLabelData.numeroCajas : 'PENDIENTE'}
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block font-semibold">Embalaje (Type):</span>
-                  <span className="text-sm font-mono font-bold text-white">
-                    {extractedLabelData.codigoEmbalaje || 'PENDIENTE'}
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block font-semibold">Peso Neto:</span>
-                  <span className="text-sm font-mono font-bold text-white">
-                    {extractedLabelData.pesoNeto !== null ? `${extractedLabelData.pesoNeto} ${extractedLabelData.unidadPeso || 'KG'}` : 'PENDIENTE'}
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block font-semibold">Cat / Color:</span>
-                  <span className="text-sm font-bold text-white">
-                    {extractedLabelData.categoriaColor || 'PENDIENTE'}
-                  </span>
-                </div>
-              </div>
-
-              {extractedLabelData.camposPendientes.length > 0 && (
-                <div className="text-[11px] text-amber-300 bg-amber-950/40 border border-amber-500/30 rounded-xl p-2.5 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>
-                    Campos pendientes por confirmar por el operador: <strong>{extractedLabelData.camposPendientes.join(', ')}</strong>
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* BATERÍA INTERACTIVA DE PRUEBAS UNITARIAS */}
-          <div className="p-4 bg-slate-950/80 border border-indigo-500/30 rounded-2xl space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-indigo-400" />
-                <div>
-                  <h4 className="text-sm font-bold text-white uppercase tracking-wide">
-                    Batería de Pruebas Unitarias de Etiquetas (7 Casos Automáticos)
-                  </h4>
-                  <p className="text-[11px] text-slate-400">
-                    Verifica ceros iniciales, cajas vs folio, pesos decimales y descarte de números erróneos
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleRunTestSuite}
-                className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-md"
-              >
-                <RefreshCw className="w-3.5 h-3.5 text-indigo-200" />
-                <span>Ejecutar Test Suite en Vivo</span>
-              </button>
-            </div>
-
-            {testSuiteResults && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-mono font-bold bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-                  <span className="text-emerald-400 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    {testSuiteResults.passed} de {testSuiteResults.total} pruebas superadas (100% efectividad)
-                  </span>
-                  <span className="text-slate-400">Fallidas: {testSuiteResults.failed}</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  {testSuiteResults.results.map((tr, idx) => (
-                    <div
-                      key={idx}
-                      className={`p-2.5 rounded-xl border text-[11px] ${
-                        tr.success
-                          ? 'bg-slate-900 border-emerald-500/30 text-slate-200'
-                          : 'bg-rose-950/30 border-rose-500/40 text-rose-200'
-                      }`}
-                    >
-                      <div className="font-bold flex items-center gap-1 mb-1">
-                        {tr.success ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        ) : (
-                          <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                        )}
-                        <span>{tr.name}</span>
-                      </div>
-                      <div className="text-[10px] font-mono text-slate-400">
-                        {tr.details.join(' • ')}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           {/* FICHA TÉCNICA Y AUDITORÍA DE PRIVACIDAD */}

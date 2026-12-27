@@ -13,7 +13,7 @@ import {
   Search,
   HelpCircle
 } from 'lucide-react';
-import ExcelJS from 'exceljs';
+import * as XLSX from 'xlsx';
 import {
   RequestedPallet,
   Dispatch,
@@ -44,7 +44,7 @@ export const FolioFileImportModal: React.FC<FolioFileImportModalProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [fileName, setFileName] = useState<string | null>(null);
-  const [workbook, setWorkbook] = useState<ExcelJS.Workbook | null>(null);
+  const [workbook, setWorkbook] = useState<XLSX.WorkBook | null>(null);
   const [sheetNames, setSheetNames] = useState<string[]>([]);
   const [selectedSheet, setSelectedSheet] = useState<string>('');
   const [rawRows, setRawRows] = useState<any[]>([]);
@@ -72,64 +72,49 @@ export const FolioFileImportModal: React.FC<FolioFileImportModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setFileName(file.name);
-    try {
-      const arrayBuffer = await file.arrayBuffer();
-      const wb = new ExcelJS.Workbook();
-      await wb.xlsx.load(arrayBuffer);
-      setWorkbook(wb);
+    const reader = new FileReader();
 
-      const names: string[] = [];
-      wb.eachSheet((sheet) => {
-        names.push(sheet.name);
-      });
-      setSheetNames(names);
-      if (names.length > 0) {
-        selectAndParseSheet(wb, names[0]);
+    reader.onload = evt => {
+      try {
+        const data = new Uint8Array(evt.target?.result as ArrayBuffer);
+        const wb = XLSX.read(data, { type: 'array' });
+        setWorkbook(wb);
+        setSheetNames(wb.SheetNames);
+        if (wb.SheetNames.length > 0) {
+          selectAndParseSheet(wb, wb.SheetNames[0]);
+        }
+      } catch (err) {
+        console.error('Error leyendo archivo Excel/CSV:', err);
+        alert('Error al leer el archivo. Asegúrese de que sea un archivo Excel (.xlsx, .xls) o CSV válido.');
       }
-    } catch (err) {
-      console.error('Error leyendo archivo Excel:', err);
-      alert('Error al leer el archivo. Asegúrese de que sea un archivo Excel (.xlsx) válido.');
-    }
+    };
+
+    reader.readAsArrayBuffer(file);
   };
 
-  const selectAndParseSheet = (wb: ExcelJS.Workbook, sheetName: string) => {
+  const selectAndParseSheet = (wb: XLSX.WorkBook, sheetName: string) => {
     setSelectedSheet(sheetName);
-    const ws = wb.getWorksheet(sheetName);
+    const ws = wb.Sheets[sheetName];
     if (!ws) return;
 
-    const json: Record<string, any>[] = [];
-    let headers: string[] = [];
-
-    ws.eachRow((row, rowNumber) => {
-      const values = (row.values as any[]).slice(1);
-      if (rowNumber === 1) {
-        headers = values.map(v => String(v || '').trim());
-      } else {
-        const rowObj: Record<string, any> = {};
-        headers.forEach((h, idx) => {
-          rowObj[h || `col_${idx + 1}`] = values[idx] !== undefined ? values[idx] : '';
-        });
-        json.push(rowObj);
-      }
-    });
-
+    const json = XLSX.utils.sheet_to_json<Record<string, any>>(ws, { defval: '' });
     if (json.length === 0) {
       alert('La hoja seleccionada está vacía.');
       return;
     }
 
     setRawRows(json);
-    const detectedHeaders = Object.keys(json[0] || {});
-    setAvailableHeaders(detectedHeaders);
+    const headers = Object.keys(json[0] || {});
+    setAvailableHeaders(headers);
 
     // Auto-detect columns
     const findMatchingHeader = (patterns: string[]) => {
-      return detectedHeaders.find(h => {
+      return headers.find(h => {
         const norm = h.toLowerCase().trim();
         return patterns.some(p => norm.includes(p));
       }) || '';

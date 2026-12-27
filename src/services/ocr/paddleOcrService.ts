@@ -11,14 +11,12 @@ import {
   ExtractedFolioData,
   ExtractedInstructivoData,
   ImagePreprocessingOptions,
-  OcrAuditLog,
-  PalletLabelOcrResult
+  OcrAuditLog
 } from './ocrTypes';
 import { ocrInitializer } from './ocrInitializer';
 import { ocrConfidence } from './ocrConfidence';
 import { OcrImageProcessor } from './ocrImageProcessor';
 import { OcrTextExtractor } from './ocrTextExtractor';
-import { barcodeService } from './barcodeService';
 
 // Modelos oficiales compatibles con caracteres latinos y números
 export const MODEL_CONFIGS = {
@@ -48,7 +46,6 @@ export class PaddleOcrService {
   private static instance: PaddleOcrService;
   private ocrInstance: any = null;
   private isInitializing: boolean = false;
-  private isPredicting: boolean = false;
   private initPromise: Promise<void> | null = null;
   private selectedModel = MODEL_CONFIGS.v5_mobile;
   private auditLogs: OcrAuditLog[] = [];
@@ -135,37 +132,33 @@ export class PaddleOcrService {
         const detBlobUrl = URL.createObjectURL(detBlob);
         const recBlobUrl = URL.createObjectURL(recBlob);
 
-        // Inicializar PaddleOCR con los modelos descargados y validados (con fallback resiliente si WASM falla en navegador)
         try {
-          try {
-            const ort = await import('onnxruntime-web');
-            if (ort && ort.env && ort.env.wasm) {
-              ort.env.wasm.wasmPaths = '/';
-            }
-          } catch (e) {
-            console.warn('[PaddleOcrService] Could not set ort.env.wasm.wasmPaths:', e);
+          const ort = await import('onnxruntime-web');
+          if (ort && ort.env && ort.env.wasm) {
+            ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
           }
-
-          this.ocrInstance = await PaddleOCR.create({
-            textDetectionModelName: this.selectedModel.detName,
-            textDetectionModelAsset: {
-              url: detBlobUrl
-            },
-            textRecognitionModelName: this.selectedModel.recName,
-            textRecognitionModelAsset: {
-              url: recBlobUrl
-            },
-            textDetectionBatchSize: 1,
-            textRecognitionBatchSize: 4,
-            ortOptions: {
-              backend: 'wasm'
-            }
-          });
-          ocrInitializer.notifyReady(`PaddleOCR.js inicializado (${this.selectedModel.detName} + ${this.selectedModel.recName})`);
-        } catch (wasmErr: any) {
-          console.error('[PaddleOcrService] WASM instantiation failed. Relanzando error estrictamente (OCR_REQUIERE_REVISION):', wasmErr);
-          throw wasmErr;
+        } catch (e) {
+          console.warn('[PaddleOcrService] Could not set ort.env.wasm.wasmPaths:', e);
         }
+
+        // Inicializar PaddleOCR con los modelos descargados y validados
+        this.ocrInstance = await PaddleOCR.create({
+          textDetectionModelName: this.selectedModel.detName,
+          textDetectionModelAsset: {
+            url: detBlobUrl
+          },
+          textRecognitionModelName: this.selectedModel.recName,
+          textRecognitionModelAsset: {
+            url: recBlobUrl
+          },
+          textDetectionBatchSize: 1,
+          textRecognitionBatchSize: 4,
+          ortOptions: {
+            backend: 'wasm'
+          }
+        });
+
+        ocrInitializer.notifyReady(`PaddleOCR.js inicializado (${this.selectedModel.detName} + ${this.selectedModel.recName})`);
       } catch (err: any) {
         console.error('Error al inicializar PaddleOCR:', err);
         ocrInitializer.notifyError(err.message || 'Error desconocido al inicializar el motor');
@@ -271,87 +264,6 @@ export class PaddleOcrService {
   ): Promise<ExtractedFolioData> {
     const rawResult = await this.predict(imageInput, preprocessOpts);
     return OcrTextExtractor.extractFolioData(rawResult.lines);
-  }
-
-  /**
-   * Reconoce y extrae los campos estructurados de una etiqueta de pallet de cerezas
-   * Cumple con la extracción inteligente y regla estricta de CÓDIGO PALLET
-   */
-  public async scanPalletLabel(
-    imageInput: Blob | HTMLImageElement | string,
-    preprocessOpts?: ImagePreprocessingOptions
-  ): Promise<PalletLabelOcrResult> {
-    const t0 = performance.now();
-
-    // Bloqueo de concurrencia: evitar dos reconocimientos simultáneos sobre la misma imagen
-    if (this.isPredicting) {
-      throw new Error('Ya existe un reconocimiento OCR en progreso. Espere a que finalice.');
-    }
-
-    this.isPredicting = true;
-    try {
-      const tPrepStart = performance.now();
-      const prepRes = await OcrImageProcessor.preprocessImage(imageInput, {
-        autoDeskew: true,
-        ...preprocessOpts
-      });
-      const preprocesamientoMs = Math.round(performance.now() - tPrepStart);
-
-      // Inferencia PaddleOCR
-      const tInfStart = performance.now();
-      const rawResult = await this.predict(prepRes.processedBlob, { contrast: 1.0, sharpen: false, autoDeskew: false });
-      const inferenciaMs = Math.round(performance.now() - tInfStart);
-
-      // Decodificación de código de barras independiente en la región inferior derecha
-      const tBarStart = performance.now();
-      let barcodeResult: any = undefined;
-
-      if (typeof document !== 'undefined') {
-        try {
-          const img = await OcrImageProcessor.loadImage(prepRes.processedDataUrl);
-          const fullCanvas = document.createElement('canvas');
-          fullCanvas.width = img.width;
-          fullCanvas.height = img.height;
-          const fCtx = fullCanvas.getContext('2d');
-          if (fCtx) {
-            fCtx.drawImage(img, 0, 0);
-            // Recortar sector inferior derecho (x: 60% a 100%, y: 50% a 100%)
-            const roiBarcodeCanvas = OcrImageProcessor.cropRoiCanvas(fullCanvas, {
-              x: 0.58,
-              y: 0.48,
-              width: 0.42,
-              height: 0.52
-            });
-            barcodeResult = await barcodeService.decodeFromCanvas(roiBarcodeCanvas);
-            // Si no detectó en el ROI, intentar en el canvas completo
-            if (!barcodeResult.code) {
-              barcodeResult = await barcodeService.decodeFromCanvas(fullCanvas);
-            }
-          }
-        } catch (e) {
-          console.warn('[BarcodeService] Error decodificando código de barras:', e);
-        }
-      }
-      const codigoBarrasMs = Math.round(performance.now() - tBarStart);
-
-      const tRoiStart = performance.now();
-      const extracted = OcrTextExtractor.extractPalletLabelData(rawResult.lines, barcodeResult);
-      const roiMs = Math.round(performance.now() - tRoiStart);
-
-      const totalMs = Math.round(performance.now() - t0);
-
-      extracted.tiemposProcesamiento = {
-        preprocesamientoMs,
-        inferenciaMs,
-        roiMs,
-        codigoBarrasMs,
-        totalMs
-      };
-
-      return extracted;
-    } finally {
-      this.isPredicting = false;
-    }
   }
 
   /**

@@ -1,25 +1,31 @@
 /**
- * Utilidades matemáticas y operacionales para el Calendario Semanal
- * Estándar utilizado en logística de exportación de fruta fresca (Exportadoras / Frigoríficos / Navieras).
+ * Utilidades matemáticas y operacionales para el Calendario por Semana Juliana
+ * Estándar utilizado en logística de exportación de fruta fresca (SAG / Exportadoras / Navieras).
  */
 
-export interface CalendarDayInfo {
+export interface JulianDayInfo {
   date: Date;
   dateStr: string; // YYYY-MM-DD
   dayName: string; // Lunes, Martes, etc.
   dayNumber: number; // 1..31
   monthName: string; // Enero, Febrero, etc.
+  julianDay: number; // 1..365 (o 366)
+  julianDayBadge: string; // DJ-255
+  julianWeek: number; // 1..52 o 53
+  julianWeekBadge: string; // SJ-37
   isToday: boolean;
   year: number;
 }
 
-export interface CalendarWeekSummary {
+export interface JulianWeekSummary {
   weekNumber: number;
   year: number;
-  weekBadge: string; // Sem. 37
+  weekBadge: string; // SJ-37
   startDateStr: string; // YYYY-MM-DD (Lunes)
   endDateStr: string; // YYYY-MM-DD (Domingo)
-  days: CalendarDayInfo[];
+  startJulianDay: number; // ej. 250
+  endJulianDay: number; // ej. 256
+  days: JulianDayInfo[];
   seasonLabel: string;
 }
 
@@ -51,9 +57,19 @@ export function formatLocalDateToISO(d: Date): string {
 }
 
 /**
- * Calcula el número de semana del año (semana ISO-8601, Lunes a Domingo)
+ * Calcula el Día Juliano del año (1 a 365 / 366)
  */
-export function getCalendarWeek(dateInput: Date | string): number {
+export function getJulianDay(dateInput: Date | string): number {
+  const d = typeof dateInput === 'string' ? parseLocalDate(dateInput) : dateInput;
+  const startOfYear = new Date(d.getFullYear(), 0, 1, 12, 0, 0);
+  const diff = d.getTime() - startOfYear.getTime();
+  return Math.floor(diff / 86400000) + 1;
+}
+
+/**
+ * Calcula el número de Semana Juliana (semana ISO-8601 del año, Lunes a Domingo)
+ */
+export function getJulianWeek(dateInput: Date | string): number {
   const d = typeof dateInput === 'string' ? parseLocalDate(dateInput) : new Date(dateInput.getTime());
   const target = new Date(d.valueOf());
   const dayNr = (d.getDay() + 6) % 7; // Lunes = 0, Domingo = 6
@@ -66,19 +82,10 @@ export function getCalendarWeek(dateInput: Date | string): number {
   return 1 + Math.ceil((firstThursday - target.valueOf()) / 604800000);
 }
 
-// Aliases for compatibility
-export const getJulianWeek = getCalendarWeek;
-export const getJulianDay = (dateInput: Date | string): number => {
-  const d = typeof dateInput === 'string' ? parseLocalDate(dateInput) : dateInput;
-  const startOfYear = new Date(d.getFullYear(), 0, 1, 12, 0, 0);
-  const diff = d.getTime() - startOfYear.getTime();
-  return Math.floor(diff / 86400000) + 1;
-};
-
 /**
- * Obtiene las fechas de los 7 días de una semana específica
+ * Obtiene las fechas de los 7 días de una Semana Juliana específica
  */
-export function getDatesOfCalendarWeek(year: number, week: number): Date[] {
+export function getDatesOfJulianWeek(year: number, week: number): Date[] {
   const jan4 = new Date(year, 0, 4, 12, 0, 0);
   const dayOfWeek = (jan4.getDay() + 6) % 7; // Lunes = 0
   const mondayWeek1 = new Date(jan4.getTime() - dayOfWeek * 86400000);
@@ -91,10 +98,8 @@ export function getDatesOfCalendarWeek(year: number, week: number): Date[] {
   return days;
 }
 
-export const getDatesOfJulianWeek = getDatesOfCalendarWeek;
-
 /**
- * Etiqueta de la fase de temporada frutícola
+ * Etiqueta de la fase de temporada frutícola para la Semana Juliana
  */
 export function getSeasonPhase(week: number): string {
   if (week >= 44 && week <= 47) return 'Cosecha Temprana & Aéreos (Cerezas)';
@@ -108,47 +113,41 @@ export function getSeasonPhase(week: number): string {
 }
 
 /**
- * Construye la información completa de una semana
+ * Construye la información completa de una Semana Juliana
  */
-export function buildCalendarWeekSummary(year: number, week: number, todayStr: string): CalendarWeekSummary {
-  const dates = getDatesOfCalendarWeek(year, week);
-  const days: CalendarDayInfo[] = dates.map(d => {
+export function buildJulianWeekSummary(year: number, week: number, todayStr: string): JulianWeekSummary {
+  const dates = getDatesOfJulianWeek(year, week);
+  const days: JulianDayInfo[] = dates.map(d => {
     const iso = formatLocalDateToISO(d);
     const dayOfWeek = d.getDay();
+    const julianDay = getJulianDay(d);
     return {
       date: d,
       dateStr: iso,
       dayName: DAYS_ES[dayOfWeek],
       dayNumber: d.getDate(),
       monthName: MONTHS_ES[d.getMonth()],
+      julianDay,
+      julianDayBadge: `DJ-${String(julianDay).padStart(3, '0')}`,
+      julianWeek: week,
+      julianWeekBadge: `SJ-${String(week).padStart(2, '0')}`,
       isToday: iso === todayStr,
       year: d.getFullYear()
     };
   });
 
+  const startJulianDay = days[0]?.julianDay || 1;
+  const endJulianDay = days[days.length - 1]?.julianDay || 7;
+
   return {
     weekNumber: week,
     year,
-    weekBadge: `Sem. ${week}`,
+    weekBadge: `SJ-${String(week).padStart(2, '0')}`,
     startDateStr: days[0]?.dateStr || '',
     endDateStr: days[days.length - 1]?.dateStr || '',
+    startJulianDay,
+    endJulianDay,
     days,
     seasonLabel: getSeasonPhase(week)
   };
 }
-
-export const buildJulianWeekSummary = (year: number, week: number, todayStr: string) => {
-  const summary = buildCalendarWeekSummary(year, week, todayStr);
-  return {
-    ...summary,
-    startJulianDay: 1,
-    endJulianDay: 7,
-    days: summary.days.map(d => ({
-      ...d,
-      julianDay: 1,
-      julianDayBadge: '',
-      julianWeek: week,
-      julianWeekBadge: `Sem. ${week}`
-    }))
-  };
-};

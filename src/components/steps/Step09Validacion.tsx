@@ -50,10 +50,7 @@ export const Step09Validacion: React.FC<Step09ValidacionProps> = ({
   const chkTermografos = Boolean(dispatch.termografo1?.numero && dispatch.termografo2?.numero && dispatch.termografo1?.folioAsociado);
   const chkContenedor = Boolean(dispatch.revisionContenedor?.numeroSelloTapon);
   const chkInicio = Boolean(dispatch.inicioDespacho?.horaInicio);
-  const chkSellos = Boolean(
-    (dispatch.cierrePuertas?.selloSeguridad || dispatch.cierrePuertas?.selloSAG) &&
-    dispatch.cierrePuertas?.selloNaviera
-  );
+  const chkSellos = Boolean(dispatch.cierrePuertas?.selloSAG && dispatch.cierrePuertas?.selloNaviera);
 
   // Time coherence check: horaTermino > horaInicio
   const horaInicio = dispatch.inicioDespacho?.horaInicio || '00:00';
@@ -64,7 +61,7 @@ export const Step09Validacion: React.FC<Step09ValidacionProps> = ({
   const hasPhotos = Boolean(
     dispatch.termografo1?.fotoUrl &&
     dispatch.termografo2?.fotoUrl &&
-    (dispatch.cierrePuertas?.fotoSelloSeguridadUrl || dispatch.cierrePuertas?.fotoSelloSAGUrl)
+    dispatch.cierrePuertas?.fotoSelloSAGUrl
   );
 
   // Stowage Plan physical coherence check
@@ -336,12 +333,12 @@ export const Step09Validacion: React.FC<Step09ValidacionProps> = ({
               )}
             </div>
 
-            {/* 7. Sellos de Seguridad y Naviera */}
+            {/* 7. Sellos SAG y Naviera */}
             <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between">
               <div>
                 <span className="text-xs font-bold text-white block">7. Sellos de Seguridad</span>
                 <span className="text-[11px] text-slate-400">
-                  Seguridad: {dispatch.cierrePuertas?.selloSeguridad || dispatch.cierrePuertas?.selloSAG || 'Falta'} • Naviera: {dispatch.cierrePuertas?.selloNaviera || 'Falta'}
+                  SAG: {dispatch.cierrePuertas?.selloSAG || 'Falta'} • Naviera: {dispatch.cierrePuertas?.selloNaviera || 'Falta'}
                   {(dispatch.cierrePuertas?.guiaDespacho || dispatch.guiaSII || dispatch.guiaDespacho) && (
                     <span> • Guía: {dispatch.cierrePuertas?.guiaDespacho || dispatch.guiaSII || dispatch.guiaDespacho}</span>
                   )}
@@ -359,7 +356,7 @@ export const Step09Validacion: React.FC<Step09ValidacionProps> = ({
               <div>
                 <span className="text-xs font-bold text-white block">8. Evidencias Fotográficas Mínimas</span>
                 <span className="text-[11px] text-slate-400">
-                  Termógrafos, Sello de Seguridad, Estiba y Placa
+                  Termógrafos, Sello SAG, Estiba y Placa
                 </span>
               </div>
               {hasPhotos ? (

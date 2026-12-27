@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Radio,
   Thermometer,
@@ -6,61 +6,23 @@ import {
   CheckCircle2,
   AlertTriangle,
   Info,
-  Square,
-  ChevronDown,
-  ChevronUp
+  Square
 } from 'lucide-react';
 
-interface StowageLegendProps {
-  defaultOpen?: boolean;
-}
-
-export const StowageLegend: React.FC<StowageLegendProps> = ({ defaultOpen = false }) => {
-  const [isOpen, setIsOpen] = useState(defaultOpen);
-
+export const StowageLegend: React.FC = () => {
   return (
-    <div className="bg-white border border-[#A8B5C4] rounded-2xl shadow-xs overflow-hidden transition-all duration-200">
-      <button
-        type="button"
-        id="btn-toggle-stowage-guide"
-        onClick={() => setIsOpen(prev => !prev)}
-        className="w-full flex items-center justify-between p-3.5 hover:bg-slate-50 transition cursor-pointer select-none text-left"
-        aria-expanded={isOpen}
-      >
+    <div className="bg-white border border-[#A8B5C4] rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+      <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#004DB3] flex items-center justify-center shrink-0">
-            <Info className="w-3.5 h-3.5" />
-          </div>
-          <span className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono flex items-center gap-1.5">
-            GUÍA DE ESTIBA <span className="text-[#004DB3] text-sm">ⓘ</span>
-          </span>
-          <span className="text-[10px] text-slate-400 font-mono hidden sm:inline">
-            • Convenciones y normas de estiba reefer
-          </span>
+          <Info className="w-4 h-4 text-[#004DB3]" />
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 font-mono">
+            Guía Operacional & Convenciones del Plano de Estiba
+          </h4>
         </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono font-bold text-[#004DB3] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-            {isOpen ? 'Ocultar' : 'Ver Guía'}
-          </span>
-          {isOpen ? (
-            <ChevronUp className="w-4 h-4 text-slate-500" />
-          ) : (
-            <ChevronDown className="w-4 h-4 text-slate-500" />
-          )}
-        </div>
-      </button>
-
-      {isOpen && (
-        <div className="p-4 sm:p-5 pt-1 border-t border-slate-100 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-            <h5 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 font-mono">
-              Guía Operacional & Convenciones del Plano de Estiba
-            </h5>
-            <span className="text-[10px] text-slate-500 font-mono font-semibold">
-              Norma Reefer 40&apos; HR • T-Floor
-            </span>
-          </div>
+        <span className="text-[10px] text-slate-500 font-mono font-semibold">
+          Norma Reefer 40&apos; HR • T-Floor
+        </span>
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
         {/* 1. Orientaciones Físicas de Pallets */}
@@ -171,8 +133,5 @@ export const StowageLegend: React.FC<StowageLegendProps> = ({ defaultOpen = fals
         </div>
       </div>
     </div>
-  )}
-</div>
   );
 };
-

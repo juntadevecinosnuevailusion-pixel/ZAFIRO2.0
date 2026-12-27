@@ -61,7 +61,7 @@ export const INITIAL_EXPORTERS: Exporter[] = [
     status: 'ACTIVE',
     createdAt: '2025-08-05T08:30:00Z',
     updatedAt: '2026-01-15T12:00:00Z',
-    codigoOperativo: 'EXP-771',
+    codigoSAG: 'SAG-EXP-771',
     activo: true
   },
   {
@@ -76,7 +76,7 @@ export const INITIAL_EXPORTERS: Exporter[] = [
     status: 'ACTIVE',
     createdAt: '2025-08-10T09:15:00Z',
     updatedAt: '2026-01-18T14:30:00Z',
-    codigoOperativo: 'EXP-442',
+    codigoSAG: 'SAG-EXP-442',
     activo: true
   },
   {
@@ -91,7 +91,7 @@ export const INITIAL_EXPORTERS: Exporter[] = [
     status: 'ACTIVE',
     createdAt: '2025-09-20T10:00:00Z',
     updatedAt: '2026-02-05T15:00:00Z',
-    codigoOperativo: 'EXP-889',
+    codigoSAG: 'SAG-EXP-889',
     activo: true
   },
   {
@@ -106,7 +106,7 @@ export const INITIAL_EXPORTERS: Exporter[] = [
     status: 'ACTIVE',
     createdAt: '2026-01-10T09:00:00Z',
     updatedAt: '2026-02-01T10:00:00Z',
-    codigoOperativo: 'EXP-925',
+    codigoSAG: 'SAG-EXP-925',
     activo: true
   }
 ];
@@ -117,7 +117,7 @@ export const INITIAL_PLANTS: Plant[] = [
     exporterId: 'exp-01',
     clientId: 'cli-01',
     name: 'PLANTA CURICÓ - CENTRAL FRUTÍCOLA',
-    code: 'PLT-1102',
+    code: 'CSG-1102',
     address: 'Ruta 5 Sur Km 189',
     commune: 'Curicó',
     city: 'Curicó',
@@ -133,7 +133,7 @@ export const INITIAL_PLANTS: Plant[] = [
     exporterId: 'exp-01',
     clientId: 'cli-01',
     name: 'PLANTA ROMERAL - PACKING SUR',
-    code: 'PLT-1108',
+    code: 'CSG-1108',
     address: 'Camino Los Niches Km 2.5',
     commune: 'Romeral',
     city: 'Curicó',
@@ -149,7 +149,7 @@ export const INITIAL_PLANTS: Plant[] = [
     exporterId: 'exp-02',
     clientId: 'cli-01',
     name: 'PLANTA SAN FERNANDO - PACKING EL TAMBO',
-    code: 'PLT-2204',
+    code: 'CSG-2204',
     address: 'Camino El Tambo Lote B',
     commune: 'San Fernando',
     city: 'San Fernando',
@@ -165,7 +165,7 @@ export const INITIAL_PLANTS: Plant[] = [
     exporterId: 'exp-03',
     clientId: 'cli-02',
     name: 'PLANTA LINARES - PACKING LOS COPIHUES',
-    code: 'PLT-3309',
+    code: 'CSG-3309',
     address: 'Camino Real Km 8, Sector Los Copihues',
     commune: 'Linares',
     city: 'Linares',

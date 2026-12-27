@@ -50,7 +50,6 @@ type PhotoKey =
   | 'traseraCtn'
   | 'contenedorAbierto'
   | 'cargaTerminada'
-  | 'selloSeguridad'
   | 'selloSAG'
   | 'etiqueta'
   | 'estiba'
@@ -76,7 +75,7 @@ export const Step10Reporte: React.FC<Step10ReporteProps> = ({
   const [observacionesDraft, setObservacionesDraft] = useState<string>(
     dispatch.observaciones ||
     dispatch.observacionesTransporte ||
-    'Despacho realizado conforme a protocolo de exportación marítima China 2025-2026. Sellos de seguridad y Naviera instalados según normativa.'
+    'Despacho realizado conforme a protocolo de exportación marítima China 2025-2026. Sellos SAG y Naviera instalados según normativa.'
   );
 
   const pallets = dispatch.pallets || [];
@@ -97,7 +96,6 @@ export const Step10Reporte: React.FC<Step10ReporteProps> = ({
     traseraCtn: useRef<HTMLInputElement | null>(null),
     contenedorAbierto: useRef<HTMLInputElement | null>(null),
     cargaTerminada: useRef<HTMLInputElement | null>(null),
-    selloSeguridad: useRef<HTMLInputElement | null>(null),
     selloSAG: useRef<HTMLInputElement | null>(null),
     etiqueta: useRef<HTMLInputElement | null>(null),
     estiba: useRef<HTMLInputElement | null>(null),
@@ -231,18 +229,15 @@ export const Step10Reporte: React.FC<Step10ReporteProps> = ({
           }, 'Actualización Foto Carga Terminada', 'Foto de carga terminada adjuntada');
           break;
 
-        case 'selloSeguridad':
         case 'selloSAG':
           onUpdateDispatch({
             cierrePuertas: {
-              selloSeguridad: dispatch.cierrePuertas?.selloSeguridad || dispatch.cierrePuertas?.selloSAG || '000296',
-              selloSAG: dispatch.cierrePuertas?.selloSeguridad || dispatch.cierrePuertas?.selloSAG || '000296',
+              selloSAG: dispatch.cierrePuertas?.selloSAG || '000296',
               horaTermino: dispatch.cierrePuertas?.horaTermino || '15:34:00',
               ...dispatch.cierrePuertas,
-              fotoSelloSeguridadUrl: dataUrl,
               fotoSelloSAGUrl: dataUrl
             }
-          }, 'Actualización Foto Sello Seguridad', 'Foto de Sello de Seguridad adjuntada');
+          }, 'Actualización Foto Sello SAG', 'Foto de Sello SAG adjuntada');
           break;
 
         case 'etiqueta':
@@ -369,18 +364,15 @@ export const Step10Reporte: React.FC<Step10ReporteProps> = ({
         }, 'Eliminación Foto Carga Terminada', 'Foto eliminada');
         break;
 
-      case 'selloSeguridad':
       case 'selloSAG':
         onUpdateDispatch({
           cierrePuertas: {
-            selloSeguridad: dispatch.cierrePuertas?.selloSeguridad || dispatch.cierrePuertas?.selloSAG || '000296',
-            selloSAG: dispatch.cierrePuertas?.selloSeguridad || dispatch.cierrePuertas?.selloSAG || '000296',
+            selloSAG: dispatch.cierrePuertas?.selloSAG || '000296',
             horaTermino: dispatch.cierrePuertas?.horaTermino || '15:34:00',
             ...dispatch.cierrePuertas,
-            fotoSelloSeguridadUrl: '',
             fotoSelloSAGUrl: ''
           }
-        }, 'Eliminación Foto Sello Seguridad', 'Foto eliminada');
+        }, 'Eliminación Foto Sello SAG', 'Foto eliminada');
         break;
 
       case 'etiqueta':
@@ -465,15 +457,15 @@ export const Step10Reporte: React.FC<Step10ReporteProps> = ({
       photoUrl: dispatch.cierrePuertas?.fotoCargaTerminadaUrl
     },
     {
-      key: 'selloSeguridad',
-      title: 'Foto Sello Seguridad',
-      identifier: `Sello N° ${dispatch.cierrePuertas?.selloSeguridad || dispatch.cierrePuertas?.selloSAG || '000296'}`,
-      photoUrl: dispatch.cierrePuertas?.fotoSelloSeguridadUrl || dispatch.cierrePuertas?.fotoSelloSAGUrl
+      key: 'selloSAG',
+      title: 'Foto Sello SAG',
+      identifier: `Sello N° ${dispatch.cierrePuertas?.selloSAG || '000296'}`,
+      photoUrl: dispatch.cierrePuertas?.fotoSelloSAGUrl
     },
     {
       key: 'etiqueta',
-      title: 'Foto Tarja / Etiqueta',
-      identifier: 'Rotulación Oficial / Barcode',
+      title: 'Foto Etiqueta',
+      identifier: 'Rotulación Oficial SAG / Barcode',
       photoUrl: dispatch.fotoEtiquetaUrl
     },
     {
@@ -578,7 +570,7 @@ export const Step10Reporte: React.FC<Step10ReporteProps> = ({
             </h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Documento técnico estructurado conforme a parámetros de frío, calidad y protocolo marítimo internacional.
+            Documento técnico estructurado conforme a normativa de exportación SAG y protocolo marítimo internacional.
           </p>
         </div>
 
@@ -706,7 +698,7 @@ export const Step10Reporte: React.FC<Step10ReporteProps> = ({
               </span>
             </div>
             <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 col-span-2 sm:col-span-1">
-              <span className="text-slate-500 text-[10px] uppercase font-bold block">Estado de Despacho</span>
+              <span className="text-slate-500 text-[10px] uppercase font-bold block">Estado SAG / Despacho</span>
               <span className="inline-flex items-center gap-1 font-bold text-[#3d6600] text-xs">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#6DB300]" />
                 <span>{dispatch.status || 'En proceso'}</span>
@@ -793,9 +785,9 @@ export const Step10Reporte: React.FC<Step10ReporteProps> = ({
               </div>
 
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold block">Sello de Seguridad</span>
+                <span className="text-slate-500 text-[10px] uppercase font-bold block">Sello SAG</span>
                 <span className="font-mono font-black text-[#3d6600] text-sm">
-                  {dispatch.cierrePuertas?.selloSeguridad || dispatch.cierrePuertas?.selloSAG || '000296'}
+                  {dispatch.cierrePuertas?.selloSAG || '000296'}
                 </span>
               </div>
               <div>
@@ -886,7 +878,7 @@ export const Step10Reporte: React.FC<Step10ReporteProps> = ({
               </h3>
             </div>
             <span className="text-[10px] font-mono font-bold text-[#3d6600]">
-              Protocolo Operacional Conforme
+              Protocolo SAG Conforme
             </span>
           </div>
 
@@ -1352,7 +1344,7 @@ export const Step10Reporte: React.FC<Step10ReporteProps> = ({
             • Foto Trasera de CTN
             • Foto Contenedor Abierto
             • Foto Carga Terminada
-            • Foto Sello de Seguridad
+            • Foto Sello SAG
             • Foto Etiqueta
             • Foto Estiba
             • Foto termógrafo 1
@@ -1526,12 +1518,10 @@ export const Step10Reporte: React.FC<Step10ReporteProps> = ({
 
           <div>
             <div className="h-12 border-b border-slate-400 mx-auto w-44 mb-1 flex items-end justify-center">
-              <span className="font-mono text-[9px] text-slate-400 italic">[Sello Verificado]</span>
+              <span className="font-mono text-[9px] text-slate-400 italic">[Sello SAG Conforme]</span>
             </div>
-            <p className="font-bold text-slate-900">Despachador / Control Calidad</p>
-            <p className="text-slate-500 text-[10px]">
-              {dispatch.cierrePuertas?.selloSeguridad || dispatch.cierrePuertas?.selloSAG ? `Sello N° ${dispatch.cierrePuertas?.selloSeguridad || dispatch.cierrePuertas?.selloSAG}` : 'Sello N° 000296'}
-            </p>
+            <p className="font-bold text-slate-900">Inspector SAG / Control Calidad</p>
+            <p className="text-slate-500 text-[10px]">{dispatch.cierrePuertas?.selloSAG ? `Sello SAG N° ${dispatch.cierrePuertas.selloSAG}` : 'Sello SAG N° 000296'}</p>
           </div>
         </div>
       </div>

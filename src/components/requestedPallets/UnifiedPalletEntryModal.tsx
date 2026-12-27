@@ -15,7 +15,7 @@ import {
   Sparkles,
   Info
 } from 'lucide-react';
-import ExcelJS from 'exceljs';
+import * as XLSX from 'xlsx';
 import { RequestedPallet, Dispatch } from '../../types';
 import { folioValidationService } from '../../services/folioValidationService';
 import { ocrScanFolio } from '../../services/api';
@@ -71,76 +71,60 @@ export const UnifiedPalletEntryModal: React.FC<UnifiedPalletEntryModalProps> = (
   if (!isOpen) return null;
 
   // Handler for Excel file change
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
     setExcelError(null);
 
-    try {
-      const arrayBuffer = await file.arrayBuffer();
-      const wb = new ExcelJS.Workbook();
-      await wb.xlsx.load(arrayBuffer);
-      const ws = wb.worksheets[0];
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const bstr = evt.target?.result;
+        const wb = XLSX.read(bstr, { type: 'binary' });
+        const sheetName = wb.SheetNames[0];
+        const ws = wb.Sheets[sheetName];
+        const data: any[] = XLSX.utils.sheet_to_json(ws, { defval: '' });
 
-      if (!ws) {
-        setExcelError('El archivo no contiene hojas de cálculo.');
-        return;
-      }
-
-      const data: Record<string, any>[] = [];
-      let headers: string[] = [];
-
-      ws.eachRow((row, rowNumber) => {
-        const values = (row.values as any[]).slice(1);
-        if (rowNumber === 1) {
-          headers = values.map(v => String(v || '').trim());
-        } else {
-          const rowObj: Record<string, any> = {};
-          headers.forEach((h, idx) => {
-            rowObj[h || `col_${idx + 1}`] = values[idx] !== undefined ? values[idx] : '';
-          });
-          data.push(rowObj);
+        if (!data || data.length === 0) {
+          setExcelError('El archivo no contiene filas o está vacío.');
+          return;
         }
-      });
 
-      if (!data || data.length === 0) {
-        setExcelError('El archivo no contiene filas o está vacío.');
-        return;
+        // Auto-detect columns
+        const firstRow = data[0];
+        const keys = Object.keys(firstRow);
+        const folioKey = keys.find(k => /folio|pallet|código|codigo/i.test(k)) || keys[0];
+        const varietyKey = keys.find(k => /variedad|variety/i.test(k));
+        const caliberKey = keys.find(k => /calibre|cal/i.test(k));
+        const boxesKey = keys.find(k => /caja|boxes|cant/i.test(k));
+
+        const parsed: Array<Partial<RequestedPallet>> = data
+          .map((row, idx) => {
+            const rawFolio = String(row[folioKey] || '').trim();
+            if (!rawFolio) return null;
+            const normFolio = folioValidationService.normalizeFolio(rawFolio);
+            return {
+              folio: normFolio,
+              speciesName: defaultSpecies,
+              varietyName: varietyKey ? String(row[varietyKey]).trim() : defaultVariety,
+              caliber: caliberKey ? String(row[caliberKey]).trim() : defaultCaliber,
+              boxes: boxesKey && Number(row[boxesKey]) > 0 ? Number(row[boxesKey]) : defaultBoxes,
+              origin: 'EXCEL'
+            };
+          })
+          .filter(Boolean) as Array<Partial<RequestedPallet>>;
+
+        if (parsed.length === 0) {
+          setExcelError('No se encontraron folios válidos en el archivo.');
+        } else {
+          setExcelRows(parsed);
+        }
+      } catch (err: any) {
+        setExcelError('Error al leer el archivo Excel: ' + (err.message || 'Formato no soportado'));
       }
-
-      // Auto-detect columns
-      const firstRow = data[0];
-      const keys = Object.keys(firstRow);
-      const folioKey = keys.find(k => /folio|pallet|código|codigo/i.test(k)) || keys[0];
-      const varietyKey = keys.find(k => /variedad|variety/i.test(k));
-      const caliberKey = keys.find(k => /calibre|cal/i.test(k));
-      const boxesKey = keys.find(k => /caja|boxes|cant/i.test(k));
-
-      const parsed: Array<Partial<RequestedPallet>> = data
-        .map((row) => {
-          const rawFolio = String(row[folioKey] || '').trim();
-          if (!rawFolio) return null;
-          const normFolio = folioValidationService.normalizeFolio(rawFolio);
-          return {
-            folio: normFolio,
-            speciesName: defaultSpecies,
-            varietyName: varietyKey ? String(row[varietyKey]).trim() : defaultVariety,
-            caliber: caliberKey ? String(row[caliberKey]).trim() : defaultCaliber,
-            boxes: boxesKey && Number(row[boxesKey]) > 0 ? Number(row[boxesKey]) : defaultBoxes,
-            origin: 'EXCEL'
-          };
-        })
-        .filter(Boolean) as Array<Partial<RequestedPallet>>;
-
-      if (parsed.length === 0) {
-        setExcelError('No se encontraron folios válidos en el archivo.');
-      } else {
-        setExcelRows(parsed);
-      }
-    } catch (err: any) {
-      setExcelError('Error al leer el archivo Excel: ' + (err.message || 'Formato no soportado'));
-    }
+    };
+    reader.readAsBinaryString(file);
   };
 
   // Submit parsed items

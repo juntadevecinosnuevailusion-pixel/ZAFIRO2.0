@@ -177,7 +177,7 @@ export const DispatchDetailView: React.FC<DispatchDetailViewProps> = ({
                   <div>
                     <span className="text-[10px] font-mono text-slate-500 block">Termógrafo Sensitech (Punta)</span>
                     <strong className="text-slate-900 font-mono">
-                      {dispatch.termografo1?.numero || plan?.thermographs?.find(t => t.type === 'SENSITECH')?.code || 'NO REGISTRADO'}
+                      {dispatch.termografo1?.numero || plan.thermographs.find(t => t.type === 'SENSITECH')?.code || 'NO REGISTRADO'}
                     </strong>
                   </div>
                 </div>
@@ -192,7 +192,7 @@ export const DispatchDetailView: React.FC<DispatchDetailViewProps> = ({
                   <div>
                     <span className="text-[10px] font-mono text-slate-500 block">Termógrafo Convencional (Espejo)</span>
                     <strong className="text-slate-900 font-mono">
-                      {dispatch.termografo2?.numero || plan?.thermographs?.find(t => t.type === 'CONVENCIONAL')?.code || 'NO REGISTRADO'}
+                      {dispatch.termografo2?.numero || plan.thermographs.find(t => t.type === 'CONVENCIONAL')?.code || 'NO REGISTRADO'}
                     </strong>
                   </div>
                 </div>

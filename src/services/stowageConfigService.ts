@@ -805,7 +805,7 @@ export class StowageConfigService {
     allPositions: StowagePosition[],
     gap: number = 0
   ): { updatedPos: StowagePosition; targetCode: string; edge: string } | null {
-    let bestResult: { updatedPos: StowagePosition; targetCode: string; edge: string; distance: number } | null = null as any;
+    let bestResult: { updatedPos: StowagePosition; targetCode: string; edge: string; distance: number } | null = null;
 
     allPositions.forEach(other => {
       if (other.positionCode === selectedPos.positionCode) return;
@@ -840,8 +840,7 @@ export class StowageConfigService {
       });
     });
 
-    const res: { updatedPos: StowagePosition; targetCode: string; edge: string; distance: number } | null = bestResult;
-    return res ? { updatedPos: res.updatedPos, targetCode: res.targetCode, edge: res.edge } : null;
+    return bestResult ? { updatedPos: bestResult.updatedPos, targetCode: bestResult.targetCode, edge: bestResult.edge } : null;
   }
 
   /**

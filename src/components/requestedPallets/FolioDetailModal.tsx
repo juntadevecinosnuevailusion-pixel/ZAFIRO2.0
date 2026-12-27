@@ -337,7 +337,7 @@ export const FolioDetailModal: React.FC<FolioDetailModalProps> = ({
                   <div className="text-xs text-slate-600">
                     {traceability.despachado.despachado ? (
                       <p className="font-mono text-[11px]">
-                        Despachado en {traceability.despacho.despachoCorrelativo} | Fecha: {traceability.despachado.fecha} | Sello Seguridad: {(traceability.despachado as any).selloSeguridad || traceability.despachado.selloSAG || 'N/A'}
+                        Despachado en {traceability.despacho.despachoCorrelativo} | Fecha: {traceability.despachado.fecha} | Sello SAG: {traceability.despachado.selloSAG || 'N/A'}
                       </p>
                     ) : (
                       <p className="text-[11px] text-slate-500">

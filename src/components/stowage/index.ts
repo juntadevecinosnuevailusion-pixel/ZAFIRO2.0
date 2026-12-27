@@ -7,6 +7,3 @@ export * from './StowageLegend';
 export * from './StowageEditor';
 export * from './StowagePalletDetail';
 export * from './ContainerTypeManager';
-export * from './InstallationRecordModal';
-export * from './ContainerPreparationSummaryBar';
-export * from './ContainerPreparationModal';

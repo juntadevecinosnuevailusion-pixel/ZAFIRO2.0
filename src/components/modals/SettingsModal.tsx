@@ -305,14 +305,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <td className="px-3 py-2 text-slate-700">
                             <span className="font-semibold text-slate-900">{c.empresa}</span> <span className="text-slate-500 font-normal">({c.cargo})</span>
                           </td>
-                          <td className="px-3 py-2 font-mono text-[#1765D1] font-bold">
+                          <td className="px-3 py-2 font-mono text-[#004DB3] font-bold">
                             {phone}
                           </td>
                           <td className="px-3 py-2 text-right">
                             <button
                               type="button"
                               onClick={() => handleDeleteContact(c.id)}
-                              className="p-1 text-slate-400 hover:text-[#C94343] transition cursor-pointer"
+                              className="p-1 text-slate-400 hover:text-[#C80D26] transition cursor-pointer"
                               title="Eliminar contacto"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -329,7 +329,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3 border-t border-[#CBD5E1] bg-slate-50 flex justify-end">
+        <div className="px-6 py-3 border-t border-[#A8B5C4] bg-slate-50 flex justify-end">
           <button
             onClick={onClose}
             className="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl transition cursor-pointer"

@@ -1,616 +1,599 @@
 @import "tailwindcss";
 
 /* =========================================================
-   PALETA OFICIAL ZAFIRO ERP INDUSTRIAL & MÓVIL
-   - Azul profundo (#102B46): Identidad de marca, estructura desktop, acentos oscuros.
-   - Azul eléctrico (#1765D1): Acciones operacionales principales, botones primarios.
-   - Turquesa (#16B8B0): Módulo de Gestión de Frío, tecnología de control térmico.
-   - Cian (#19A9D5): Indicadores térmicos, métricas y pulso activo.
-   - Violeta (#7255D9): Diagnóstico, auditoría, trazabilidad y lotes especiales.
-   - Verde (#218653): Éxito, conforme, validación aprobada, disponibilidad operacional.
-   - Naranjo (#D88722): Advertencia, condicional, pendiente, observado.
-   - Rojo (#C94343): Peligro, rechazado, objetado, bloqueo, eliminar.
-   - Fondo general (#F2F5F9): Lienzo ERP limpio y luminoso.
-   - Superficies (#FFFFFF): Tarjetas, modales, tablas y paneles.
-   - Texto principal (#172B3A): Tipografía oscura de alto contraste.
-   - Texto secundario (#526577): Tipografía secundaria legible.
+   PALETA OFICIAL DE MARCA - ZAFIRO LOGÍSTIC & CARGO
+   - Azul Zafiro (#004DB3): Color primario de la marca. Barra de navegación superior,
+     botones principales de acción (CTA), títulos destacados y enlaces de alta prioridad.
+   - Cian / Azul Neón (#00A6FF): Color secundario / Accent. Badges de estado activo,
+     indicadores de progreso, efectos hover y resaltado de datos clave.
+   - Verde Hoja (#6DB300): Color de éxito y validación. Estados "Cerrado" / "Validados",
+     notificaciones de confirmación e indicadores de métricas positivas.
+   - Rojo Cereza (#C80D26): Color de alerta y destacados. Badges de "Errores y Alertas",
+     notificaciones críticas y botones de eliminación.
+   - Plata / Metálico (#A8B5C4): Color neutro de soporte. Bordes de tarjetas, líneas
+     divisorias, iconos secundarios y estados deshabilitados.
    ========================================================= */
 
 :root {
-  --zafiro-profundo: #102B46;
-  --zafiro-azul-electrico: #1765D1;
-  --zafiro-azul-hover: #124EA6;
-  --zafiro-turquesa: #16B8B0;
-  --zafiro-turquesa-hover: #11958E;
-  --zafiro-cian: #19A9D5;
-  --zafiro-violeta: #7255D9;
-  --zafiro-verde: #218653;
-  --zafiro-verde-hover: #1A6C42;
-  --zafiro-naranjo: #D88722;
-  --zafiro-naranjo-hover: #AF6C19;
-  --zafiro-rojo: #C94343;
-  --zafiro-rojo-hover: #A33333;
-  --zafiro-bg: #F3F6FA;
-  --zafiro-surface: #FFFFFF;
-  --zafiro-text: #172B3A;
-  --zafiro-muted: #526577;
-  --zafiro-border: #DCE4ED;
-  --zafiro-border-dark: #CBD5E1;
+  --color-zafiro: #004DB3;
+  --color-zafiro-hover: #003d8f;
+  --color-cian: #00A6FF;
+  --color-cian-hover: #0090e0;
+  --color-verde-hoja: #6DB300;
+  --color-verde-hoja-hover: #5ea000;
+  --color-rojo-cereza: #C80D26;
+  --color-rojo-cereza-hover: #ab0b20;
+  --color-plata: #A8B5C4;
+
+  --bg-page: #F5F7FA;
+  --bg-card: #ffffff;
+  --bg-input: #ffffff;
+  --border-subtle: #E2E8F0;
+  --border-focus: #004DB3;
+  --text-primary: #1F2937;
+  --text-secondary: #64748B;
+  --text-muted: #64748B;
   color-scheme: light;
 }
 
 body {
-  background-color: #F3F6FA !important;
-  color: #172B3A !important;
+  background-color: #F5F7FA !important;
+  color: #1F2937 !important;
   font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   overflow-x: hidden;
-  -webkit-tap-highlight-color: transparent;
 }
 
-/* =========================================================
-   SISTEMA DE BOTONES ESTANDARIZADOS (ALTO CONTRASTE GARANTIZADO)
-   ========================================================= */
-
-/* Botón Principal (Azul Eléctrico Tecnológico) */
-.btn-primary,
-button.btn-primary,
-a.btn-primary {
-  background-color: #1765D1 !important;
-  color: #FFFFFF !important;
-  border: 1px solid #124EA6 !important;
-  font-weight: 600 !important;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border-radius: 0.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  transition: all 0.15s ease-in-out;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(23, 101, 209, 0.15);
+/* Utilidades directas de Marca Zafiro */
+.bg-zafiro {
+  background-color: #004DB3 !important;
+  color: #ffffff !important;
 }
-.btn-primary:hover,
-button.btn-primary:hover {
-  background-color: #124EA6 !important;
-  border-color: #0E3D82 !important;
-  color: #FFFFFF !important;
+.text-zafiro {
+  color: #004DB3 !important;
 }
-.btn-primary:active,
-button.btn-primary:active {
-  transform: scale(0.98);
-}
-.btn-primary:focus-visible,
-button.btn-primary:focus-visible {
-  outline: 2px solid #1765D1;
-  outline-offset: 2px;
-}
-.btn-primary * {
-  color: #FFFFFF !important;
+.border-zafiro {
+  border-color: #004DB3 !important;
 }
 
-/* Botón Gestión de Frío (Turquesa Tecnológico) */
-.btn-frio,
-button.btn-frio,
-a.btn-frio {
-  background-color: #16B8B0 !important;
-  color: #FFFFFF !important;
-  border: 1px solid #11958E !important;
-  font-weight: 600 !important;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border-radius: 0.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  transition: all 0.15s ease-in-out;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(22, 184, 176, 0.2);
+.bg-cian {
+  background-color: #00A6FF !important;
+  color: #ffffff !important;
 }
-.btn-frio:hover,
-button.btn-frio:hover {
-  background-color: #11958E !important;
-  border-color: #0D7570 !important;
-  color: #FFFFFF !important;
+.text-cian {
+  color: #00A6FF !important;
 }
-.btn-frio:active,
-button.btn-frio:active {
-  transform: scale(0.98);
-}
-.btn-frio:focus-visible,
-button.btn-frio:focus-visible {
-  outline: 2px solid #16B8B0;
-  outline-offset: 2px;
-}
-.btn-frio * {
-  color: #FFFFFF !important;
+.border-cian {
+  border-color: #00A6FF !important;
 }
 
-/* Botón Secundario (Gris Claro Neutro con Texto Oscuro de Alto Contraste) */
-.btn-secondary,
-button.btn-secondary,
-a.btn-secondary {
-  background-color: #FFFFFF !important;
-  color: #172B3A !important;
-  border: 1px solid #CBD5E1 !important;
-  font-weight: 600 !important;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border-radius: 0.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  transition: all 0.15s ease-in-out;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+.bg-verde-hoja {
+  background-color: #6DB300 !important;
+  color: #ffffff !important;
 }
-.btn-secondary:hover,
-button.btn-secondary:hover {
-  background-color: #F2F5F9 !important;
-  border-color: #94A3B8 !important;
-  color: #102B46 !important;
+.text-verde-hoja {
+  color: #6DB300 !important;
 }
-.btn-secondary:active,
-button.btn-secondary:active {
-  transform: scale(0.98);
-}
-.btn-secondary:focus-visible,
-button.btn-secondary:focus-visible {
-  outline: 2px solid #1765D1;
-  outline-offset: 2px;
-}
-.btn-secondary * {
-  color: #172B3A !important;
+.border-verde-hoja {
+  border-color: #6DB300 !important;
 }
 
-/* Botón de Peligro / Rechazo / Eliminar (Rojo Industrial) */
-.btn-danger,
-button.btn-danger,
-a.btn-danger {
-  background-color: #C94343 !important;
-  color: #FFFFFF !important;
-  border: 1px solid #A33333 !important;
-  font-weight: 600 !important;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border-radius: 0.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  transition: all 0.15s ease-in-out;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(201, 67, 67, 0.18);
+.bg-rojo-cereza {
+  background-color: #C80D26 !important;
+  color: #ffffff !important;
 }
-.btn-danger:hover,
-button.btn-danger:hover {
-  background-color: #A33333 !important;
-  border-color: #822727 !important;
-  color: #FFFFFF !important;
+.text-rojo-cereza {
+  color: #C80D26 !important;
 }
-.btn-danger:active,
-button.btn-danger:active {
-  transform: scale(0.98);
-}
-.btn-danger * {
-  color: #FFFFFF !important;
+.border-rojo-cereza {
+  border-color: #C80D26 !important;
 }
 
-/* Botón de Éxito / Aprobado / Conforme (Verde Industrial) */
-.btn-success,
-button.btn-success,
-a.btn-success {
-  background-color: #218653 !important;
-  color: #FFFFFF !important;
-  border: 1px solid #1A6C42 !important;
-  font-weight: 600 !important;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border-radius: 0.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  transition: all 0.15s ease-in-out;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(33, 134, 83, 0.18);
+.bg-plata {
+  background-color: #A8B5C4 !important;
 }
-.btn-success:hover,
-button.btn-success:hover {
-  background-color: #1A6C42 !important;
-  border-color: #135232 !important;
-  color: #FFFFFF !important;
+.text-plata {
+  color: #475569 !important;
 }
-.btn-success:active,
-button.btn-success:active {
-  transform: scale(0.98);
-}
-.btn-success * {
-  color: #FFFFFF !important;
+.border-plata {
+  border-color: #A8B5C4 !important;
 }
 
-/* Botón de Advertencia / Condicional (Naranjo Industrial) */
-.btn-warning,
-button.btn-warning,
-a.btn-warning {
-  background-color: #D88722 !important;
-  color: #FFFFFF !important;
-  border: 1px solid #AF6C19 !important;
-  font-weight: 600 !important;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border-radius: 0.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  transition: all 0.15s ease-in-out;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(216, 135, 34, 0.18);
-}
-.btn-warning:hover,
-button.btn-warning:hover {
-  background-color: #AF6C19 !important;
-  border-color: #8C5311 !important;
-  color: #FFFFFF !important;
-}
-.btn-warning * {
-  color: #FFFFFF !important;
-}
-
-/* Botón Violeta (Auditoría / Diagnóstico / Inteligencia) */
-.btn-violeta,
-button.btn-violeta,
-a.btn-violeta {
-  background-color: #7255D9 !important;
-  color: #FFFFFF !important;
-  border: 1px solid #593BB8 !important;
-  font-weight: 600 !important;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border-radius: 0.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  transition: all 0.15s ease-in-out;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(114, 85, 217, 0.18);
-}
-.btn-violeta:hover,
-button.btn-violeta:hover {
-  background-color: #593BB8 !important;
-  border-color: #442B91 !important;
-  color: #FFFFFF !important;
-}
-.btn-violeta * {
-  color: #FFFFFF !important;
-}
-
-/* Botón Cian (Indicadores Térmicos / Métricas) */
-.btn-cian,
-button.btn-cian,
-a.btn-cian {
-  background-color: #19A9D5 !important;
-  color: #FFFFFF !important;
-  border: 1px solid #148AB0 !important;
-  font-weight: 600 !important;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border-radius: 0.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  transition: all 0.15s ease-in-out;
-  cursor: pointer;
-}
-.btn-cian:hover,
-button.btn-cian:hover {
-  background-color: #148AB0 !important;
-  color: #FFFFFF !important;
-}
-.btn-cian * {
-  color: #FFFFFF !important;
-}
-.btn-warning * {
-  color: #FFFFFF !important;
-}
-
-/* Estado Deshabilitado Global de Botones */
-button:disabled,
-.btn-disabled,
-button[disabled] {
-  opacity: 0.45 !important;
-  cursor: not-allowed !important;
-  pointer-events: none !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-/* =========================================================
-   PROTECCIÓN DE CONTRASTE EN BOTONES TAILWIND HEREDADOS
-   Garantiza que botones con fondos oscuros mantengan texto blanco legible
-   ========================================================= */
-
-button.bg-slate-900,
-button.bg-slate-800,
-button.bg-blue-600,
-button.bg-blue-700,
-button.bg-emerald-600,
-button.bg-emerald-700,
-button.bg-rose-600,
-button.bg-rose-700,
-button.bg-amber-600,
-button.bg-cyan-600,
-button.bg-cyan-700,
-button.bg-\[\#102B46\],
-button.bg-\[\#1765D1\],
-button.bg-\[\#16B8B0\],
-button.bg-\[\#218653\],
-button.bg-\[\#C94343\],
-button.bg-\[\#D88722\],
-button.bg-\[\#7255D9\],
-button.bg-\[\#19A9D5\],
-button.bg-\[\#1765A0\],
-button.bg-\[\#087F70\],
-button.bg-\[\#23834D\],
-button.bg-\[\#B43C3C\],
-button.bg-\[\#A96608\],
-button.bg-\[\#004DB3\] {
-  color: #FFFFFF !important;
-}
-
-button.bg-slate-900 *,
-button.bg-slate-800 *,
-button.bg-blue-600 *,
-button.bg-blue-700 *,
-button.bg-emerald-600 *,
-button.bg-emerald-700 *,
-button.bg-rose-600 *,
-button.bg-rose-700 *,
-button.bg-amber-600 *,
-button.bg-cyan-600 *,
-button.bg-cyan-700 *,
-button.bg-\[\#102B46\] *,
-button.bg-\[\#1765D1\] *,
-button.bg-\[\#16B8B0\] *,
-button.bg-\[\#218653\] *,
-button.bg-\[\#C94343\] *,
-button.bg-\[\#D88722\] *,
-button.bg-\[\#7255D9\] *,
-button.bg-\[\#19A9D5\] *,
-button.bg-\[\#1765A0\] *,
-button.bg-\[\#087F70\] *,
-button.bg-\[\#23834D\] *,
-button.bg-\[\#B43C3C\] *,
-button.bg-\[\#A96608\] *,
-button.bg-\[\#004DB3\] * {
-  color: #FFFFFF !important;
-}
-
-/* =========================================================
-   SUPERFICIES ERP, TARJETAS Y CONTENEDORES
-   ========================================================= */
-
-.erp-card {
-  background-color: #FFFFFF !important;
-  border: 1px solid #E2E8F0 !important;
-  border-radius: 1rem !important;
-  box-shadow: 0 1px 3px rgba(16, 43, 70, 0.05) !important;
-}
-
-.erp-header-banner {
-  background-color: #102B46 !important;
-  color: #FFFFFF !important;
-  border: 1px solid #1B3B5C !important;
-  border-radius: 1rem !important;
-}
-.erp-header-banner h1,
-.erp-header-banner h2,
-.erp-header-banner h3,
-.erp-header-banner p {
-  color: #FFFFFF !important;
-}
-
-/* =========================================================
-   FORMULARIOS, INPUTS Y SELECTS DE ALTO CONTRASTE
-   ========================================================= */
-
-input,
-select,
-textarea {
-  background-color: #FFFFFF !important;
-  border: 1.5px solid #CBD5E1 !important;
-  color: #172B3A !important;
-  font-weight: 500 !important;
-  border-radius: 0.625rem !important;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: #1765A0 !important;
-  box-shadow: 0 0 0 3px rgba(23, 101, 160, 0.18) !important;
-  outline: none !important;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #8C9CAE !important;
-  font-weight: 400 !important;
-}
-
-select option {
-  background-color: #FFFFFF !important;
-  color: #172B3A !important;
-}
-
-/* En teléfonos, garantizar altura mínima táctil de 44px */
-@media (max-width: 640px) {
-  input,
-  select,
-  textarea,
-  button {
-    min-height: 44px;
-  }
-}
-
-/* =========================================================
-   TABLAS PROFESIONALES DE ERP INDUSTRIAL
-   ========================================================= */
-
-table th {
-  background-color: #F8FAFC !important;
-  color: #526577 !important;
-  font-weight: 700 !important;
-  font-size: 0.72rem !important;
-  letter-spacing: 0.04em !important;
-  text-transform: uppercase !important;
-  border-bottom: 1.5px solid #E2E8F0 !important;
-  padding: 0.625rem 0.875rem !important;
-}
-
-table td {
-  color: #172B3A !important;
-  border-bottom: 1px solid #EDF2F7 !important;
-  padding: 0.625rem 0.875rem !important;
-  font-size: 0.8125rem !important;
-}
-
-table tr:hover td {
-  background-color: #F8FAFC !important;
-}
-
-/* Números tabulares alineados */
-.tabular-nums,
-[data-tabular-nums="true"],
-.font-mono {
-  font-variant-numeric: tabular-nums;
-}
-
-/* =========================================================
-   INSIGNIAS DE ESTADO (TEXTO + ICONO + ALTO CONTRASTE)
-   ========================================================= */
-
-.badge-approved {
-  background-color: #EAF5EE !important;
-  color: #23834D !important;
-  border: 1px solid #A2D8B6 !important;
-  font-weight: 700 !important;
-  border-radius: 0.375rem !important;
-  padding: 0.2rem 0.5rem !important;
-  font-size: 0.7rem !important;
-}
-
-.badge-pending {
-  background-color: #FEF6EB !important;
-  color: #A96608 !important;
-  border: 1px solid #F5CCA0 !important;
-  font-weight: 700 !important;
-  border-radius: 0.375rem !important;
-  padding: 0.2rem 0.5rem !important;
-  font-size: 0.7rem !important;
-}
-
-.badge-rejected {
-  background-color: #FDF2F2 !important;
-  color: #B43C3C !important;
-  border: 1px solid #F5B8B8 !important;
-  font-weight: 700 !important;
-  border-radius: 0.375rem !important;
-  padding: 0.2rem 0.5rem !important;
-  font-size: 0.7rem !important;
-}
-
-.badge-cold {
-  background-color: #E6F5F3 !important;
-  color: #087F70 !important;
-  border: 1px solid #99DCD3 !important;
-  font-weight: 700 !important;
-  border-radius: 0.375rem !important;
-  padding: 0.2rem 0.5rem !important;
-  font-size: 0.7rem !important;
-}
-
-.badge-dispatch {
-  background-color: #EDF4F9 !important;
-  color: #1765A0 !important;
-  border: 1px solid #A3CEEC !important;
-  font-weight: 700 !important;
-  border-radius: 0.375rem !important;
-  padding: 0.2rem 0.5rem !important;
-  font-size: 0.7rem !important;
-}
-
-/* =========================================================
-   BARRA SUPERIOR ZAFIRO (#102B46)
-   ========================================================= */
-
+/* Encabezado Superior Zafiro - Alto Contraste con texto blanco puro */
 .header-zafiro,
 header.header-zafiro {
-  background-color: #102B46 !important;
-  border-bottom: 1px solid #0B1E32 !important;
-  color: #FFFFFF !important;
+  background-color: #004DB3 !important;
+  color: #ffffff !important;
 }
-
 .header-zafiro h1,
 .header-zafiro h2,
 .header-zafiro h3,
 .header-zafiro span.text-white,
 .header-zafiro p.text-white {
-  color: #FFFFFF !important;
+  color: #ffffff !important;
+}
+.header-zafiro .text-blue-100 {
+  color: #dbeafe !important;
+}
+.header-zafiro .text-blue-200 {
+  color: #bfdbfe !important;
+}
+
+/* Base backgrounds and surface rules for light theme */
+body {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Light theme cards and containers */
+:not(.header-zafiro):not(.bg-zafiro):not(.card-dark):not([data-container="dark-card"]):not(.bg-\[\#004DB3\]):not(.bg-blue-600):not(.bg-emerald-600):not(.bg-rose-600):not(.bg-slate-950) > .bg-slate-900,
+:not(.header-zafiro):not(.bg-zafiro):not(.card-dark):not([data-container="dark-card"]):not(.bg-\[\#004DB3\]):not(.bg-blue-600):not(.bg-emerald-600):not(.bg-rose-600) > .bg-slate-950 {
+  background-color: #ffffff !important;
+}
+
+/* Fallback: any legacy bg-slate-900 / bg-slate-950 container that is rendered on light page becomes clean white */
+.view-container .bg-slate-900,
+.view-container .bg-slate-950,
+.step-container .bg-slate-900,
+.step-container .bg-slate-950 {
+  background-color: #ffffff !important;
+  border-color: #A8B5C4 !important;
+}
+
+.bg-slate-950\/60,
+.bg-slate-950\/70,
+.bg-slate-950\/80,
+.bg-slate-950\/40 {
+  background-color: #f8fafc !important;
+}
+
+.bg-slate-900\/80,
+.bg-slate-900\/60,
+.bg-slate-900\/50,
+.bg-slate-900\/40 {
+  background-color: #ffffff !important;
+}
+
+/* Subtle surfaces */
+.bg-slate-850,
+.bg-slate-800 {
+  background-color: #f1f5f9 !important;
+}
+
+/* Borders in light theme */
+.border-slate-900,
+.border-slate-850,
+.border-slate-800,
+.border-slate-800\/80,
+.border-slate-800\/60,
+.border-slate-700,
+.border-slate-700\/80 {
+  border-color: #A8B5C4 !important;
+}
+
+.border-slate-600 {
+  border-color: #cbd5e1 !important;
+}
+
+/* Typography contrast in light theme: ensure all text on light surfaces is easily readable */
+.text-slate-100,
+.text-slate-200 {
+  color: #1e293b !important;
+}
+
+.text-slate-300 {
+  color: #334155 !important;
+}
+
+.text-slate-400 {
+  color: #475569 !important;
+}
+
+.text-slate-500 {
+  color: #64748b !important;
+}
+
+/* ANTI-INVISIBILITY GUARD:
+   If an element has .text-white but is inside a light container (and NOT inside a solid colored button/badge, header-zafiro, or dark-card),
+   it must be rendered in dark high-contrast slate (#0f172a) instead of white-on-white. */
+:not(.header-zafiro):not(.bg-zafiro):not(.bg-\[\#004DB3\]):not(.bg-cian):not(.bg-\[\#00A6FF\]):not(.bg-verde-hoja):not(.bg-\[\#6DB300\]):not(.bg-rojo-cereza):not(.bg-\[\#C80D26\]):not(.bg-emerald-600):not(.bg-emerald-500):not(.bg-blue-600):not(.bg-rose-600):not(.bg-purple-600):not(.bg-amber-600):not(.card-dark):not([data-container="dark-card"]):not(button):not(.badge-solid) > h1.text-white,
+:not(.header-zafiro):not(.bg-zafiro):not(.bg-\[\#004DB3\]):not(.bg-cian):not(.bg-\[\#00A6FF\]):not(.bg-verde-hoja):not(.bg-\[\#6DB300\]):not(.bg-rojo-cereza):not(.bg-\[\#C80D26\]):not(.bg-emerald-600):not(.bg-emerald-500):not(.bg-blue-600):not(.bg-rose-600):not(.bg-purple-600):not(.bg-amber-600):not(.card-dark):not([data-container="dark-card"]):not(button):not(.badge-solid) > h2.text-white,
+:not(.header-zafiro):not(.bg-zafiro):not(.bg-\[\#004DB3\]):not(.bg-cian):not(.bg-\[\#00A6FF\]):not(.bg-verde-hoja):not(.bg-\[\#6DB300\]):not(.bg-rojo-cereza):not(.bg-\[\#C80D26\]):not(.bg-emerald-600):not(.bg-emerald-500):not(.bg-blue-600):not(.bg-rose-600):not(.bg-purple-600):not(.bg-amber-600):not(.card-dark):not([data-container="dark-card"]):not(button):not(.badge-solid) > h3.text-white,
+:not(.header-zafiro):not(.bg-zafiro):not(.bg-\[\#004DB3\]):not(.bg-cian):not(.bg-\[\#00A6FF\]):not(.bg-verde-hoja):not(.bg-\[\#6DB300\]):not(.bg-rojo-cereza):not(.bg-\[\#C80D26\]):not(.bg-emerald-600):not(.bg-emerald-500):not(.bg-blue-600):not(.bg-rose-600):not(.bg-purple-600):not(.bg-amber-600):not(.card-dark):not([data-container="dark-card"]):not(button):not(.badge-solid) > span.text-white,
+:not(.header-zafiro):not(.bg-zafiro):not(.bg-\[\#004DB3\]):not(.bg-cian):not(.bg-\[\#00A6FF\]):not(.bg-verde-hoja):not(.bg-\[\#6DB300\]):not(.bg-rojo-cereza):not(.bg-\[\#C80D26\]):not(.bg-emerald-600):not(.bg-emerald-500):not(.bg-blue-600):not(.bg-rose-600):not(.bg-purple-600):not(.bg-amber-600):not(.card-dark):not([data-container="dark-card"]):not(button):not(.badge-solid) > p.text-white {
+  color: #0f172a !important;
 }
 
 /* =========================================================
-   SIDEBAR ERP (#102B46)
+   TARJETA CENTRAL Y CONTENEDORES OSCUROS (HIGH CONTRAST)
+   Texto blanco o gris claro (#ffffff / #f8fafc) y bordes marcados
    ========================================================= */
 
-aside.bg-slate-900,
-aside.sidebar-zafiro {
-  background-color: #102B46 !important;
-  border-right: 1px solid #0B1E32 !important;
-  color: #CBD5E1 !important;
+.card-dark,
+[data-container="dark-card"],
+[data-container="dark-card"] .bg-slate-900,
+[data-container="dark-card"] .bg-slate-950 {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #ffffff !important;
+}
+
+.card-dark h1, .card-dark h2, .card-dark h3, .card-dark h4,
+[data-container="dark-card"] h1, [data-container="dark-card"] h2, [data-container="dark-card"] h3, [data-container="dark-card"] h4 {
+  color: #ffffff !important;
+}
+
+.card-dark label,
+[data-container="dark-card"] label {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+.card-dark p,
+.card-dark span,
+[data-container="dark-card"] p,
+[data-container="dark-card"] span {
+  color: #f8fafc !important;
+}
+
+/* Secondary muted text in dark containers */
+.card-dark .text-muted,
+[data-container="dark-card"] .text-muted {
+  color: #cbd5e1 !important;
+}
+
+/* Campos de texto / Inputs dentro de la tarjeta central */
+.card-dark input,
+.card-dark select,
+.card-dark textarea,
+[data-container="dark-card"] input,
+[data-container="dark-card"] select,
+[data-container="dark-card"] textarea {
+  background-color: #020617 !important;
+  border: 2px solid #64748b !important;
+  color: #ffffff !important;
+  font-weight: 500 !important;
+  border-radius: 0.75rem !important;
+}
+
+.card-dark input:focus,
+.card-dark select:focus,
+.card-dark textarea:focus,
+[data-container="dark-card"] input:focus,
+[data-container="dark-card"] select:focus,
+[data-container="dark-card"] textarea:focus {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35) !important;
+  outline: none !important;
+}
+
+.card-dark input::placeholder,
+.card-dark textarea::placeholder,
+[data-container="dark-card"] input::placeholder,
+[data-container="dark-card"] textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Botones y elementos interactivos en contenedor oscuro */
+.card-dark button.border,
+[data-container="dark-card"] button.border {
+  border: 2px solid #475569 !important;
 }
 
 /* =========================================================
-   SCROLLBAR INDUSTRIAL SUAVE
+   NAVBAR ACTIVE TAB CONTRAST ENFORCEMENT
+   Garantiza que ningún botón seleccionado en la cabecera quede con texto blanco sobre fondo blanco
    ========================================================= */
+.header-zafiro nav button[class*="bg-white"],
+.header-zafiro nav button.bg-white,
+.header-zafiro nav button.nav-tab-active {
+  background-color: #ffffff !important;
+  color: #004DB3 !important;
+}
 
+.header-zafiro nav button[class*="bg-white"] *,
+.header-zafiro nav button.bg-white *,
+.header-zafiro nav button.nav-tab-active * {
+  color: #004DB3 !important;
+}
+
+/* =========================================================
+   AUTH PORTAL (LOGIN & REGISTRO) - ALTO CONTRASTE LUZ
+   Fondo sólido uniforme, etiquetas legibles y campos nítidos
+   ========================================================= */
+.auth-clean-card {
+  background-color: #ffffff !important;
+  border: 1px solid #A8B5C4 !important;
+  color: #0f172a !important;
+}
+
+.auth-clean-card label {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+  font-size: 0.75rem !important;
+}
+
+.auth-clean-card input,
+.auth-clean-card select,
+.auth-clean-card textarea {
+  background-color: #ffffff !important;
+  border: 1px solid #A8B5C4 !important;
+  color: #0f172a !important;
+}
+
+.auth-clean-card input:focus,
+.auth-clean-card select:focus {
+  border-color: #004DB3 !important;
+  box-shadow: 0 0 0 2px rgba(0, 77, 179, 0.2) !important;
+  outline: none !important;
+}
+
+.card-dark button.border:hover,
+[data-container="dark-card"] button.border:hover {
+  border-color: #10b981 !important;
+}
+
+/* EXCEPTIONS: Colored solid buttons and badges must retain white text */
+.bg-zafiro,
+.bg-\[\#004DB3\],
+.bg-cian,
+.bg-\[\#00A6FF\],
+.bg-verde-hoja,
+.bg-\[\#6DB300\],
+.bg-rojo-cereza,
+.bg-\[\#C80D26\],
+.bg-emerald-600,
+.bg-emerald-500,
+.bg-blue-600,
+.bg-blue-500,
+.bg-rose-600,
+.bg-rose-500,
+.bg-purple-600,
+.bg-purple-500,
+.bg-amber-600,
+.bg-indigo-600,
+button.bg-zafiro,
+button.bg-\[\#004DB3\],
+button.bg-cian,
+button.bg-\[\#00A6FF\],
+button.bg-verde-hoja,
+button.bg-\[\#6DB300\],
+button.bg-rojo-cereza,
+button.bg-\[\#C80D26\],
+button.bg-emerald-600,
+button.bg-emerald-500,
+button.bg-blue-600,
+button.bg-rose-600,
+button.bg-purple-600,
+.bg-zafiro *,
+.bg-\[\#004DB3\] *,
+.bg-cian *,
+.bg-\[\#00A6FF\] *,
+.bg-verde-hoja *,
+.bg-\[\#6DB300\] *,
+.bg-rojo-cereza *,
+.bg-\[\#C80D26\] *,
+.bg-emerald-600 *,
+.bg-emerald-500 *,
+.bg-blue-600 *,
+.bg-rose-600 *,
+.bg-purple-600 *,
+.bg-indigo-600 * {
+  color: #ffffff !important;
+}
+
+/* Keep badge colors with proper light backgrounds and legible text */
+.bg-emerald-500\/10,
+.bg-emerald-500\/15,
+.bg-emerald-500\/20,
+.bg-emerald-950\/20,
+.bg-emerald-950\/40,
+.bg-emerald-950\/60 {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+}
+.bg-emerald-500\/10 *,
+.bg-emerald-500\/20 *,
+.bg-emerald-950\/20 *,
+.text-emerald-400,
+.text-emerald-300 {
+  color: #059669 !important;
+}
+
+.bg-cyan-500\/10,
+.bg-cyan-500\/15,
+.bg-cyan-500\/20,
+.bg-cyan-950\/20 {
+  background-color: #ecfeff !important;
+  border-color: #a5f3fc !important;
+}
+.bg-cyan-500\/10 *,
+.bg-cyan-500\/20 *,
+.text-cyan-400,
+.text-cyan-300 {
+  color: #0891b2 !important;
+}
+
+.bg-amber-500\/10,
+.bg-amber-500\/15,
+.bg-amber-500\/20,
+.bg-amber-950\/20 {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+}
+.bg-amber-500\/10 *,
+.bg-amber-500\/20 *,
+.text-amber-400,
+.text-amber-300 {
+  color: #d97706 !important;
+}
+
+.bg-rose-500\/10,
+.bg-rose-500\/15,
+.bg-rose-500\/20,
+.bg-rose-950\/20,
+.bg-rose-950\/40 {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+}
+.bg-rose-500\/10 *,
+.bg-rose-500\/20 *,
+.text-rose-400,
+.text-rose-300 {
+  color: #e11d48 !important;
+}
+
+.bg-purple-500\/10,
+.bg-purple-500\/15,
+.bg-purple-500\/20,
+.bg-purple-950\/20 {
+  background-color: #faf5ff !important;
+  border-color: #e9d5ff !important;
+}
+.bg-purple-500\/10 *,
+.bg-purple-500\/20 *,
+.text-purple-400,
+.text-purple-300 {
+  color: #9333ea !important;
+}
+
+.bg-blue-500\/10,
+.bg-blue-500\/15,
+.bg-blue-500\/20,
+.bg-blue-950\/20 {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+}
+.bg-blue-500\/10 *,
+.bg-blue-500\/20 *,
+.text-blue-400,
+.text-blue-300 {
+  color: #2563eb !important;
+}
+
+/* Hover effects in light theme */
+.hover\:bg-slate-800:hover,
+.hover\:bg-slate-850:hover,
+.hover\:bg-slate-800\/80:hover,
+.hover\:bg-slate-800\/70:hover,
+.hover\:bg-slate-800\/50:hover,
+.hover\:bg-slate-800\/40:hover {
+  background-color: #f1f5f9 !important;
+}
+
+.hover\:bg-slate-700:hover {
+  background-color: #e2e8f0 !important;
+}
+
+.hover\:border-slate-700:hover,
+.hover\:border-slate-600:hover {
+  border-color: #cbd5e1 !important;
+}
+
+/* Inputs, Selects, and Textareas - Con borde marcado de alto contraste y tipografía nítida */
+input,
+select,
+textarea {
+  background-color: #ffffff !important;
+  border: 2px solid #94a3b8 !important;
+  color: #0f172a !important;
+  font-weight: 500 !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.25) !important;
+  outline: none !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #64748b !important;
+}
+
+select option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Table styling for light theme */
+table th {
+  background-color: #f8fafc !important;
+  color: #475569 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+table td {
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+
+table tr:hover td {
+  background-color: #f8fafc !important;
+}
+
+/* Shadows and elevation for white background */
+.shadow-xl,
+.shadow-2xl {
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.04), 0 8px 10px -6px rgba(15, 23, 42, 0.02) !important;
+}
+
+.shadow-lg {
+  box-shadow: 0 4px 14px -2px rgba(15, 23, 42, 0.05) !important;
+}
+
+/* Modal backdrops */
+.bg-black\/80,
+.bg-black\/85,
+.bg-black\/75 {
+  background-color: rgba(15, 23, 42, 0.5) !important;
+}
+
+/* Active navigation tab in light mode */
+nav button.bg-slate-800 {
+  background-color: #ecfdf5 !important;
+  color: #059669 !important;
+  border-color: #a7f3d0 !important;
+}
+
+/* Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F3F6F9;
+  background: #f1f5f9;
 }
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #cbd5e1;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #94a3b8;
 }
 
 /* =========================================================
    REPORTE OFICIAL DE DESPACHO - AISLAMIENTO DE IMPRESIÓN (@media print)
+   Al presionar "Imprimir / Guardar PDF", se oculta toda la interfaz
+   de la aplicación (menús, pestañas, botones y barras) y solo se exporta
+   el certificado oficial limpio con sus datos y fotos.
    ========================================================= */
 
 @media print {
+  /* Configuración de página A4 con márgenes adecuados */
   @page {
     size: A4 portrait;
     margin: 8mm 10mm 8mm 10mm;
   }
 
+  /* Reset total para documentos impresos */
   html, body {
     margin: 0 !important;
     padding: 0 !important;
-    background: #FFFFFF !important;
-    background-color: #FFFFFF !important;
-    color: #102B46 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
     width: 100% !important;
     height: auto !important;
     min-height: 0 !important;
@@ -622,12 +605,12 @@ aside.sidebar-zafiro {
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
-    background: #FFFFFF !important;
+    background: #ffffff !important;
   }
 
   #root > div {
     min-height: auto !important;
-    background: #FFFFFF !important;
+    background: #ffffff !important;
     padding: 0 !important;
   }
 
@@ -638,6 +621,12 @@ aside.sidebar-zafiro {
     margin: 0 !important;
   }
 
+  main > div.space-y-6 {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Ocultar elementos de interfaz global y navegación */
   header,
   nav,
   footer,
@@ -657,6 +646,7 @@ aside.sidebar-zafiro {
     visibility: hidden !important;
   }
 
+  /* Aislamiento del Reporte Oficial */
   #printable-dispatch-report {
     display: block !important;
     visibility: visible !important;
@@ -668,8 +658,8 @@ aside.sidebar-zafiro {
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    background-color: #FFFFFF !important;
-    color: #102B46 !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
   }
 
   #printable-dispatch-report * {
@@ -677,12 +667,14 @@ aside.sidebar-zafiro {
     print-color-adjust: exact !important;
   }
 
+  /* Disposición de la matriz de 20 casilleros en 10 columnas en impresión */
   #printable-dispatch-report .pallet-matrix-grid {
     display: grid !important;
     grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
     gap: 4px !important;
   }
 
+  /* Disposición fija de 3 columnas para fotos en el reporte impreso con mayor tamaño */
   #printable-dispatch-report .photo-grid,
   #printable-dispatch-report .photo-grid-11 {
     display: grid !important;
@@ -702,6 +694,7 @@ aside.sidebar-zafiro {
     width: 100% !important;
   }
 
+  /* Evitar cortes indeseados en tablas, bloques y firmas */
   #printable-dispatch-report tr,
   #printable-dispatch-report table,
   #printable-dispatch-report .avoid-page-break,
@@ -727,46 +720,8 @@ aside.sidebar-zafiro {
   }
 }
 
-/* =========================================================
-   ZAFIRO TERRENO / ANDÉN — MODO OSCURO INDUSTRIAL & ERGONOMÍA TÁCTIL
-   ========================================================= */
-
-.terreno-dark-bg {
-  background-color: #0B1120 !important;
-  color: #F8FAFC !important;
-}
-
-.terreno-card {
-  background-color: #1E293B !important;
-  border: 1px solid #334155 !important;
-  border-radius: 1rem !important;
-  color: #F8FAFC !important;
-}
-
-.terreno-border {
-  border-color: #334155 !important;
-}
-
-/* Tipografía monoespaciada tabular estricta para datos críticos */
-.tabular-data,
-.font-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Botones de Andén / Terreno (Mínimo 56px de alto para ergonomía táctil con guantes) */
-.btn-terreno {
-  min-height: 56px !important;
-  font-weight: 700 !important;
-  border-radius: 0.875rem !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 0.5rem !important;
-  cursor: pointer !important;
-  transition: all 0.15s ease-in-out !important;
-}
-.btn-terreno:active {
-  transform: scale(0.98);
+.animate-laser-scan {
+  position: absolute;
+  animation: laser-scan 2.2s ease-in-out infinite;
 }
 
